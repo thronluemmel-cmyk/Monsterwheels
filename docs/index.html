@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="de">
+  <meta charset="UTF-8" />
+  <meta
+    name="viewport"
+    content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"
+  />
+  <title>Monster Wheels</title>
+  <script type="module" crossorigin src="./assets/index-B1nfyITR.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-D-dt14sK.css">
+
+  <body>
+    <header>
+      <strong>MONSTER <i>WHEELS</i></strong>
+      <div id="zone"></div>
+    </header>
+    <nav>
+      <button id="browse">Auswahl</button>
+      <button id="stable">↺ Reitstall</button>
+      <button id="quality">Grafik · Auto</button
+      ><button id="reset">↺ Garage</button>
+    </nav>
+    <aside id="speed"></aside>
+    <footer>
+      WASD · Bewegen &nbsp; / &nbsp; Maus ziehen · Umsehen &nbsp; / &nbsp; E ·
+      Fahrzeug &nbsp; / &nbsp; Leertaste · Handbremse
+    </footer>
+    <div id="touch">
+      <div id="pad"><b></b></div>
+      <div id="pedals">
+        <button id="brake">Bremse<br />↓</button
+        ><button id="gas">Gas<br />↑</button>
+      </div>
+    </div>
+    <button hidden id="magic">✦ Zauber erwecken</button>
+    <div id="flight" hidden>
+      <button id="rise">↑ Fliegen</button><button id="lower">↓ Landen</button>
+    </div>
+    <button hidden id="action"></button>
+    <section id="showroom" hidden>
+      <div id="tabs">
+        <button>Stadt</button><button>Monstertrucks</button
+        ><button>Reitstall</button><button>Helis</button>
+      </div>
+      <button id="cancel" aria-label="Zurück zum Spiel">✕</button>
+      <div id="turntable"></div>
+      <div id="caption">
+        <strong id="modelName"></strong>
+        <div id="detail"></div>
+      </div>
+      <div id="list"></div>
+      <div id="confirm">
+        <small>Neustart am Stellplatz</small><button id="choose"></button>
+      </div>
+    </section>
+  </body>
+</html>
