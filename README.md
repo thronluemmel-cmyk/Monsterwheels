@@ -1,4 +1,6 @@
-# Monster Wheels · 0.7.0
+# Monster Wheels · 0.7.1
+
+Ab 0.7.1 sucht das Spiel automatisch nach neuen Versionen. Auf dem Startbildschirm lässt sich die Suche auch manuell anstoßen. „Update installieren“ startet das Spiel neu. Für jedes Release die Versionsnummer in package.json erhöhen und den neuen Build unter docs veröffentlichen.
 
 Über „Orte“ geht es zur Boxengasse. Am Computer einen von zehn Wagen wählen und allein oder gegen drei Gegner eine Runde fahren. Der rechte Radioknopf hält die Musikwahl beim Ortswechsel fest. Auf dem Touchscreen steuert der Stick auch Gas und Rückwärtsgang. Die Zufahrt zur Wäsche liegt jetzt seitlich am Heliport. Weitere Ziele sind das Aquarium, die Dachtribüne, die Imbisse und der Modeladen.
 

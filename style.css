@@ -998,3 +998,41 @@ aside {
     top: 28%;
   }
 }
+#avatar #checkUpdate {
+  display: block;
+  margin: 3px auto 0;
+  width: auto;
+  padding: 5px 9px;
+  font: 600 12px Arial;
+  background: #253950;
+  color: white;
+  border-radius: 7px;
+}
+#updateNotice:not([hidden]) {
+  position: fixed;
+  z-index: 200;
+  top: max(10px, env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(415px, 94vw);
+  text-align: center;
+  padding: 13px;
+  background: #101c2c;
+  border: 2px solid #ff733a;
+  border-radius: 16px;
+  box-shadow: 0 6px 20px #0007;
+  line-height: 1.4;
+}
+#updateNotice button {
+  margin: 9px 3px 0;
+  padding: 11px;
+  background: #344963;
+  color: white;
+}
+#updateNotice #installUpdate {
+  background: #ffb63c;
+  color: #101c2c;
+}
+#updateNotice [hidden] {
+  display: none;
+}

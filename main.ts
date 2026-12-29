@@ -1,3 +1,4 @@
+import "./updates";
 import { mix, startSound } from "./soundtrack";
 import { grip, slide, slip, printTracks } from "./drift";
 import { wildlife, spray } from "./wildlife";

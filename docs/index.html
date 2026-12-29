@@ -1,21 +1,21 @@
 <!doctype html>
 <html lang="de">
-  <meta charset="UTF-8" />
-  <meta
-    name="viewport"
-    content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"
-  />
-  <link rel="icon" href="./mw192.png" /><link
-    rel="apple-touch-icon"
-    href="./mw180.png"
-  /><link rel="manifest" href="./app.webmanifest" /><meta
-    name="apple-mobile-web-app-capable"
-    content="yes"
-  />
-  <title>Monster Wheels</title>
-  <script type="module" crossorigin src="./assets/index-BJCjnMOd.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index-C0u759U1.css">
+  <head>
+    <meta name="game-version" content="0.7.1">
 
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"
+    />
+    <link rel="icon" href="./mw192.png" />
+    <link rel="apple-touch-icon" href="./mw180.png" />
+    <link rel="manifest" href="./app.webmanifest" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <title>Monster Wheels</title>
+    <script type="module" crossorigin src="./assets/index-Bk7zvQ9q.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-B9Y-pFvT.css">
+  </head>
   <body>
     <header>
       <strong>MONSTER <i>WHEELS</i></strong>
@@ -24,9 +24,11 @@
     <section id="start">
       <form id="avatar">
         <div class="brand">
-          <img src="./mw180.png" width="58" alt="" /><strong
-            >MONSTER <i>WHEELS</i></strong
-          >
+          <img src="./mw180.png" width="58" alt="" />
+          <div>
+            <strong>MONSTER <i>WHEELS</i></strong>
+            <button type="button" id="checkUpdate">Nach Updates suchen</button>
+          </div>
         </div>
         <div class="options">
           <label
@@ -93,12 +95,17 @@
       <button id="browse">Auswahl</button>
       <button id="stable">↺ Reitstall</button>
       <button id="lake">↺ See</button>
-      <button id="sound" title="Musik und Reifengeräusche umschalten">♫ Radio 1</button>
+      <button id="sound" title="Musik und Reifengeräusche umschalten">
+        ♫ Radio 1
+      </button>
       <button id="quality">Grafik · Auto</button
-      ><button id="reset">↺ Garage</button>
-    <button id="places">Orte</button></nav>
-<div id="radio" hidden></div><div id="panel" hidden></div>
-<button id="interact" hidden></button><div id="timer" hidden></div><div id="food"></div>
+      ><button id="reset">↺ Garage</button> <button id="places">Orte</button>
+    </nav>
+    <div id="radio" hidden></div>
+    <div id="panel" hidden></div>
+    <button id="interact" hidden></button>
+    <div id="timer" hidden></div>
+    <div id="food"></div>
     <aside id="speed"></aside>
     <footer>
       WASD · Bewegen &nbsp; / &nbsp; Maus ziehen · Umsehen &nbsp; / &nbsp; E ·
@@ -128,5 +135,10 @@
         <small>Abholung am Stellplatz</small><button id="choose"></button>
       </div>
     </section>
+    <div id="updateNotice" hidden role="status" aria-live="polite">
+      <div id="updateText"></div>
+      <button id="installUpdate" hidden>Update installieren</button>
+      <button id="later">Später</button>
+    </div>
   </body>
 </html>
