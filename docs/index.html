@@ -13,8 +13,8 @@
     content="yes"
   />
   <title>Monster Wheels</title>
-  <script type="module" crossorigin src="./assets/index-CLi6kKnZ.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index-BrNYP_a-.css">
+  <script type="module" crossorigin src="./assets/index-BJCjnMOd.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-C0u759U1.css">
 
   <body>
     <header>
@@ -65,7 +65,7 @@
           ></canvas
           ><span>↔ Zum Drehen ziehen</span>
         </div>
-        <button>Los geht’s →</button>
+        <button id="submit">Los geht’s →</button>
       </form>
     </section>
     <section hidden id="portal">
@@ -93,10 +93,12 @@
       <button id="browse">Auswahl</button>
       <button id="stable">↺ Reitstall</button>
       <button id="lake">↺ See</button>
-      <button id="sound" title="Musik und Reifengeräusche umschalten">Ton an</button>
+      <button id="sound" title="Musik und Reifengeräusche umschalten">♫ Radio 1</button>
       <button id="quality">Grafik · Auto</button
       ><button id="reset">↺ Garage</button>
-    </nav>
+    <button id="places">Orte</button></nav>
+<div id="radio" hidden></div><div id="panel" hidden></div>
+<button id="interact" hidden></button><div id="timer" hidden></div><div id="food"></div>
     <aside id="speed"></aside>
     <footer>
       WASD · Bewegen &nbsp; / &nbsp; Maus ziehen · Umsehen &nbsp; / &nbsp; E ·
@@ -104,10 +106,6 @@
     </footer>
     <div id="touch">
       <div id="pad"><b></b></div>
-      <div id="pedals">
-        <button id="brake">Bremse<br />↓</button
-        ><button id="gas">Gas<br />↑</button>
-      </div>
     </div>
     <button hidden id="magic">✦ Zauber erwecken</button>
     <div id="flight" hidden>

@@ -124,11 +124,17 @@ export function blocked(
   r: number,
   altitude = 0,
   truck = false,
+  onHoof = false,
+  amphibious = false,
 ) {
   return (
-    (z > 500 && altitude < 1 && shore(x, z) < r && !dock(x, z)) ||
-    (!truck &&
+    (!amphibious &&
+      z > 500 &&
       altitude < 1 &&
+      shore(x, z) < r &&
+      !dock(x, z)) ||
+    (!truck &&
+      (onHoof || altitude < 1) &&
       nearBumps(x, z).some(
         ([a, b, w, d, t, c, s]) =>
           Math.hypot(
@@ -452,6 +458,8 @@ for (let x = -200; x <= 200; x += 50) {
   for (let z = -610; z <= -50; z += 40) {
     const a = x + 25;
     if (Math.abs(a) === 25 && z === -50) continue;
+    if ((z === -50 && Math.abs(a) === 75) || (z === -90 && Math.abs(a) === 25))
+      continue;
     // The curb follows the visible block, with a round instead of square corner.
     box(a, 0.115, z, 34, 0.23, 24, 0xa7aab0);
     solids.push([a, z, 16.3, 11.25, 1.3]);
@@ -737,6 +745,7 @@ for (let i = 0; i < 1780; i++) {
   const x = 55 + rand() * 172,
     z = 80 + rand() * 450;
   if (
+    (x > 102 && x < 174 && z > 510) ||
     ridingPath(x, z) ||
     ridgeDistance(x, z) < 7 ||
     (z > 222 && Math.abs(x - lakePath(z)) < 7) ||
@@ -825,13 +834,6 @@ for (const z of [bounds.north, bounds.south]) {
   for (let x = bounds.west; x < bounds.east; x += 5)
     barrier(x + 2.5, z, 5, false);
 }
-// Service deck. The west ramp joins the city end of the garage.
-for (const x of [-11, -4]) {
-  for (let z = -36; z <= -12; z += 3)
-    box(x, (z + 36) * 0.35 + 0.53, z, 0.15, 1.06, 0.15, steel);
-  box(x, 5.25, -24, 0.16, 0.15, 25.44, orange).rotation.x = -Math.atan(0.35);
-  box(x, 4.52, -24, 0.24, 0.42, 25.44, orange).rotation.x = -Math.atan(0.35);
-}
 function deckRail(x: number, z: number, len: number, alongZ = false) {
   for (let d = -len / 2; d <= len / 2; d += 2)
     box(
@@ -846,13 +848,10 @@ function deckRail(x: number, z: number, len: number, alongZ = false) {
   for (const h of [0.3, 1.06])
     box(x, 8.4 + h, z, alongZ ? 0.18 : len, 0.16, alongZ ? len : 0.18, orange);
 }
-deckRail(-15, 0, 24, true);
+deckRail(-15, -4.5, 15, true);
 deckRail(15, 0, 24, true);
 deckRail(0, 12, 30);
-deckRail(-13, -12, 4);
-deckRail(5.5, -12, 19);
-box(-7.5, 4.05, -24, 7, 0.32, 25.44, steel).rotation.x = -Math.atan(0.35);
-sign(fixed, "01  /  WASCHHALLE", -7.5, 4, -35, 7, 1, pi);
+deckRail(0, -12, 30);
 // The internal ramp occupies its own opening in the workshop floor.
 const aqua = 0x22cbe8,
   red = 0xe74736,
@@ -863,10 +862,15 @@ const rise = 5.6,
 box(-5.5, 13.83, 0, 19, 0.34, 24, steel);
 for (const s of [-1, 1]) {
   box(9.5, 13.83, s * 8.25, 11, 0.34, 7.5, steel);
-  box(s * 14.8, 14, 0, 0.32, 11.2, 24, 0x405666);
-  for (const z of [-11.8, -5, 5, 11.8])
+  if (s > 0) box(s * 14.8, 14, 0, 0.32, 11.2, 24, 0x405666);
+  else {
+    box(-14.8, 14, -4.5, 0.32, 11.2, 15, 0x405666);
+    box(-14.8, 16.8, 7, 0.32, 5.6, 10, 0x405666);
+  }
+  for (const z of [-11.8, -5, s > 0 ? 5 : 3, 11.8])
     box(s * 14.5, 14, z, 0.52, 11.2, 0.52, 0x1b2c39);
-  for (const y of [8.7, 14.3, 19.5]) box(s * 15, y, 0, 0.25, 0.32, 24, orange);
+  for (const y of [s > 0 ? 8.7 : 14, 14.3, 19.5])
+    box(s * 15, y, 0, 0.25, 0.32, 24, orange);
   for (const z of [-7, 0, 7])
     for (const x of [-9, -2, 9]) {
       box(x, 19.32, z, 5, 0.09, 0.36, white);
@@ -1215,7 +1219,7 @@ marker(143, returnZ(143) + 5, "← SEE   •   STALL ↑", pi / 2);
 marker(42, returnZ(42) + 5, "STALL →", pi / 2);
 marker(151, 244, "SEE ↑", pi);
 marker(420, 175, "GIPFELWEG", pi);
-for (let j = 0; j < 390; j++) tree(242 + rand() * 207, -643 + rand() * 650);
+
 for (let z = 160; z < 468; z += 10) {
   for (const x of [-198, -10]) {
     box(x, 0.8, z, 0.36, 1.6, 0.36, z % 20 ? orange : white);
@@ -1232,30 +1236,323 @@ for (let i = 0; i < 400; i++) {
   if (z > 893 || (z < 590 && Math.abs(x - 140) < 88)) continue;
   tree(x, z);
 }
-// Timber boathouse, gangway, bollards and lifesavers.
-block(127, 539, 13, 9, 4.7, wood);
+// Side ramp and rooftop display tiers
+for (const z of [3, 11]) {
+  for (let x = -39; x <= -15; x += 3)
+    box(x, (x + 39) * 0.35 + 0.53, z, 0.15, 1.06, 0.15, steel);
+  for (const h of [0.3, 1])
+    box(-27, 4.2 + h, z, 25.44, 0.15, 0.16, orange).rotation.z =
+      Math.atan(0.35);
+}
+box(-27, 4.04, 7, 25.44, 0.32, 8, steel).rotation.z = Math.atan(0.35);
+sign(fixed, "WÄSCHE ↑", -38, 3, 7, 7, 1, -pi / 2);
 for (const side of [-1, 1]) {
-  box(127 + side * 3.6, 5.6, 539, 8.35, 0.35, 11, 0x214559).rotation.z =
-    -side * 0.31;
-  box(127 + side * 4, 2.4, 534.4, 2.7, 2, 0.15, glass);
-  box(127 + side * 4, 2.4, 534.27, 0.1, 2, 0.12, trim);
-  box(127 + side * 6.4, 2.4, 539, 0.3, 4.8, 9.3, trim);
-  for (let z = 546; z <= 565; z += 4)
-    box(140 + side * 1.93, 0.44, z, 0.25, 0.9, 0.25, wood);
+  sign(
+    fixed,
+    "ULTIMATIVE GARAGE",
+    0,
+    20.55,
+    side * 12.55,
+    24,
+    2.1,
+    side === 1 ? 0 : pi,
+  );
+  box(0, 20.5, side * 12.34, 26, 2.4, 0.28, black);
 }
-for (let i = 0; i < 12; i++)
-  box(127, 4.7 + i * 0.16, 539, 13 - i, 0.18, 9, wood);
-for (const s of [-1, 1]) {
-  for (const z of [536, 539, 542]) {
-    box(127 + 6.6 * s, 2.4, z, 0.15, 1.9, 2.3, glass);
-    box(127 + 6.7 * s, 2.4, z, 0.12, 0.12, 2.35, trim);
-    box(127 + 6.7 * s, 2.4, z, 0.12, 1.95, 0.11, trim);
+solids.push(
+  [-75, -38.5, 1.2, 2.4, 3],
+  [448, -429, 0.7, 1.4, 3],
+  [455, -411, 0.55, 36, 5],
+);
+const tire = new T.CylinderGeometry(0.5, 0.5, 1, 14).rotateZ(pi / 2);
+for (let row = 0; row < 4; row++) {
+  const z = 8.8 - row * 5.7,
+    y = 21.7 + row * 2.7;
+  box(0, (y + 19.8) / 2, z, 29, y - 19.8, 5.7, steel);
+  box(0, y - 0.18, z + 2.86, 29, 0.26, 0.06, orange);
+  for (let j = 0; j < 7; j++) {
+    const x = (j - 3) * 4,
+      c = [0xe63232, 0xfcac22, 0x14dfac, 0x9b50fb, 0x1593ee, 0xfd467b, white][
+        (row * 3 + j) % 7
+      ],
+      big = (row + j) % 2,
+      d = big ? 1.52 : 0.86;
+    box(x, y + d, z, 2.18, 0.69, 4.55, c);
+    box(x, y + d + 0.62, z - 0.2, 1.88, 0.75, 2.21, glass);
+    box(x, y + d + 1, z - 0.2, 1.95, 0.14, 2.31, c);
+    box(x, y + d + 0.37, z + 1.6, 0.41, 0.06, 1.19, white);
+    box(x, y + d + 0.53, z - 2, 2.46, 0.17, 0.4, black);
+    for (const side of [-1, 1]) {
+      box(x + side * 0.74, y + d, z + 2.29, 0.49, 0.21, 0.08, white);
+      for (const end of [-1, 1]) {
+        box(
+          x + side * 1.12,
+          y + d / 2,
+          z + end * 1.45,
+          0.64,
+          d,
+          d,
+          black,
+          tire,
+        );
+        box(
+          x + side * 1.46,
+          y + d / 2,
+          z + end * 1.45,
+          0.08,
+          d * 0.5,
+          d * 0.5,
+          orange,
+          tire,
+        );
+      }
+    }
   }
-  box(127 + 4 * s, 2.4, 543.6, 2.7, 2, 0.15, glass);
 }
-sign(fixed, "BOOTSHAUS", 127, 4.2, 543.85, 8, 1.35, 0);
-box(127, 1.7, 534.36, 3.8, 3.4, 0.28, steel);
-sign(fixed, "BOOTSHAUS", 127, 4.2, 534.15, 8, 1.35, pi);
+// Civic buildings and the fashion district.
+const pink = 0xf747a8,
+  cyan = 0x26e6df;
+for (const [x, z, title, c, h] of [
+  [-75, -50, "FEUERWEHR", red, 10],
+  [75, -50, "POLIZEI", 0x1465ce, 13],
+  [25, -90, "STUDIO • MODE", pink, 32],
+  [-25, -90, "DR. FUNKE", 0x7826bd, 43],
+] as const) {
+  block(x, z, 27, 15, h, c);
+  for (let j = 8; j < h; j += 3) {
+    box(x, j, z, 27.34, 1.84, 15.4, glass);
+    box(x, j + 0.96, z, 27.6, 0.15, 15.55, x === -25 ? cyan : white);
+  }
+  for (let j = -1; j <= 1; j++) {
+    box(x + j * 8, 2.72, z + 7.61, 7.36, 5.44, 0.18, steel);
+    for (let k = 0; k < 5; k++)
+      box(
+        x + j * 8,
+        0.68 + k,
+        z + 7.73,
+        6.87,
+        0.78,
+        0.12,
+        j === 0 ? glass : 0x72889a,
+      );
+  }
+  sign(fixed, title, x, 6.5, z + 7.95, 21, 1.96);
+  if (x === 25) {
+    for (const s of [-1, 1]) {
+      box(x + 8 * s, 3, z + 7.93, 2.3, 3.8, 0.26, pink);
+      box(x + 8 * s, 4, z + 7.93, 4.1, 1.3, 0.28, pink);
+    }
+  }
+}
+for (const s of [-1, 1]) {
+  const tube = new T.CatmullRomCurve3(
+    Array.from(
+      { length: 42 },
+      (_, i) =>
+        new T.Vector3(
+          -25 + s * (10 + 2 * Math.cos(i * 0.52)),
+          6 + i,
+          -80 + 1.2 * Math.sin(i * 0.52),
+        ),
+    ),
+  );
+  scene.add(
+    new T.Mesh(
+      new T.TubeGeometry(tube, 92, 0.64, 9),
+      new T.MeshStandardMaterial({ color: cyan, emissive: 0x086464 }),
+    ),
+  );
+  box(-25 + 6 * s, 47, -90, 0.32, 10, 0.32, steel);
+  box(-25 + 6 * s, 52, -90, 2, 2, 2, cyan, stone);
+}
+const crawlers = [-1, 0, 1].map((side, i) => {
+  const g = new T.Group();
+  scene.add(g);
+  const c = [0xff8a15, 0x3bd981, pink][i];
+  part(g, 0, 0, 0, 3.2, 3, 2.8, c, stone);
+  const legs = [];
+  for (const s of [-1, 1]) {
+    part(g, 0.59 * s, 0.47, 1.21, 0.86, 0.88, 0.42, white, stone);
+    part(g, 0.59 * s, 0.47, 1.46, 0.38, 0.55, 0.3, black, stone);
+    for (let j = -1; j <= 1; j++)
+      legs.push(part(g, s * 1.88, j * 0.82, 0, 2.45, 0.38, 0.48, c));
+  }
+  return { g, legs, side };
+});
+export const snacks = [
+  [-64, -19],
+  [21, 142],
+  [161, 519],
+];
+for (const [x, z] of snacks) {
+  block(x, z, 8, 4, 3.65, 0xffa639);
+  box(x, 2, z + 2.06, 6.9, 2.5, 0.18, steel);
+  box(x, 1.24, z + 2.45, 7.6, 0.24, 1.2, white);
+  for (let j = -4; j <= 4; j++)
+    box(x + j, 3.52, z + 1.5, 1, 0.29, 3.6, j % 2 ? red : white).rotation.x =
+      0.15;
+  sign(fixed, "POMMES • BURGER", x, 4.26, z + 2, 8, 1.21);
+  for (let i = -2; i <= 2; i++) {
+    box(x + i, 1.56, z + 2.42, 0.51, 0.36, 0.53, 0xffd25c, stone);
+    box(x + i, 1.57, z + 2.42, 0.54, 0.11, 0.58, red);
+  }
+}
+function clerk(x: number, z: number) {
+  box(x, 1.18, z, 0.61, 0.8, 0.42, teal);
+  box(x, 1.85, z, 0.52, 0.56, 0.52, 0xffbd83);
+  box(x, 2.16, z, 0.63, 0.16, 0.71, red);
+  for (const s of [-1, 1]) {
+    box(x + 0.13 * s, 1.88, z + 0.27, 0.06, 0.07, 0.05, black);
+    box(x + 0.36 * s, 1.28, z + 0.18, 0.19, 0.53, 0.2, 0xffbd83);
+  }
+}
+snacks.forEach(([x, z]) => clerk(x, z + 2.08));
+// Glass tunnel with sealed tanks on both sides and overhead.
+const pool = new T.Group();
+scene.add(pool);
+const glassMat = new T.MeshPhysicalMaterial({
+  color: 0x48deff,
+  transparent: true,
+  opacity: 0.18,
+  depthWrite: false,
+  side: T.DoubleSide,
+});
+const fish: T.Group[] = [];
+for (const s of [-1, 1]) {
+  block(120 + s * 3.1, 535, 0.15, 18, 6, 0x20729b).material = glassMat;
+  block(120 + s * 9, 535, 0.36, 18, 8, 0x114e71);
+  box(120 + s * 6, 0.15, 535, 5.8, 0.28, 18, 0xd1ae76);
+  for (let j = 0; j < 40; j++) {
+    const x = 120 + s * (4 + rand() * 4),
+      z = 527 + rand() * 16;
+    box(x, 0.42, z, 1.4, 0.9, 1.2, 0x39716c, stone);
+    box(
+      x,
+      1.1,
+      z,
+      0.23,
+      1.3 + rand() * 2,
+      0.18,
+      [0x40b696, 0x93d665, 0xf68171][j % 3],
+    ).rotation.z = rand() - 0.5;
+  }
+  for (let j = 0; j < 8; j++)
+    box(120 + s * 3, 3, 527 + j * 2.4, 0.18, 6, 0.22, steel);
+}
+for (const z of [526, 544]) {
+  for (const s of [-1, 1]) block(120 + s * 6, z, 6, 0.28, 8, 0x116c89);
+  box(120, 7, z, 6, 2, 0.34, steel);
+  sign(
+    fixed,
+    "AQUARIUM",
+    120,
+    5.4,
+    z + (z === 526 ? -0.25 : 0.25),
+    11,
+    1.55,
+    z === 526 ? pi : 0,
+  );
+}
+box(120, 8, 535, 18, 0.3, 18, 0x124668);
+box(120, 5.98, 535, 6, 0.1, 18, cyan).material = glassMat;
+for (let j = 0; j < 8; j++) {
+  box(120, 5.85, 527 + j * 2.4, 6, 0.12, 0.17, cyan);
+  box(120, 0.02, 527 + j * 2.4, 5.94, 0.04, 2.34, 0x86b9c4);
+}
+for (let j = 0; j < 80; j++) {
+  const g = new T.Group(),
+    c = [orange, cyan, pink, 0xffec66, 0x6199fc][j % 5];
+  pool.add(g);
+  fish.push(g);
+  if (j % 7 === 0) {
+    part(
+      g,
+      0,
+      0,
+      0,
+      0.92,
+      0.6,
+      0.92,
+      c,
+      new T.SphereGeometry(0.5, 12, 8, 0, 2 * pi, 0, pi / 2),
+    );
+    for (let k = -2; k <= 2; k++)
+      part(g, k * 0.14, -0.38, 0, 0.045, 0.84, 0.06, c);
+  } else {
+    part(g, 0, 0, 0, 0.37, 0.52, 1.09, c, stone);
+    part(g, 0, 0, -0.52, 0.16, 0.54, 0.38, c, stone);
+    for (const s of [-1, 1])
+      part(g, s * 0.12, 0.07, 0.29, 0.098, 0.1, 0.1, black, stone);
+  }
+  batch(g);
+}
+const bubbles = new T.InstancedMesh(
+  new T.SphereGeometry(0.055, 6, 4),
+  new T.MeshBasicMaterial({ color: 0xc2ffff }),
+  110,
+);
+pool.add(bubbles);
+bubbles.frustumCulled = false;
+const mat4 = new T.Matrix4();
+export function animateTown(t: number, p: T.Vector3) {
+  crawlers.forEach(({ g, legs, side }, i) => {
+    g.position.set(-25 + side * 6, 23 + 12 * Math.sin(t * 0.38 + i * 2), -80.1);
+    legs.forEach((v, j) => (v.rotation.z = 0.51 * Math.sin(5 * t + j)));
+  });
+  pool.visible = Math.hypot(p.x - 120, p.z - 535) < 95;
+  if (!pool.visible) return;
+  fish.forEach((g, j) => {
+    const a = t * (0.26 + (j % 4) * 0.048) + j * 2.39,
+      top = j % 6 === 1;
+    g.position.set(
+      top ? 6 * Math.sin(a) : (j % 2 ? 1 : -1) * (5.9 + 1.52 * Math.cos(a)),
+      top ? 6.99 : 3.3 + 1.33 * Math.sin(j + t * 0.64),
+      top ? 5 * Math.cos(a) : 6.91 * Math.sin(a),
+    );
+    g.position.x += 120;
+    g.position.z += 535;
+    g.rotation.y = top
+      ? a + pi / 2
+      : Math.atan2((j % 2 ? -1 : 1) * 1.52 * Math.sin(a), 6.91 * Math.cos(a));
+    if (j % 7 === 0) g.scale.y = 0.94 + 0.15 * Math.sin(t * 3 + j);
+  });
+  for (let i = 0; i < 110; i++)
+    bubbles.setMatrixAt(
+      i,
+      mat4.makeTranslation(
+        120 + (i % 2 ? 1 : -1) * (3.58 + (i % 5)),
+        0.55 + ((t * 0.92 + i * 0.29) % 6.68),
+        527 + ((i * 13) % 16),
+      ),
+    );
+  bubbles.instanceMatrix.needsUpdate = true;
+}
+// Open lakeside shop
+for (const s of [-1, 1]) {
+  block(146 + s * 5, 529, 0.25, 9, 4.5, wood);
+  block(146 + s * 3.6, 533.5, 2.8, 0.28, 4.5, wood);
+  for (let k = 0; k < 3; k++) {
+    box(146 + s * 4.5, 1 + k, 529, 1, 0.16, 6, trim);
+    for (let j = 0; j < 5; j++)
+      box(
+        146 + s * 4.4,
+        1.36 + k,
+        527 + j,
+        0.56,
+        0.55,
+        0.48,
+        j % 2 ? orange : teal,
+      );
+  }
+}
+block(146, 524.5, 10, 0.3, 4.5, wood);
+box(146, 4.6, 529, 11, 0.4, 10, teal);
+block(146, 527.8, 5, 1.2, 1.26, wood);
+clerk(146, 526.8);
+sign(fixed, "SEE-SHOP", 146, 3.74, 533.8, 8, 1.32);
+for (const s of [-1, 1])
+  for (let z = 546; z <= 565; z += 4)
+    box(140 + s * 1.93, 0.44, z, 0.25, 0.9, 0.25, wood);
 for (let i = 0; i < 44; i++)
   box(140, 0.21, 544 + i * 0.49, 4, 0.28, 0.46, i % 2 ? 0xa86640 : 0xc38c5b);
 for (const z of [545, 563])

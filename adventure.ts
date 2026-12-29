@@ -91,7 +91,23 @@ export function moor() {
   boat.rotation.set(0, 0, 0);
   wake.visible = false;
 }
-export function waterFrame(t: number, speed: number) {
+export function waterFrame(
+  t: number,
+  speed: number,
+  reef?: T.Vector3,
+  yaw = 0,
+  v = 0,
+) {
+  if (reef) {
+    scene.add(wake);
+    wake.position.set(reef.x, 0.16, reef.z);
+    wake.rotation.y = yaw;
+    speed = v;
+  } else if (wake.parent !== boat) {
+    boat.add(wake);
+    wake.position.set(0, 0, 0);
+    wake.rotation.y = 0;
+  }
   water.material.uniforms.time.value = t;
   hull.position.y = 0.033 * Math.sin(t * 2.7);
   hull.rotation.z = 0.025 * Math.sin(t * 1.8);
@@ -127,9 +143,9 @@ const emerald = 0x008349,
   dark = 0x073834;
 const path = new T.CatmullRomCurve3(
   [
-    [-17, 2, 11],
-    [-18, 6, -5],
-    [-15, 11, -15],
+    [-17, 3, 14],
+    [-18, 14, -5],
+    [-15, 14, -15],
     [0, 13, -16],
     [17, 14, -13],
     [18, 15, 5],
@@ -143,7 +159,10 @@ const path = new T.CatmullRomCurve3(
     [11, 25, 7],
     [4, 26, 13],
     [0, 25, 17],
-  ].map((a) => new T.Vector3(...a)),
+  ].map(
+    (a, i) =>
+      new T.Vector3(a[0], a[1] + Math.max(0, Math.min(11, (i - 8) * 3)), a[2]),
+  ),
 );
 const gem = new T.IcosahedronGeometry(1, 1),
   spike = new T.ConeGeometry(1, 1, 7);
@@ -213,7 +232,7 @@ for (let i = 0; i <= 106; i++) {
   }
 }
 const head = new T.Group();
-head.position.set(0, 25, 18);
+head.position.set(0, 36, 18);
 head.rotation.x = 0.39;
 dragon.add(head);
 scale(head, 0, 0, 0, 3.8, 3.35, 3.9, emerald);
@@ -257,7 +276,7 @@ for (const s of [-1, 1]) {
 batch(head);
 batch(dragon);
 const glow = new T.PointLight(0x71ff19, 135, 18);
-glow.position.set(0, 20, 17);
+glow.position.set(0, 32, 17);
 dragon.add(glow);
 export function dragonFrame(t: number, p: T.Vector3) {
   dragon.visible = p.lengthSq() < 240 * 240;

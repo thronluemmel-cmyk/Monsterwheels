@@ -770,3 +770,231 @@ aside:empty,
     top: 90px;
   }
 }
+#food,
+#timer,
+#interact,
+#radio,
+#panel {
+  position: fixed;
+  z-index: 5;
+  border-radius: 12px;
+  color: white;
+  background: #102233f5;
+  padding: 10px 14px;
+}
+#food {
+  left: 16px;
+  top: 76px;
+  font-size: 12px;
+  min-width: 123px;
+  pointer-events: none;
+  padding: 6px 9px;
+}
+aside {
+  top: 109px;
+}
+#status {
+  top: 150px;
+}
+#radio {
+  right: 12px;
+  top: 120px;
+  z-index: 16;
+  box-shadow: 0 12px 35px #06141c66;
+}
+#radio button {
+  display: block;
+  width: 100%;
+  margin: 4px 0;
+  text-align: left;
+  background: #275071;
+}
+#interact {
+  left: 50%;
+  bottom: 22%;
+  transform: translateX(-50%);
+  background: #ffd163;
+  color: #182032;
+  font-weight: 900;
+}
+#timer {
+  top: 28%;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: clamp(15px, 3vw, 26px);
+  pointer-events: none;
+  white-space: nowrap;
+}
+#panel {
+  z-index: 20;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: min(92vw, 570px);
+  max-height: 88dvh;
+  overflow: auto;
+  touch-action: pan-y;
+  box-shadow: 0 0 0 200vmax #08172296;
+  text-align: center;
+  padding: 18px;
+  border: 1px solid #6b93a7;
+}
+#panel h2 {
+  margin: 5px 0 16px;
+  font-style: italic;
+}
+#panel button {
+  margin: 4px;
+  background: #224361;
+  touch-action: pan-y;
+}
+#panel button:hover,
+#panel button.picked {
+  background: #e35a21;
+}
+.bolids {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+}
+.bolids button {
+  padding: 5px;
+  min-width: 0;
+}
+.bolids svg {
+  width: 100%;
+}
+.tiles {
+  display: flex;
+  gap: 5px;
+}
+.tiles button {
+  padding: 3px;
+  background: #284864;
+}
+.tiles svg {
+  width: 34px;
+  height: 34px;
+  display: block;
+}
+#avatar .options {
+  overflow: auto;
+  touch-action: pan-y;
+  max-height: 65vh;
+}
+#avatar .options * {
+  touch-action: pan-y;
+}
+#start:not([hidden]),
+#showroom:not([hidden]),
+#portal:not([hidden]) {
+  z-index: 25;
+}
+@media (max-width: 1130px) {
+  nav {
+    display: grid;
+    grid-template-columns: repeat(3, auto);
+    gap: 3px;
+  }
+  nav button {
+    font-size: 11px;
+    padding: 8px 4px;
+  }
+  #meters {
+    top: 126px;
+  }
+  #food {
+    top: 61px;
+    left: 10px;
+  }
+  aside {
+    top: 91px;
+    left: 10px;
+    max-width: 40vw;
+    font-size: 12px;
+  }
+  #status {
+    top: 138px;
+  }
+}
+@media (max-width: 480px) {
+  .tiles svg {
+    width: 23px;
+    height: 23px;
+  }
+  #avatar .options {
+    max-height: 52vh;
+  }
+  #interact {
+    bottom: 27%;
+    font-size: 13px;
+  }
+  #food {
+    min-width: 90px;
+    font-size: 10px;
+  }
+  #timer {
+    top: 32%;
+  }
+}
+@media (max-height: 500px) and (min-width: 580px) {
+  nav {
+    grid-template-columns: repeat(5, auto);
+  }
+  #meters {
+    top: 92px;
+  }
+  #timer {
+    top: 29%;
+  }
+  #avatar .options {
+    max-height: 53vh;
+  }
+}
+#avatar .options {
+  align-content: start;
+}
+#avatar .tiles button {
+  background: #284766;
+  padding: 2px;
+  min-height: 32px;
+  flex: 1;
+}
+#avatar .tiles button:focus {
+  outline: 2px solid #ff7b32;
+}
+#avatar .tiles svg {
+  height: 28px;
+  max-width: 100%;
+}
+#avatar .options input,
+#avatar .options select {
+  flex-shrink: 0;
+}
+#timer {
+  top: 21%;
+  padding: 7px 10px;
+}
+@media (max-width: 520px) {
+  #timer {
+    top: 31%;
+  }
+  #panel {
+    padding: 10px;
+  }
+  #panel button {
+    padding: 9px 5px;
+  }
+}
+@media (max-height: 500px) {
+  #radio {
+    top: 55px;
+    max-height: 78vh;
+    overflow: auto;
+  }
+  #interact {
+    bottom: 11%;
+  }
+  #timer {
+    top: 28%;
+  }
+}

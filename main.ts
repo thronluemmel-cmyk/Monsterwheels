@@ -69,6 +69,233 @@ const isHeli = () => mount?.index === 4;
 import { life } from "./effects";
 import { bump, part } from "./world";
 import { dress, fleet } from "./models";
+import {
+  race,
+  grid,
+  endRace,
+  enter,
+  inCircuit,
+  lapStep,
+  timing,
+  colors,
+} from "./formula";
+import { city } from "./effects";
+import { snacks, animateTown } from "./world";
+import { motor } from "./soundtrack";
+let hunger = 0,
+  impactLock = false,
+  separated = 0,
+  hitNow = false,
+  place = "",
+  editing = false,
+  emergency: T.Vector3 | undefined;
+const panel = ui("panel"),
+  radioPanel = ui("radio");
+const reef = () => active?.name === "REEF";
+const afloat = () =>
+  reef() &&
+  !!active &&
+  shore(active.root.position.x, active.root.position.z) < 0;
+const current = () => active || mount || (boating ? { root: boat } : undefined);
+function impact() {
+  hitNow = true;
+  if (impactLock) return;
+  const obj = current(),
+    st = obj && states.get(obj.root);
+  if (st) st.damage = Math.min(1, st.damage + 0.2);
+  impactLock = true;
+}
+function closePanel() {
+  panel.hidden = true;
+  keys.clear();
+  clearPad();
+  drag = -1;
+}
+function popup(title: string) {
+  radioPanel.hidden = true;
+  keys.clear();
+  clearPad();
+  drag = -1;
+  panel.innerHTML = "<h2>" + title + "</h2>";
+  panel.hidden = false;
+}
+function option(label: string, fn: () => void) {
+  const b = document.createElement("button");
+  b.innerHTML = label;
+  b.onclick = fn;
+  panel.append(b);
+  return b;
+}
+function travel(x: number, z: number, yaw = 0) {
+  closePanel();
+  reset();
+  hero.position.set(x, ground(x, z) + 0.05, z);
+  hero.rotation.y = heading = yaw;
+}
+function pit() {
+  popup("Nordring · Wagen wählen");
+  let choice = 0;
+  const row = document.createElement("div");
+  row.className = "bolids";
+  panel.append(row);
+  colors.forEach((v, i) => {
+    const b = option(
+      '<svg width="66" height="32" viewBox="0 0 90 40"><path fill="#09121b" d="M4 3H21V37H4ZM62 5H76V35H62Z"/><path fill="#' +
+        v.toString(16).padStart(6, "0") +
+        '" d="M1 1H7V14L32 8L52 15L80 17V6H87V34H80V23L52 25L32 32L7 26V39H1Z"/><ellipse cx="40" cy="20" rx="8" ry="5" fill="#192432"/></svg><br>' +
+        String(i + 1).padStart(2, "0"),
+      () => {
+        choice = i;
+        row
+          .querySelectorAll("button")
+          .forEach((c) => c.classList.toggle("picked", c === b));
+      },
+    );
+    row.append(b);
+    if (!i) b.className = "picked";
+  });
+  function begin(v: boolean) {
+    closePanel();
+    reset();
+    active = enter(choice, v);
+    hero.visible = false;
+    heading = 0;
+    pitch = 0.28;
+  }
+  option("Allein gegen die Uhr", () => begin(false));
+  option("Gegen 3 Fahrer", () => begin(true));
+  option("Zurück", closePanel);
+}
+function eat() {
+  popup("Imbiss · Was möchtest du?");
+  for (const food of [
+    "🌭 Hotdog",
+    "🍔 Hamburger",
+    "🍟 Pommes",
+    "🍗 Nuggets",
+    "🥪 Sandwich",
+    "🥗 Salat",
+  ])
+    option(food, () => {
+      hunger = 0;
+      closePanel();
+    });
+  option("Zurück", closePanel);
+}
+function locationAction() {
+  if (race.phase) {
+    travel(443, -429, pi / 2);
+    return;
+  }
+  if (place === "Imbiss") eat();
+  if (place === "Boxencomputer") pit();
+  if (place === "Mode & Haare") {
+    editing = true;
+    keys.clear();
+    clearPad();
+    start.hidden = false;
+    observer.observe(portrait);
+    previewDirty = true;
+    ui("submit").textContent = "Übernehmen & zurück";
+  }
+}
+ui("places").onclick = () => {
+  popup("Schnellreise");
+  for (const [name, x, z, a] of [
+    ["🏁 Boxengasse", 442, -429, pi / 2],
+    ["✦ Mode & Haare", 25, -78, pi],
+    ["Aquarium", 120, 547, pi],
+    ["See-Shop", 146, 537, pi],
+    ["Feuerwehr", -68, -34, pi],
+    ["Polizei", 75, -34, pi],
+    ["Labor", -25, -76, pi],
+    ["Garage · Rampe", -44, 7, pi / 2],
+    ["Tribüne ansehen", 0, 72, pi],
+    ...snacks.map(([x, z], i) => ["Imbiss " + (i + 1), x, z + 6, pi] as const),
+  ] as const)
+    option(name, () => {
+      travel(x, z, a);
+      if (name === "Tribüne ansehen") pitch = -0.27;
+    });
+  option("Zurück", closePanel);
+};
+ui("interact").onclick = locationAction;
+function hud(p: T.Vector3) {
+  const stopped = Math.abs(speed) < 0.85 && !flying && !boating && !lift;
+  place = "";
+  if (stopped && !race.phase) {
+    if (snacks.some(([x, z]) => Math.hypot(p.x - x, p.z - z - 4) < 6))
+      place = "Imbiss";
+    if (Math.hypot(p.x - 25, p.z + 79) < 7 && !mount) place = "Mode & Haare";
+    if (Math.hypot(p.x - 448, p.z + 429) < 7 && !active && !mount)
+      place = "Boxencomputer";
+  }
+  const b = ui("interact");
+  b.hidden = !place && !race.phase;
+  b.textContent = race.phase
+    ? race.phase === "finish"
+      ? "Zur Boxengasse"
+      : "Rennen verlassen"
+    : "E · " + place;
+  ui("timer").hidden = !race.phase;
+  ui("timer").textContent = race.phase ? timing() : "";
+  if (race.phase) {
+    ui("action").hidden = true;
+    ui("zone").textContent = "Nordring";
+  } else if (p.x > 230 && p.z < 0)
+    ui("zone").textContent = p.x > 436 ? "Boxengasse" : "Nordring";
+  else if (Math.abs(p.x - 120) < 9 && Math.abs(p.z - 535) < 10)
+    ui("zone").textContent = "Aquarium";
+  else if (Math.abs(p.x - 146) < 5 && Math.abs(p.z - 529) < 5)
+    ui("zone").textContent = "See-Shop";
+  else if (Math.abs(p.x) < 16 && Math.abs(p.z) < 13 && !upstairs)
+    ui("zone").textContent = "Ultimative Garage";
+  if (afloat()) ui("action").hidden = true;
+  const n = Math.floor(hunger * 100);
+  ui("food").textContent =
+    n === 100 ? "Hunger · zum Imbiss" : "Hunger " + n + " %";
+  ui("food").style.background =
+    "linear-gradient(90deg,#bd5922 " + n + "%,#132331 " + n + "%)";
+  if (emergency) ui("status").textContent = "Notlandung · zum Tierarzt";
+}
+function visualOptions() {
+  for (const id of ["hair", "suit"]) {
+    const sel = ui(id) as HTMLSelectElement,
+      box = document.createElement("div");
+    box.className = "tiles";
+    sel.parentElement!.after(box);
+    Array.from(sel.options).forEach((o, i) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.title = o.text;
+      const hair = [
+        '<path d="M7 22Q7 3 23 5Q39 5 39 22ZM18 21H47V25H18Z"/>',
+        '<path d="M8 46V19Q8 2 24 2Q41 2 41 19V46H34V18L17 13V46Z"/>',
+        '<path d="M11 19Q11 2 24 3Q37 3 37 19L24 12Z"/><circle cx="7" cy="24" r="7"/><circle cx="41" cy="24" r="7"/><circle cx="7" cy="36" r="5"/><circle cx="41" cy="36" r="5"/>',
+        '<path d="M10 19L7 5L18 9L25 1L30 8L39 4L37 19L21 13Z"/>',
+      ];
+      const art =
+        id === "hair"
+          ? '<ellipse fill="#ebb187" cx="24" cy="24" rx="13" ry="16"/><path stroke="#30231a" stroke-width="3" d="M18 23v3M30 23v3"/><g fill="#703b21">' +
+            hair[i] +
+            "</g>"
+          : '<path fill="#42a6df" d="M17 7L4 13V32H11L14 22V42H34V22L37 32H44V13L31 7Q24 14 17 7Z"/>' +
+            [
+              '<path stroke="white" stroke-width="4" d="M19 11V41M28 11V41"/>',
+              '<ellipse cx="24" cy="9" rx="11" ry="8" fill="#16406e"/><path fill="#113258" d="M19 26H29L33 35H15Z"/>',
+              '<path fill="#122f57" d="M14 9H19V18H29V9H34V44H25V35H23V44H14Z"/>',
+            ][i];
+      b.innerHTML = '<svg viewBox="0 0 48 48">' + art + "</svg>";
+      b.onclick = () => {
+        sel.selectedIndex = i;
+        customize();
+      };
+      box.append(b);
+    });
+  }
+}
+visualOptions();
+
 const portal = ui("portal"),
   start = ui("start");
 let first = false;
@@ -132,12 +359,16 @@ function preview() {
   lens.updateProjectionMatrix();
   const pos = hero.position.clone(),
     yaw = hero.rotation.y;
+  const owner = hero.parent!;
+  const shown = hero.visible;
+  hero.visible = true;
   studio.add(hero);
   hero.position.set(0, 0.025, 0);
   hero.rotation.y = angle;
   renderer.render(studio, lens);
   context.drawImage(canvas, 0, 0, portrait.width, portrait.height);
-  scene.add(hero);
+  owner.add(hero);
+  hero.visible = shown;
   hero.position.copy(pos);
   hero.rotation.y = yaw;
 }
@@ -167,6 +398,7 @@ ui("avatar").onsubmit = (e) => {
   customize();
   startSound();
   observer.disconnect();
+  editing = false;
   start.hidden = true;
   resize();
   last = performance.now();
@@ -232,25 +464,26 @@ let upstairs = false,
   workshop = false,
   washing = false,
   contact = false;
-function rampHeight(z: number) {
-  return clamp((z + 36) * 0.35, 0, 8.4);
+function rampHeight(x: number) {
+  return clamp((x + 39) * 0.35, 0, 8.4);
 }
 function inRamp(x: number, z: number) {
-  return x >= -11 && x <= -4 && z >= -36 && z < -12;
+  return x >= -39 && x < -15 && z >= 3 && z <= 11;
 }
 function surface(p: T.Vector3) {
   if (!upstairs) return ground(p.x, p.z);
   if (workshop) return 14;
   if (p.x >= 4 && p.x <= 12 && Math.abs(p.z) <= 4.5)
     return 8.4 + ((4.5 - p.z) * 5.6) / 9;
-  return rampHeight(p.z);
+  return rampHeight(p.x);
 }
 function serviceAllowed(p: T.Vector3, x: number, z: number, r: number) {
   const margin = r + 0.13;
-  const inLane = Math.abs(x + 7.5) <= 3.5 - margin;
+  const inLane = Math.abs(z - 7) <= 4 - margin;
   if (upstairs) {
     if (workshop && z < -12 + margin) return false;
-    if (z < -12) return inLane;
+    if (z < -12 + margin) return false;
+    if (x < -15 + margin) return !workshop && inLane;
     // The upper landing is on the north side, the lower one on the south.
     const lane = Math.abs(x - 8) <= 4 - margin;
     if (Math.abs(x - 8) < 4 + margin && Math.abs(z) < 4.5 + margin) {
@@ -273,10 +506,6 @@ function serviceAllowed(p: T.Vector3, x: number, z: number, r: number) {
         return false;
     }
     if (Math.abs(x) > 15 - margin || z > 12 - margin) return false;
-    if (z < -12 + margin && !inLane) {
-      const gap = Math.max(0, 3.5 - Math.abs(x + 7.5));
-      return Math.hypot(gap, z + 12) >= margin;
-    }
     return true;
   }
   if (
@@ -284,10 +513,10 @@ function serviceAllowed(p: T.Vector3, x: number, z: number, r: number) {
     [52.05, 59.95, 62.05, 69.95].some((a) => Math.abs(a - x) < 0.65 + r)
   )
     return false;
-  if (z < -36 || z >= -12 || Math.abs(x + 7.5) > 3.5 + r) return true;
-  if (p.z < -36 && inLane && !mount) return true;
+  if (x < -39 || x >= -15 || Math.abs(z - 7) > 4 + r) return true;
+  if (p.x < -39 && inLane) return true;
   const headroom = r < 0.6 ? 2.16 : mount ? 3.1 : active?.truck ? 3.55 : 2.05;
-  return rampHeight(z - r) >= headroom + 0.36;
+  return rampHeight(x - r) >= headroom + 0.36;
 }
 const racks = cars.map((car, i) => {
   const rack = new T.Group();
@@ -341,8 +570,8 @@ const states = new Map<
   { dirt: number; damage: number; mud: T.Group }
 >();
 function condition(dt: number) {
-  const obj = active || mount;
-  if (!obj || isHeli()) {
+  const obj = current();
+  if (!obj) {
     ui("status").textContent = "";
     return;
   }
@@ -367,12 +596,18 @@ function condition(dt: number) {
     st = { dirt: 0, damage: 0, mud };
     states.set(obj.root, st);
   }
-  const dist = Math.abs(speed) * dt;
+  const dist = race.phase === "pit" ? 0 : Math.abs(speed) * dt;
   const at = (x: number) => Math.abs(p.x - x) < 2.78 && Math.abs(p.z) < 3.25;
   const clean = active ? upstairs && !workshop && at(-7.5) : !flying && at(56);
-  const fix = active ? workshop && at(-5) : !flying && at(66);
+  const fix = active
+    ? workshop && at(-5)
+    : boating
+      ? nearPier() && Math.abs(speed) < 1
+      : isHeli()
+        ? !flying && Math.hypot(p.x + 29, p.z + 5) < 6
+        : !flying && at(66);
   washing = !!active && clean;
-  if (!flying) {
+  if (!flying || !isHeli()) {
     const mud =
       p.z > 15 &&
       (Math.abs(track(p.x, p.z)) < 8 ||
@@ -383,11 +618,11 @@ function condition(dt: number) {
       : Math.min(1, st.dirt + dist / (mud ? 520 : p.z > 15 ? 960 : 3800));
     st.damage = fix ? 0 : Math.min(1, st.damage + dist / 25000);
   }
-  if (mount && st.damage >= 1) speed = clamp(speed, -3, 6);
+  if (mount && !flying && st.damage >= 1) speed = clamp(speed, -3, 6);
 }
 function indicators() {
-  const obj = active || mount;
-  const st = obj && !isHeli() ? states.get(obj.root) : undefined;
+  const obj = current();
+  const st = obj ? states.get(obj.root) : undefined;
   ui("meters").hidden = !st;
   washEffects(performance.now() / 1000, !!active && washing);
   if (!st || !obj) {
@@ -410,7 +645,16 @@ function indicators() {
           ? "✓ Gesund"
           : "";
   ui("status").textContent =
-    msg || (st.damage >= 1 ? (active ? "Zur Werkstatt" : "Zum Tierarzt") : "");
+    msg ||
+    (st.damage >= 1
+      ? isHeli()
+        ? "Zum Heliport"
+        : boating
+          ? "Zum Steg"
+          : active
+            ? "Zur Werkstatt"
+            : "Zum Tierarzt"
+      : "");
   st.mud.children.forEach((v, i) => (v.visible = i < Math.floor(st.dirt * 30)));
   for (const k of ["dirt", "damage"] as const) {
     const value = Math.floor(st[k] * 100);
@@ -420,7 +664,8 @@ function indicators() {
       ui(k + "Value").textContent = value + " %";
     }
   }
-  ui("faultLabel").textContent = active ? "Defekt" : "Krankheit";
+  ui("faultLabel").textContent =
+    active || boating || isHeli() ? "Defekt" : "Krankheit";
 }
 
 function awaken() {
@@ -428,6 +673,10 @@ function awaken() {
 }
 ui("magic").onclick = awaken;
 function reset() {
+  endRace();
+  emergency = undefined;
+  impactLock = false;
+  closePanel();
   grip();
   boating = false;
   moor();
@@ -476,12 +725,13 @@ ui("stable").onclick = () => {
   heading = hero.rotation.y = pi;
   pitch = 0.29;
 };
-reset();
-function free(x: number, z: number, r: number) {
+function free(x: number, z: number, r: number, onHoof = false) {
   const p = (active?.root || mount?.root || hero).position;
+  const y = onHoof ? ground(x, z) : p.y;
   return (
     serviceAllowed(p, x, z, r) &&
-    !blocked(x, z, r, upstairs ? 12 : p.y, !!active?.truck) &&
+    (race.phase !== "go" || inCircuit(x, z)) &&
+    !blocked(x, z, r, upstairs ? 12 : y, !!active?.truck, onHoof, reef()) &&
     [...cars, ...mounts].every(
       (c) =>
         c === active ||
@@ -489,7 +739,7 @@ function free(x: number, z: number, r: number) {
         Math.hypot(
           x - c.root.position.x,
           z - c.root.position.z,
-          p.y - c.root.position.y,
+          y - c.root.position.y,
         ) >
           r + c.radius,
     )
@@ -507,6 +757,7 @@ function animal() {
   );
 }
 function change() {
+  if (race.phase || afloat()) return;
   if (boating) {
     if (!nearPier() || Math.abs(speed) > 2) {
       warning = performance.now() + 1400;
@@ -558,6 +809,9 @@ function change() {
     return;
   }
   if (!active && (mount = animal())) {
+    upstairs =
+      inRamp(mount.root.position.x, mount.root.position.z) &&
+      mount.root.position.y >= rampHeight(mount.root.position.x) - 0.05;
     hero.visible = !isHeli();
     mount.root.add(hero);
     hero.position.set(0, 0.94, 0);
@@ -577,7 +831,7 @@ function change() {
     upstairs =
       seat.y > 0 &&
       ((inRamp(seat.x, seat.z) &&
-        Math.abs(seat.y - rampHeight(seat.z)) < 0.2) ||
+        Math.abs(seat.y - rampHeight(seat.x)) < 0.2) ||
         (seat.y >= 8.39 && Math.abs(seat.x) <= 15 && Math.abs(seat.z) <= 12));
     hero.visible = false;
     heading = active.yaw;
@@ -641,6 +895,7 @@ const menu = showroom(renderer, (choice) => {
   change();
 });
 function openSelection() {
+  if (race.phase) return;
   if (lift) return;
   keys.clear();
   clearPad();
@@ -665,6 +920,14 @@ ui("browse").onclick = openSelection;
 ui("action").onclick = change;
 window.onkeydown = (e) => {
   if (!start.hidden || !portal.hidden || lift) return;
+  if (!panel.hidden) {
+    if (e.code === "Escape") closePanel();
+    return;
+  }
+  if (!menu.open && e.code === "KeyE" && !e.repeat && (place || race.phase)) {
+    locationAction();
+    return;
+  }
   if (!menu.open && e.code === "KeyC" && !e.repeat) ui("view").click();
   if (!menu.open && e.code === "KeyE" && door && !e.repeat) {
     visit();
@@ -753,10 +1016,8 @@ function clearPad() {
 }
 pad.onlostpointercapture = clearPad;
 for (const [id, key] of [
-  ["gas", "KeyW"],
   ["rise", "Space"],
   ["lower", "KeyF"],
-  ["brake", "KeyS"],
 ]) {
   const el = ui(id);
   el.onpointerdown = (e) => {
@@ -771,49 +1032,179 @@ window.onblur = () => {
   drag = -1;
 };
 const key = (k: string) => Number(keys.has(k));
+// A grounded animal needs clearance at hoof level even on banked terrain.
+// Keep the larger interaction radius for mounting and dismounting.
+const hoofRadius = 1.12;
+function recoverFooting(p: T.Vector3, direction: number) {
+  if (free(p.x, p.z, hoofRadius, true)) return;
+  // Only repair an existing overlap. Do not jump a fence to bypass a valid stop.
+  for (let ring = 1; ring <= 18; ring++) {
+    for (let i = 0; i < 32; i++) {
+      const angle = direction + ((i % 2 ? 1 : -1) * Math.ceil(i / 2) * pi) / 16;
+      const dx = 0.18 * Math.sin(angle),
+        dz = 0.18 * Math.cos(angle);
+      const x = p.x + ring * dx,
+        z = p.z + ring * dz;
+      if (!free(x, z, hoofRadius, true)) continue;
+      let clear = true;
+      for (let step = 1; step < ring; step++) {
+        const a = p.x + step * dx,
+          b = p.z + step * dz;
+        if (blocked(a, b, 0.12, ground(a, b), true)) {
+          clear = false;
+          break;
+        }
+      }
+      if (clear) {
+        p.set(x, ground(x, z), z);
+        return;
+      }
+    }
+  }
+}
 function ride(dt: number, steer: number, drive: number) {
   if (!mount) return;
   const p = mount.root.position;
-  const climb = key("Space") - key("KeyF");
+  const sick = !isHeli() && (states.get(mount.root)?.damage ?? 0) >= 1;
+  let climb = key("Space") - key("KeyF");
+  if (sick) {
+    climb = 0;
+    if (flying) {
+      if (!emergency) {
+        for (let r = 0; r <= 210 && !emergency; r += 2)
+          for (let k = 0; k < 48; k++) {
+            const a = (k * pi) / 24,
+              x = p.x + r * Math.sin(a),
+              z = p.z + r * Math.cos(a);
+            if (
+              !underRoof(x, z, 2) &&
+              !inRamp(x, z) &&
+              !dock(x, z) &&
+              free(x, z, 1.65, true)
+            ) {
+              emergency = new T.Vector3(x, ground(x, z), z);
+              break;
+            }
+          }
+      }
+      drive = steer = speed = 0;
+      if (emergency) {
+        const x = emergency.x - p.x,
+          z = emergency.z - p.z,
+          d = Math.hypot(x, z);
+        if (d > 0.15) {
+          const step = Math.min(d, dt * 10),
+            u = p.x + (x * step) / d,
+            v = p.z + (z * step) / d;
+          if (
+            blocked(u, v, mount.radius, p.y) ||
+            (underRoof(u, v, 1.5) && p.y < 39) ||
+            p.y < ground(u, v) + 1
+          ) {
+            p.y += dt * 8;
+          } else {
+            p.x = u;
+            p.z = v;
+            mount.yaw = Math.atan2(x, z);
+          }
+        } else climb = -0.55;
+      }
+    }
+  } else emergency = undefined;
+  const onRamp = inRamp(p.x, p.z) && p.y >= rampHeight(p.x) - 0.08;
+
   if ((mount.canFly || magic) && climb > 0 && !flying) {
+    if (inRamp(p.x, p.z) && !onRamp) {
+      speed = 0;
+      warning = performance.now() + 900;
+      mount.animate(dt, 0, false);
+      return;
+    }
     if (underRoof(p.x, p.z, 0.65)) {
       warning = performance.now() + 1200;
-    } else flying = true;
+    } else {
+      flying = true;
+      upstairs = false;
+    }
   }
   heading =
     mount.root.rotation.y =
     mount.yaw -=
       steer * dt * (flying ? 1.65 : 2.26);
   if (drag < 0) look *= Math.exp(-4 * dt);
-  const max = isHeli() ? (flying ? 32 : 0) : flying ? 23 : 11;
+  const max =
+    sick && !flying ? 6 : isHeli() ? (flying ? 32 : 0) : flying ? 23 : 11;
   if (isHeli() && !flying) drive = 0;
   speed = T.MathUtils.damp(speed, drive < 0 ? drive * 4 : drive * max, 6, dt);
   const x = p.x + Math.sin(heading) * speed * dt,
     z = p.z + Math.cos(heading) * speed * dt;
   function clear(a: number, b: number, y: number) {
     return (
+      !(
+        inRamp(a, b) &&
+        y < rampHeight(a) - 0.001 &&
+        y + 3.45 > rampHeight(a)
+      ) &&
       !blocked(a, b, mount!.radius, y) &&
       (!underRoof(a, b, isHeli() ? 3.72 : 0.65) ||
-        y > (Math.abs(a) < 19 ? 21 : 9.5)) &&
-      (y > ground(a, b) + 3.5 || free(a, b, mount!.radius))
+        y > (Math.abs(a) < 19 ? 38 : 9.5)) &&
+      ((inRamp(a, b) && y >= rampHeight(a) - 0.001) ||
+        y > ground(a, b) + 3.5 ||
+        free(a, b, mount!.radius))
     );
   }
-  if (flying ? clear(x, z, p.y) : free(x, z, mount.radius)) {
+  if (!flying && !isHeli()) {
+    if (drive * speed < 0) {
+      speed = 0;
+      return;
+    }
+    if (!upstairs) recoverFooting(p, heading + (speed < 0 ? pi : 0));
+    const beforeX = p.x,
+      beforeZ = p.z;
+    moveAlongEdges(
+      p,
+      Math.sin(heading) * speed * dt,
+      Math.cos(heading) * speed * dt,
+      hoofRadius,
+      true,
+    );
+    if (beforeX < -39 && inRamp(p.x, p.z)) upstairs = true;
+    if (p.x < -39) upstairs = false;
+    if (Math.hypot(p.x - beforeX, p.z - beforeZ) < 0.00001) speed = 0;
+  } else if (flying ? clear(x, z, p.y) : free(x, z, mount.radius)) {
     p.x = x;
     p.z = z;
-  } else speed = 0;
-  const floor = ground(p.x, p.z);
+  } else {
+    if (Math.abs(speed) > 2) impact();
+    else hitNow = true;
+    speed = 0;
+  }
+  const ramp = inRamp(p.x, p.z),
+    top = rampHeight(p.x);
+  const above = ramp && p.y >= top - 0.001;
+  const floor = flying ? (above ? top : ground(p.x, p.z)) : surface(p);
   if (flying) {
-    const y = clamp(p.y + climb * 10 * dt, floor, 100);
+    let y = clamp(p.y + climb * 10 * dt, floor, 100);
+    if (ramp && !above && y + 3.45 > top) {
+      y = p.y;
+      if (climb > 0) impact();
+    }
     if (y >= p.y || clear(p.x, p.z, y)) p.y = y;
-    else warning = performance.now() + 900;
+    else if (climb < 0) {
+      warning = performance.now() + 900;
+      if (blocked(p.x, p.z, mount.radius, y)) impact();
+    }
     if (
       p.y <= floor + 0.001 &&
       climb <= 0 &&
-      free(p.x, p.z, mount.radius) &&
-      !underRoof(p.x, p.z, 0.65)
-    )
+      !underRoof(p.x, p.z, 0.65) &&
+      ((above && Math.abs(p.z - 7) <= 4 - mount.radius) ||
+        (!above && free(p.x, p.z, mount.radius, !isHeli())))
+    ) {
       flying = false;
+      upstairs = above;
+      emergency = undefined;
+    }
   }
   if (!flying) p.y = floor;
   mount.animate(dt, Math.abs(speed) / Math.max(1, max), flying);
@@ -821,12 +1212,18 @@ function ride(dt: number, steer: number, drive: number) {
 }
 // Sweep towards the nearest clear tangent. A glancing impact retains
 // forward motion. A square impact permits steering away even at rest.
-function moveAlongEdges(p: T.Vector3, x: number, z: number, r: number) {
+function moveAlongEdges(
+  p: T.Vector3,
+  x: number,
+  z: number,
+  r: number,
+  onHoof = false,
+) {
   if (!x && !z) return;
-  if (free(p.x + x, p.z + z, r)) {
+  if (free(p.x + x, p.z + z, r, onHoof)) {
     p.x += x;
     p.z += z;
-    contact = false;
+    if (!onHoof) contact = false;
     return;
   }
   const length = Math.hypot(x, z);
@@ -835,7 +1232,7 @@ function moveAlongEdges(p: T.Vector3, x: number, z: number, r: number) {
     best = 0;
   function tryStep(a: number, b: number) {
     const progress = x * a + z * b;
-    if (progress > best && free(p.x + a, p.z + b, r)) {
+    if (progress > best && free(p.x + a, p.z + b, r, onHoof)) {
       best = progress;
       bx = a;
       bz = b;
@@ -843,7 +1240,7 @@ function moveAlongEdges(p: T.Vector3, x: number, z: number, r: number) {
   }
   tryStep(x, 0);
   tryStep(0, z);
-  for (let i = 1; active && i <= 5; i++) {
+  for (let i = 1; (active || onHoof) && i <= 5; i++) {
     const angle = (i * pi) / 12,
       c = Math.cos(angle),
       sn = Math.sin(angle);
@@ -856,16 +1253,11 @@ function moveAlongEdges(p: T.Vector3, x: number, z: number, r: number) {
     p.x += bx;
     p.z += bz;
   }
+  if ((active || onHoof) && fraction < 0.65) {
+    if (Math.abs(speed) > 2.2) impact();
+    else hitNow = true;
+  }
   if (active) {
-    if (
-      !contact &&
-      Math.abs(speed) > 18 &&
-      fraction < 0.45 &&
-      Math.random() < 0.14
-    ) {
-      const state = states.get(active.root);
-      if (state) state.damage = Math.min(1, state.damage + 0.009);
-    }
     if (fraction <= 0.035) speed = 0;
     else if (!contact) speed *= Math.max(0.35, fraction);
     if (fraction > 0.035) {
@@ -877,17 +1269,50 @@ function moveAlongEdges(p: T.Vector3, x: number, z: number, r: number) {
       active.yaw += clamp(turn, -0.012, 0.012);
     }
   }
-  contact = true;
+  if (!onHoof) contact = true;
 }
 function update(dt: number) {
   if (lift) {
     animateLift(dt);
     return;
   }
+  separated = hitNow ? 0 : separated + dt;
+  if (separated > 0.18) impactLock = false;
+  hitNow = false;
+  const rider = (mount?.root || active?.root || hero).position;
+  if (city(dt, rider, !!active && !upstairs, free)) {
+    if (Math.abs(speed) > 2) impact();
+    else hitNow = true;
+    speed *= 0.965;
+  }
+  if (race.phase && race.phase !== "go") {
+    grid(dt);
+    heading = race.car.yaw;
+    speed = 0;
+    return;
+  }
   traffic(dt, (mount?.root || active?.root || hero).position, !!active, free);
   condition(dt);
   const steer = clamp(dx + key("KeyD") - key("KeyA"), -1, 1);
-  const drive = clamp((active ? 0 : dy) + key("KeyW") - key("KeyS"), -1, 1);
+  let drive = clamp(dy + key("KeyW") - key("KeyS"), -1, 1);
+  const muddy =
+    rider.z > 15 &&
+    (Math.abs(track(rider.x, rider.z)) < 8 ||
+      Math.abs(outer(rider.x, rider.z)) < 8 ||
+      (Math.abs(rider.x) < 9 && rider.z < 55));
+  const distance =
+    active || mount || boating
+      ? Math.abs(speed)
+      : Math.min(1, Math.hypot(steer, drive)) * 5.7;
+  hunger = Math.min(
+    1,
+    hunger + (distance * dt) / (muddy ? 520 : rider.z > 15 ? 960 : 3800),
+  );
+  if (hunger >= 1 && (active || mount || boating)) {
+    drive = clamp(drive, -0.25, 0.25);
+    speed = clamp(speed, -3, 4);
+  }
+
   if (boating) {
     if (drag < 0) look *= Math.exp(-4 * dt);
     heading -= steer * dt * 1.72;
@@ -897,7 +1322,11 @@ function update(dt: number) {
       key("Space") ? 7 : 2.4,
       dt,
     );
-    if (!sail(heading, speed, dt)) speed = 0;
+    if (!sail(heading, speed, dt)) {
+      if (Math.abs(speed) > 2) impact();
+      else hitNow = true;
+      speed = 0;
+    }
     hero.position.copy(boat.position);
     hero.position.y += 0.21;
     hero.rotation.y = heading;
@@ -969,14 +1398,32 @@ function update(dt: number) {
     walk(phase, moving);
   }
   const r = active?.radius ?? 0.39;
-  const oldZ = p.z;
+  const oldX = p.x,
+    oldZ = p.z;
   moveAlongEdges(p, x, z, r);
+  if (race.phase === "go") {
+    lapStep(dt);
+    if (String(race.phase) === "finish") speed = 0;
+  }
+  if (afloat() && active) {
+    const wet = T.MathUtils.smoothstep(-shore(p.x, p.z), 0, 4);
+    p.y = wet * (-1.14 + 0.09 * Math.sin(performance.now() * 0.003));
+    vy = 0;
+    speed = clamp(speed, -7, 16);
+    active.root.rotation.set(
+      0.035 * wet * Math.sin(performance.now() * 0.002),
+      heading,
+      0.05 * wet * Math.cos(performance.now() * 0.003),
+      "YXZ",
+    );
+    return;
+  }
   if (active) {
     if (contact || p.z >= -15 || p.x >= 230) grip();
     else printTracks(p, heading, active.wheels);
   }
-  if (oldZ < -36 && inRamp(p.x, p.z)) upstairs = true;
-  if (p.z < -36) upstairs = false;
+  if (oldX < -39 && inRamp(p.x, p.z)) upstairs = true;
+  if (p.x < -39) upstairs = false;
   if (upstairs && p.x >= 4 && p.x <= 12) {
     if (!workshop && oldZ >= -4.5 && p.z < -4.5) workshop = true;
     else if (workshop && oldZ < -4.5 && p.z >= -4.5) workshop = false;
@@ -1002,7 +1449,7 @@ function update(dt: number) {
   const prev = p.y;
   vy -= 22 * dt;
   p.y += vy * dt;
-  if (upstairs || (oldZ >= -36 && p.z < -36 && Math.abs(p.x + 7.5) < 3.5)) {
+  if (upstairs || (oldX >= -39 && p.x < -39 && Math.abs(p.z - 7) < 4)) {
     p.y = floor;
     vy = 0;
   } else if (p.y <= floor) {
@@ -1015,11 +1462,8 @@ function update(dt: number) {
     Math.atan2(ground(p.x + a, p.z + b) - ground(p.x - a, p.z - b), 2);
   const internal =
     upstairs && !workshop && Math.abs(p.x - 8) <= 4 && Math.abs(p.z) <= 4.5;
-  const incline = internal
-    ? Math.atan(5.6 / 9)
-    : upstairs && inRamp(p.x, p.z)
-      ? -0.337
-      : 0;
+  const incline = internal ? Math.atan(5.6 / 9) : 0;
+  const west = upstairs && inRamp(p.x, p.z) ? 0.337 : 0;
   const rot = active.root.rotation;
   rot.y = heading;
   rot.x = T.MathUtils.damp(
@@ -1028,7 +1472,8 @@ function update(dt: number) {
       ? -Math.atan2(vy, Math.abs(speed) + 1)
       : -slope(sin, cos) +
           Math.atan2(heights[0] + heights[2] - heights[1] - heights[3], 6.16) +
-          cos * incline,
+          cos * incline -
+          sin * west,
     10,
     dt,
   );
@@ -1036,6 +1481,7 @@ function update(dt: number) {
     rot.z,
     slope(cos, -sin) +
       sin * incline +
+      cos * west +
       Math.atan2(heights[2] + heights[3] - heights[0] - heights[1], 5.6),
     10,
     dt,
@@ -1102,8 +1548,8 @@ function draw() {
             q.y < 8.6 + ((4.5 - q.z) * 5.6) / 9))) ||
       (!upstairs &&
         inRamp(q.x, q.z) &&
-        Math.abs(q.y - rampHeight(q.z) + 0.16) < 0.36) ||
-      blocked(q.x, q.z, 0.18, q.y) ||
+        Math.abs(q.y - rampHeight(q.x) + 0.16) < 0.36) ||
+      blocked(q.x, q.z, 0.18, q.y, false, false, reef()) ||
       (flying &&
         underRoof(q.x, q.z) &&
         q.y < (Math.abs(q.x) < 19 ? 21 : 9.5)) ||
@@ -1143,7 +1589,14 @@ function draw() {
   ui("visit").textContent = door ? "E · " + door.name : "";
   followLight(p);
   const time = performance.now() * 0.001;
-  waterFrame(time, boating ? speed : 0);
+  animateTown(time, p);
+  waterFrame(
+    time,
+    boating ? speed : 0,
+    afloat() ? p : undefined,
+    heading,
+    speed,
+  );
   animateMud(time);
   wildlife(time, p);
   spray(time, active, speed);
@@ -1197,7 +1650,7 @@ function draw() {
       ? "Anhalten und Platz suchen"
       : "Aussteigen"
     : "Einsteigen · " + (next?.name ?? "");
-  ui("pedals").style.display = active ? "flex" : "none";
+
   const horse = mount || (!active && animal());
   if (horse) {
     action.hidden = false;
@@ -1257,27 +1710,44 @@ function draw() {
     document.querySelector("footer")!.textContent =
       "WASD · Boot steuern   /   Leertaste · Bremsen   /   E · Am Steg ein- und aussteigen";
   }
+  hud(p);
   const model = mount?.root || active?.root || hero,
     visible = model.visible;
   if (first && !lift) model.visible = false;
   renderer.render(scene, camera);
   model.visible = visible;
 }
+reset();
 let last = performance.now();
 function frame(now: number) {
   let remaining = Math.min(0.1, (now - last) / 1000);
   last = now;
-  if (start.hidden) {
-    const p = (active?.root || mount?.root || hero).position;
-    const song =
-      mount && !isHeli()
-        ? "ride"
-        : p.z < 15
-          ? "city"
-          : p.x < 12 && p.z < 575
-            ? "metal"
-            : "ride";
-    mix(song, Math.abs(slip), menu.open || !portal.hidden || !!lift);
+  if (start.hidden || editing) {
+    const paused =
+      !start.hidden || menu.open || !portal.hidden || !!lift || !panel.hidden;
+    mix("city", Math.abs(slip), paused);
+    motor(
+      race.phase
+        ? "f1"
+        : boating
+          ? "marine"
+          : active
+            ? active.truck
+              ? "v8"
+              : "auto"
+            : isHeli()
+              ? "rotor"
+              : mount && !flying
+                ? "pony"
+                : undefined,
+      speed,
+      paused,
+      !!mount && !isHeli(),
+    );
+  }
+  if (!panel.hidden) {
+    requestAnimationFrame(frame);
+    return;
   }
   if (!start.hidden && previewDirty) preview();
   if (!start.hidden || !portal.hidden) {

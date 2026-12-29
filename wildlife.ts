@@ -177,6 +177,8 @@ function swim(i: number, t: number) {
   const a = t * (0.048 + i * 0.002) + i * 1.08 + pi;
   return polar(a, coast(a) * (0.79 + 0.073 * Math.sin(3 * a + i)));
 }
+let leapAt = 0,
+  jumper = 0;
 export function wildlife(t: number, player: T.Vector3) {
   const near = player.z > 246;
   herd.forEach(({ group, head, body, limbs, seal, angle, limit }, i) => {
@@ -210,6 +212,10 @@ export function wildlife(t: number, player: T.Vector3) {
         v.rotation.y = (j < 2 ? 1 : -1) * (0.51 + 0.32 * Math.sin(gait));
     });
   });
+  if (near && t > leapAt + 2) {
+    jumper = (jumper + 1 + Math.floor(Math.random() * 5)) % 6;
+    leapAt = t + 3 + Math.random() * 7;
+  }
   sharks.forEach(({ g, tail }, i) => {
     if (!near) {
       g.visible = false;
@@ -221,6 +227,12 @@ export function wildlife(t: number, player: T.Vector3) {
     g.position.copy(p);
     g.position.y = -0.19 + 0.105 * Math.sin(t * 2 + i);
     g.rotation.y = Math.atan2(v.x, v.z);
+    const u = clamp((t - leapAt) / 1.7, 0, 1);
+    g.rotation.x = 0;
+    if (i === jumper && u > 0 && u < 1) {
+      g.position.y += 18 * u * (1 - u);
+      g.rotation.x = 0.93 * (2 * u - 1) * Math.min(1, 12 * u, 12 * (1 - u));
+    }
     tail.rotation.y = 0.44 * Math.sin(t * 5 + i);
     g.rotation.z = 0.07 * Math.cos(t * 3 + i);
   });

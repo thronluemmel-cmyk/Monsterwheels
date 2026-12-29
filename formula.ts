@@ -1,0 +1,305 @@
+import * as T from "three";
+import { scene, fixed, part, sign, pi, batch, clamp } from "./world";
+const R = 85,
+  L = 370,
+  arc = pi * R,
+  lap = L * 2 + arc * 2,
+  base = 170;
+function route(s: number, lane = 0) {
+  let d = (((s + base) % lap) + lap) % lap;
+  if (d < L) return [425 + lane, -520 + d, 0];
+  d -= L;
+  if (d < arc)
+    return [
+      340 + (R + lane) * Math.cos(d / R),
+      -150 + (R + lane) * Math.sin(d / R),
+      -d / R,
+    ];
+  d -= arc;
+  if (d < L) return [255 - lane, -150 - d, -pi];
+  d -= L;
+  return [
+    340 - (R + lane) * Math.cos(d / R),
+    -520 - (R + lane) * Math.sin(d / R),
+    -pi - d / R,
+  ];
+}
+function station(x: number, z: number) {
+  let s =
+    z > -150
+      ? L + R * Math.atan2(z + 150, x - 340)
+      : z < -520
+        ? 2 * L + arc + R * Math.atan2(-520 - z, 340 - x)
+        : x >= 340
+          ? z + 520
+          : L + arc - 150 - z;
+  return (s - base + lap) % lap;
+}
+const track = new T.Group();
+scene.add(track);
+const asphalt = 0x323944,
+  red = 0xe53535,
+  white = 0xf5f2e8,
+  night = 0x132339;
+for (let i = 0; i < 320; i++) {
+  const s = (i * lap) / 320,
+    [x, z, a] = route(s);
+  part(track, x, 0.012, z, 25, 0.024, 4.7, asphalt).rotation.y = a;
+  for (const side of [-1, 1]) {
+    const [u, v] = route(s, side * 11);
+    part(track, u, 0.04, v, 1.3, 0.04, 4.55, i % 2 ? white : red).rotation.y =
+      a;
+    if (side > 0 && x > 420 && z > -460 && z < -320) continue;
+    const [b, c] = route(s, side * 13);
+    part(
+      track,
+      b,
+      0.51,
+      c,
+      0.48,
+      1,
+      4.72,
+      i % 6 === 0 ? red : night,
+    ).rotation.y = a;
+  }
+}
+part(track, 443, 0.01, -390, 20, 0.02, 132, 0x646e7a);
+for (let j = 0; j < 20; j++)
+  for (let k = 0; k < 2; k++)
+    part(
+      track,
+      415.5 + j,
+      0.045,
+      -350 + k,
+      1,
+      0.05,
+      1,
+      (j + k) % 2 ? white : night,
+    );
+for (const x of [413, 437]) part(track, x, 3.8, -350, 0.6, 7.6, 0.6, night);
+part(track, 425, 7, -350, 25, 2, 0.75, night);
+for (const a of [0, pi])
+  sign(
+    track,
+    "NORDRING   •   START / ZIEL",
+    425,
+    7,
+    -350 + 0.4 * Math.cos(a),
+    21,
+    1.7,
+    a,
+  );
+for (let i = 0; i < 6; i++) {
+  const z = -441 + i * 12;
+  part(track, 455, 2.4, z, 1, 4.8, 11, night);
+  part(track, 451, 4.8, z, 10, 0.4, 12, i % 2 ? red : white);
+  part(track, 451, 2.4, z - 5.8, 9, 4.8, 0.24, night);
+  sign(track, "BOX 0" + (i + 1), 446, 4.5, z, 7, 1, -pi / 2);
+}
+for (let j = 0; j < 6; j++) {
+  part(track, 405 - j * 2, 1 + j * 0.68, -355, 2.2, 2 + j * 1.36, 95, night);
+  for (let i = 0; i < 65; i++)
+    part(
+      track,
+      405 - j * 2,
+      2.4 + j * 1.36,
+      -400 + i * 1.4,
+      1,
+      0.8,
+      1,
+      [red, white, 0x3989cf][(j + i) % 3],
+    );
+}
+part(track, 448, 0.75, -429, 1.3, 1.5, 2.6, night);
+part(track, 448, 2, -429, 0.32, 1.45, 3.1, 0x00d6cc);
+sign(track, "RENNEN", 447.8, 2, -429, 2.9, 1, -pi / 2);
+batch(track);
+export const colors = [
+  0xff3429, 0x06c1a8, 0x2662ff, 0xff9d13, 0xcd2cff, 0xe9eff5, 0xfc4894,
+  0x70ed16, 0xffdc13, 0x506075,
+];
+function racer(i: number) {
+  const root = new T.Group(),
+    c = colors[i],
+    wheels: T.Group[] = [];
+  const b = (
+    x: number,
+    y: number,
+    z: number,
+    w: number,
+    h: number,
+    d: number,
+    col: number,
+  ) => part(root, x, y, z, w, h, d, col);
+  b(0, 0.29, 0, 1.36, 0.2, 4.5, night);
+  b(0, 0.52, -0.65, 1.13, 0.53, 2.66, c);
+  b(0, 0.47, 1.25, 0.47, 0.35, 2.2, c);
+  b(0, 0.25, 2.22, 2.18, 0.15, 0.55, night);
+  b(0, 0.87, -1.15, 0.52, 0.73, 1.06, c);
+  b(0, 1.1, -2.05, 2, 0.22, 0.52, c);
+  b(0, 0.78, -2, 0.23, 0.7, 0.12, night);
+  part(
+    root,
+    0,
+    0.94,
+    0,
+    0.29,
+    0.32,
+    0.29,
+    white,
+    new T.SphereGeometry(1, 12, 9),
+  );
+  b(0, 0.98, 0.2, 0.47, 0.13, 0.19, night);
+  for (const side of [-1, 1]) {
+    b(side * 0.69, 0.51, -0.26, 0.42, 0.46, 1.45, c);
+    b(side * 0.73, 0.76, -0.28, 0.19, 0.04, 1.12, white);
+    b(side * 0.98, 0.4, 2.24, 0.09, 0.38, 0.72, c);
+    for (const end of [-1, 1]) {
+      b(side * 0.61, 0.38, end * 1.49, 0.89, 0.11, 0.21, night);
+      const tire = part(
+        root,
+        side * 1.02,
+        0.405,
+        end * 1.49,
+        0.46,
+        0.81,
+        0.81,
+        0x11151c,
+        new T.CylinderGeometry(0.5, 0.5, 1, 16).rotateZ(pi / 2),
+      );
+      const hub = new T.Group();
+      hub.position.copy(tire.position);
+      root.add(hub);
+      hub.add(tire);
+      tire.position.set(0, 0, 0);
+      wheels.push(hub);
+      part(
+        root,
+        side * 1.26,
+        0.405,
+        end * 1.49,
+        0.06,
+        0.47,
+        0.47,
+        0x959daa,
+        new T.CylinderGeometry(0.5, 0.5, 1, 14).rotateZ(pi / 2),
+      );
+    }
+  }
+  sign(root, "MW  " + (i + 1), 0, 1.11, -2.32, 1.66, 0.25, pi);
+  root.visible = false;
+  scene.add(root);
+  return {
+    root,
+    wheels,
+    yaw: 0,
+    r: 0.405,
+    truck: false,
+    radius: 1.75,
+    home: new T.Vector3(443, 0, -429),
+    color: c,
+    accent: white,
+    max: 54,
+    name: "Formel " + (i + 1),
+  };
+}
+const racers = colors.map((_, i) => racer(i));
+let opponents: {
+  car: (typeof racers)[number];
+  s: number;
+  lane: number;
+  offset: number;
+  pace: number;
+}[] = [];
+export const race = { phase: "", time: 0, s: 0, best: 0, car: racers[0] };
+export function endRace() {
+  racers.forEach((c) => (c.root.visible = false));
+  race.phase = "";
+  opponents = [];
+}
+export function enter(i: number, versus: boolean) {
+  endRace();
+  Object.assign(race, { phase: "pit", time: 0, s: 0, best: 0, car: racers[i] });
+  const c = race.car;
+  c.root.visible = true;
+  c.root.position.copy(c.home);
+  c.yaw = 0;
+  c.root.rotation.set(0, 0, 0, "YXZ");
+  if (versus)
+    for (let k = 0; k < 3; k++) {
+      const car = racers[(i + k + 1) % 10],
+        lane = k % 2 ? -4 : 4,
+        s = -7 - k * 7;
+      car.root.visible = true;
+      car.root.position.set(425 + lane, 0, -350 + s);
+      car.root.rotation.set(0, 0, 0);
+      opponents.push({ car, s, lane, offset: 0, pace: 29 + k * 3 });
+    }
+  return c;
+}
+export function grid(dt: number) {
+  const c = race.car;
+  race.time += dt;
+  if (race.phase === "pit") {
+    const u = Math.min(1, race.time / 5),
+      v = u * u * (3 - 2 * u);
+    c.root.position.set(443 - 18 * v, 0, -429 + 79 * u);
+    c.root.rotation.y = c.yaw = Math.atan2(-108 * u * (1 - u), 79);
+    c.wheels.forEach((w) => (w.rotation.x += dt * 39));
+    if (u === 1) {
+      race.time = 0;
+      race.phase = "count";
+    }
+  } else if (race.phase === "count" && race.time >= 3) {
+    race.phase = "go";
+    race.time = 0;
+  }
+}
+export function lapStep(dt: number) {
+  const p = race.car.root.position;
+  race.time += dt;
+  const s = station(p.x, p.z),
+    delta = T.MathUtils.euclideanModulo(s - race.s + lap / 2, lap) - lap / 2;
+  race.s += delta;
+  if (race.s >= lap) {
+    race.phase = "finish";
+    return;
+  }
+  for (const o of opponents) {
+    o.s += dt * o.pace;
+    o.offset *= Math.exp(-dt * 1.8);
+    const [x, z, a] = route(o.s, o.lane + o.offset),
+      v = o.car.root;
+    v.position.set(x, 0, z);
+    v.rotation.y = a;
+    o.car.wheels.forEach((w) => (w.rotation.x += (o.pace * dt) / 0.405));
+    const side = (x - p.x) * Math.cos(a) - (z - p.z) * Math.sin(a),
+      along = (x - p.x) * Math.sin(a) + (z - p.z) * Math.cos(a);
+    if (Math.abs(along) < 4.6 && Math.abs(side) < 2.65) {
+      const push =
+        (side < 0 ? -1 : 1) * Math.min(0.36, (2.65 - Math.abs(side)) * 0.56);
+      o.offset = clamp(o.offset + push, -10 - o.lane, 10 - o.lane);
+      const u = p.x - push * Math.cos(a),
+        w = p.z + push * Math.sin(a);
+      if (inCircuit(u, w)) {
+        p.x = u;
+        p.z = w;
+      }
+    }
+  }
+}
+export function inCircuit(x: number, z: number) {
+  return Math.abs(Math.hypot(x - 340, z - clamp(z, -520, -150)) - 85) < 11.2;
+}
+export function timing() {
+  const time = race.time.toFixed(3).replace(".", ",") + " s";
+  return race.phase === "pit"
+    ? "Zur Startlinie …"
+    : race.phase === "count"
+      ? String(Math.ceil(3 - race.time))
+      : race.phase === "finish"
+        ? "Ziel · " + time
+        : race.time < 0.9
+          ? "LOS!"
+          : "Runde 1/1 · " + time;
+}

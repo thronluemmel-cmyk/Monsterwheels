@@ -129,7 +129,7 @@ export function trail(dt: number, p?: T.Vector3, angle = 0) {
   });
 }
 
-import { part, batch } from "./world";
+import { part, batch, sign } from "./world";
 import { horse } from "./models";
 const actors: ((t: number, dt: number) => void)[] = [];
 function actor() {
@@ -137,39 +137,202 @@ function actor() {
   scene.add(g);
   return g;
 }
-for (let i = 0; i < 16; i++) {
-  const jeep = i % 3 === 0,
-    g = actor(),
-    c = [0xcb4941, 0x456981, 0xd3c855, 0x455b36][i % 4];
-  part(g, 0, 0.65, 0, 1.9, 0.76, 4, c);
-  part(g, 0, 1.21, -0.19, 1.7, jeep ? 0.94 : 0.63, jeep ? 3 : 2.28, 0x283b47);
-  part(g, 0, jeep ? 1.69 : 1.55, -0.19, 1.78, 0.11, jeep ? 3.1 : 2.3, c);
+const motorists: {
+  g: T.Group;
+  x: number;
+  offset: number;
+  dir: number;
+  dist: number;
+  pace: number;
+  light: T.Mesh<T.BufferGeometry, T.MeshStandardMaterial>[];
+  delay: number;
+}[] = [];
+for (let i = 0; i < 24; i++) {
+  const fire = i >= 20 && i <= 22,
+    police = i >= 16 && i < 20,
+    prof = i === 23,
+    jeep = i % 3 === 0;
+  const g = actor(),
+    c = fire
+      ? 0xd82521
+      : police
+        ? 0x125fd0
+        : prof
+          ? 0x61ff31
+          : [0xcd4959, 0x679dbb, 0xe38723, 0x316449][i % 4];
+  const b = (
+    x: number,
+    y: number,
+    z: number,
+    w: number,
+    h: number,
+    d: number,
+    col: number,
+  ) => part(g, x, y, z, w, h, d, col);
+  b(0, 0.68, 0, 2, 0.81, 4.35, c);
+  b(
+    0,
+    1.31,
+    -0.23,
+    1.83,
+    jeep || fire ? 1 : 0.69,
+    prof ? 1 : jeep || fire ? 3 : 2.41,
+    0x274159,
+  );
+  if (!prof)
+    b(
+      0,
+      jeep || fire ? 1.83 : 1.69,
+      -0.23,
+      1.91,
+      0.12,
+      jeep || fire ? 3 : 2.44,
+      c,
+    );
+  const light: T.Mesh<T.BufferGeometry, T.MeshStandardMaterial>[] = [];
   for (const side of [-1, 1]) {
     for (const end of [-1, 1])
       part(
         g,
-        side * 0.92,
-        0.39,
-        end * 1.3,
-        0.36,
-        0.78,
-        0.78,
+        side * 0.95,
+        0.42,
+        end * 1.41,
+        0.4,
+        0.83,
+        0.83,
         0x191c23,
         new T.CylinderGeometry(0.5, 0.5, 1, 10).rotateZ(pi / 2),
       );
-    part(g, side * 0.64, 0.77, 2, 0.48, 0.2, 0.08, 0xffedb9);
+    b(side * 0.65, 0.78, 2.2, 0.46, 0.21, 0.08, 0xfffcab);
+    if (fire || police) {
+      b(side * 1.02, 0.92, 0, 0.08, 0.3, 3.8, 0xe7ff53);
+      sign(
+        g,
+        fire ? "FEUERWEHR" : "POLIZEI",
+        side * 1.06,
+        1.1,
+        0,
+        2.6,
+        0.47,
+        (side * pi) / 2,
+      );
+      const l = b(side * 0.48, 2.05, 0.74, 0.58, 0.25, 0.42, 0x165bd9);
+      if (fire) l.position.y = 2.78;
+      l.material = l.material.clone();
+      light.push(l);
+    }
+    if (fire) {
+      b(0, 1.66, -0.81, 2, 1.65, 2.68, c);
+      b(side * 1.01, 1.71, -0.81, 0.06, 1, 2.2, 0xaab7be);
+      b(side * 0.4, 2.56, 0, 0.1, 0.1, 4, 0xb0beca);
+      for (let j = 0; j < 9; j++)
+        b(0, 2.54, j * 0.44 - 1.8, 0.82, 0.1, 0.09, 0xffffff);
+    }
+    if (prof) {
+      b(side * 1.25, 1.44, -1.34, 0.23, 1.6, 2, 0x923cc8).rotation.z =
+        -side * 0.63;
+      b(side * 0.22, 2.17, 0.29, 0.39, 0.29, 0.15, 0x02faff);
+      b(side * 0.49, 1.28, 1.99, 0.23, 0.22, 0.21, 0xff391e);
+      for (let j = 0; j < 4; j++)
+        b(
+          side * (0.15 + j * 0.11),
+          2.64,
+          -0.17,
+          0.24,
+          0.63,
+          0.53,
+          0xffffff,
+        ).rotation.z = -side * 0.25 * j;
+    }
+  }
+  if (prof) {
+    b(0, 1.56, 0, 0.86, 0.81, 0.62, 0xffffff);
+    b(0, 2.14, -0.08, 0.82, 0.76, 0.66, 0xffbc82);
+    b(0, 1.07, 1.74, 1.44, 0.68, 1.63, c);
+    b(0, 0.89, 2.5, 1.27, 0.13, 0.22, 0x273440);
+    for (let j = 0; j < 8; j++) {
+      b(0, 1 + j * 0.14, -2 - j * 0.25, 0.74 - j * 0.07, 0.51, 0.55, c);
+      b(0, 1.35 + j * 0.14, -2 - j * 0.25, 0.24, 0.35, 0.29, 0xff6111);
+    }
   }
   batch(g);
-  actors.push((t) => {
-    const dir = i % 2 ? 1 : -1;
-    g.position.set(
-      (Math.floor(i / 2) - 4) * 50 - dir * 3,
-      0,
-      -300 + ((t * (8 + (i % 6)) + i * 63 + 270000) % 270),
-    );
-    if (dir < 0) g.position.z = -330 - g.position.z;
-    g.rotation.y = dir > 0 ? 0 : pi;
+  if (i === 22) {
+    g.position.set(-75, 0, -38.5);
+    continue;
+  }
+  const dir = i % 2 ? 1 : -1;
+  motorists.push({
+    g,
+    x: prof ? 0 : fire ? -50 : police ? 50 : (Math.floor(i / 2) - 4) * 50,
+    offset: 0,
+    dir,
+    dist: prof ? 52 : (i * 91) % 560,
+    pace: prof ? 17 : 9 + (i % 5),
+    light: i === 20 ? light : [],
+    delay: 0,
   });
+}
+
+export function city(
+  dt: number,
+  p: T.Vector3,
+  driving: boolean,
+  free: (x: number, z: number, r: number) => boolean,
+) {
+  let hit = false;
+  for (const m of motorists) {
+    const { g } = m,
+      dir = m.dir;
+    const start = m.dir > 0 ? -626 : -30;
+    const z = start + dir * m.dist,
+      x = m.x - dir * 3;
+    m.delay = Math.max(0, m.delay - dt);
+    const blockedAhead = motorists.some(
+      (o) =>
+        o !== m &&
+        o.x === m.x &&
+        o.dir === dir &&
+        o.dist > m.dist &&
+        o.dist - m.dist < 6,
+    );
+    if (!blockedAhead && !m.delay) m.dist += m.pace * dt;
+    if (m.dist > 596) {
+      m.dir *= -1;
+      m.dist = 0;
+      m.offset = 6 * m.dir;
+      continue;
+    }
+    m.offset *= Math.exp(-dt * 1.5);
+    const dx = p.x - x - m.offset,
+      dz = p.z - z;
+    if (driving && p.y < 2.8 && Math.abs(dx) < 2.44 && Math.abs(dz) < 4.4) {
+      const side = Math.sign(dx) || 1,
+        front = Math.sign(dz) || 1;
+      const across = 2.44 - Math.abs(dx),
+        along = 4.4 - Math.abs(dz);
+      const ax = across < along ? side * across : 0,
+        az = across >= along ? front * along : 0;
+      const move = free(p.x + ax * 0.45, p.z + az * 0.45, 2.35);
+      if (move) {
+        p.x += ax * 0.45;
+        p.z += az * 0.45;
+      }
+      const f = move ? 0.55 : 1;
+      m.offset = T.MathUtils.clamp(m.offset - ax * f, -4, 4);
+      m.dist = Math.max(0, m.dist - az * f * dir);
+      m.delay = 0.33;
+      hit = true;
+    }
+    g.position.set(x + m.offset, 0, start + dir * m.dist);
+    g.rotation.y = (dir > 0 ? 0 : pi) - m.offset * 0.065;
+    m.light.forEach((v, j) => {
+      v.material.emissive.setHex(
+        Math.floor(clock * 6) % 2 === j ? 0x108fff : 0x000000,
+      );
+      v.material.emissiveIntensity = 4;
+    });
+  }
+  return hit;
 }
 function person(hunter: boolean) {
   const g = actor(),
