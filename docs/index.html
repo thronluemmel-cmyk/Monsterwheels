@@ -13,8 +13,8 @@
     content="yes"
   />
   <title>Monster Wheels</title>
-  <script type="module" crossorigin src="./assets/index-CTcv9Zmb.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index-BzNpEdyh.css">
+  <script type="module" crossorigin src="./assets/index-CCvebLwb.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-Cz-maECY.css">
 
   <body>
     <header>
@@ -78,6 +78,15 @@
     </section>
     <button hidden id="visit"></button>
     <div id="status"></div>
+    <div hidden id="meters">
+      <label for="dirt">Schmutz <span id="dirtValue">0 %</span></label>
+      <meter id="dirt" min="0" max="100" value="0"></meter>
+      <label for="damage"
+        ><span id="faultLabel">Defekt</span>
+        <span id="damageValue">0 %</span></label
+      >
+      <meter id="damage" min="0" max="100" value="0"></meter>
+    </div>
     <nav>
       <button id="view">Ich-Sicht</button
       ><button id="full" aria-label="Vollbild">⛶</button>

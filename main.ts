@@ -8,6 +8,9 @@ import {
   blocked,
   clamp,
   followLight,
+  track,
+  outer,
+  washEffects,
   pi,
 } from "./world";
 import { hero, walk, cars, mounts, riderPose } from "./models";
@@ -211,6 +214,8 @@ window.addEventListener("message", (e) => {
 });
 // A layer transition is only possible through the foot of the ramp.
 let upstairs = false,
+  workshop = false,
+  washing = false,
   contact = false;
 function rampHeight(z: number) {
   return clamp((z + 36) * 0.35, 0, 8.4);
@@ -219,13 +224,39 @@ function inRamp(x: number, z: number) {
   return x >= -11 && x <= -4 && z >= -36 && z < -12;
 }
 function surface(p: T.Vector3) {
-  return upstairs ? rampHeight(p.z) : ground(p.x, p.z);
+  if (!upstairs) return ground(p.x, p.z);
+  if (workshop) return 14;
+  if (p.x >= 4 && p.x <= 12 && Math.abs(p.z) <= 4.5)
+    return 8.4 + ((4.5 - p.z) * 5.6) / 9;
+  return rampHeight(p.z);
 }
 function serviceAllowed(p: T.Vector3, x: number, z: number, r: number) {
   const margin = r + 0.13;
   const inLane = Math.abs(x + 7.5) <= 3.5 - margin;
   if (upstairs) {
+    if (workshop && z < -12 + margin) return false;
     if (z < -12) return inLane;
+    // The upper landing is on the north side, the lower one on the south.
+    const lane = Math.abs(x - 8) <= 4 - margin;
+    if (Math.abs(x - 8) < 4 + margin && Math.abs(z) < 4.5 + margin) {
+      if (lane) {
+        if (workshop && p.z > 4.5 && z < 4.5 + margin) return false;
+
+        if (!workshop && z < -4.5 + margin && p.z < -4.5) return false;
+      } else if (
+        Math.hypot(
+          Math.max(0, Math.abs(x - 8) - 4),
+          Math.max(0, Math.abs(z) - 4.5),
+        ) < margin
+      )
+        return false;
+    }
+    if (workshop && x < -12.8 + r) return false;
+    for (const sign of [-1, 1]) {
+      const cx = (workshop ? -5 : -7.5) + 3.1 * sign;
+      if (Math.hypot(x - cx, Math.abs(z) - (workshop ? 0 : 3)) < r + 0.25)
+        return false;
+    }
     if (Math.abs(x) > 15 - margin || z > 12 - margin) return false;
     if (z < -12 + margin && !inLane) {
       const gap = Math.max(0, 3.5 - Math.abs(x + 7.5));
@@ -233,6 +264,11 @@ function serviceAllowed(p: T.Vector3, x: number, z: number, r: number) {
     }
     return true;
   }
+  if (
+    Math.abs(z) < 3.3 + r &&
+    [52.05, 59.95, 62.05, 69.95].some((a) => Math.abs(a - x) < 0.65 + r)
+  )
+    return false;
   if (z < -36 || z >= -12 || Math.abs(x + 7.5) > 3.5 + r) return true;
   if (p.z < -36 && inLane && !mount) return true;
   const headroom = r < 0.6 ? 2.16 : mount ? 3.1 : active?.truck ? 3.55 : 2.05;
@@ -287,7 +323,7 @@ function animateLift(dt: number) {
 }
 const states = new Map<
   T.Object3D,
-  { dirt: number; hurt: boolean; mud: T.Group }
+  { dirt: number; damage: number; mud: T.Group }
 >();
 function condition(dt: number) {
   const obj = active || mount;
@@ -313,34 +349,65 @@ function condition(dt: number) {
         0.21,
         0x735036,
       );
-    st = { dirt: 0, hurt: false, mud };
+    st = { dirt: 0, damage: 0, mud };
     states.set(obj.root, st);
   }
   const dist = Math.abs(speed) * dt;
+  const at = (x: number) => Math.abs(p.x - x) < 2.78 && Math.abs(p.z) < 3.25;
+  const clean = active ? upstairs && !workshop && at(-7.5) : !flying && at(56);
+  const fix = active ? workshop && at(-5) : !flying && at(66);
+  washing = !!active && clean;
   if (!flying) {
-    st.dirt = Math.min(1, st.dirt + dist / (p.z > 15 ? 180 : 750));
-    if (Math.random() < dist / 3200) st.hurt = true;
+    const mud =
+      p.z > 15 &&
+      (Math.abs(track(p.x, p.z)) < 8 ||
+        Math.abs(outer(p.x, p.z)) < 8 ||
+        (Math.abs(p.x) < 9 && p.z < 55));
+    st.dirt = clean
+      ? 0
+      : Math.min(1, st.dirt + dist / (mud ? 260 : p.z > 15 ? 480 : 1900));
+    st.damage = fix
+      ? 0
+      : Math.min(1, st.damage + dist / (active ? 12500 : 8500));
   }
-  const at = (x: number) => Math.abs(p.x - x) < 2.9 && Math.abs(p.z) < 4;
-  let msg = "";
-  if (active ? p.y > 8 && at(-7.5) : at(56) && !flying) {
-    st.dirt = 0;
-    msg = "✓ Sauber";
+  if (mount && st.damage >= 1) speed = clamp(speed, -3, 6);
+}
+function indicators() {
+  const obj = active || mount;
+  const st = obj && !isHeli() ? states.get(obj.root) : undefined;
+  ui("meters").hidden = !st;
+  washEffects(performance.now() / 1000, !!active && washing);
+  if (!st || !obj) {
+    ui("status").textContent = "";
+    return;
   }
-  if (active ? p.y > 8 && at(6) : at(66) && !flying) {
-    st.hurt = false;
-    msg = active ? "✓ Repariert" : "✓ Gesund";
-  }
-  st.mud.children.forEach((v, i) => (v.visible = i < Math.floor(st.dirt * 30)));
-  if (st.hurt) speed = clamp(speed, -5, active ? 16 : 6);
+  const p = obj.root.position,
+    at = (x: number) => Math.abs(p.x - x) < 2.78 && Math.abs(p.z) < 3.25;
+  const msg = active
+    ? washing
+      ? "✓ Sauber"
+      : workshop && at(-5)
+        ? "✓ Repariert"
+        : ""
+    : flying
+      ? ""
+      : at(56)
+        ? "✓ Gepflegt"
+        : at(66)
+          ? "✓ Gesund"
+          : "";
   ui("status").textContent =
-    msg ||
-    [
-      st.hurt ? (active ? "Zur Werkstatt" : "Zum Tierarzt") : "",
-      st.dirt > 0.6 ? (active ? "Zur Wäsche" : "Zur Pflege") : "",
-    ]
-      .filter(Boolean)
-      .join(" · ");
+    msg || (st.damage >= 1 ? (active ? "Zur Werkstatt" : "Zum Tierarzt") : "");
+  st.mud.children.forEach((v, i) => (v.visible = i < Math.floor(st.dirt * 30)));
+  for (const k of ["dirt", "damage"] as const) {
+    const value = Math.floor(st[k] * 100);
+    const meter = ui(k) as HTMLMeterElement;
+    if (meter.value !== value) {
+      meter.value = value;
+      ui(k + "Value").textContent = value + " %";
+    }
+  }
+  ui("faultLabel").textContent = active ? "Defekt" : "Beschwerden";
 }
 
 function awaken() {
@@ -348,6 +415,8 @@ function awaken() {
 }
 ui("magic").onclick = awaken;
 function reset() {
+  workshop = false;
+  washing = false;
   upstairs = false;
   contact = false;
   lift = undefined;
@@ -458,6 +527,8 @@ function change() {
     active = nearby();
     if (!active) return;
     const seat = active.root.position;
+    workshop =
+      seat.y >= 13.99 && Math.abs(seat.x) < 15 && Math.abs(seat.z) <= 12;
     upstairs =
       seat.y > 0 &&
       ((inRamp(seat.x, seat.z) &&
@@ -676,7 +747,8 @@ function ride(dt: number, steer: number, drive: number) {
   function clear(a: number, b: number, y: number) {
     return (
       !blocked(a, b, mount!.radius, y) &&
-      (!underRoof(a, b, isHeli() ? 3.72 : 0.65) || y > 9.5) &&
+      (!underRoof(a, b, isHeli() ? 3.72 : 0.65) ||
+        y > (Math.abs(a) < 19 ? 21 : 9.5)) &&
       (y > ground(a, b) + 3.5 || free(a, b, mount!.radius))
     );
   }
@@ -746,7 +818,7 @@ function moveAlongEdges(p: T.Vector3, x: number, z: number, r: number) {
       Math.random() < 0.14
     ) {
       const state = states.get(active.root);
-      if (state) state.hurt = true;
+      if (state) state.damage = Math.min(1, state.damage + 0.018);
     }
     if (fraction <= 0.035) speed = 0;
     else if (!contact) speed *= Math.max(0.35, fraction);
@@ -786,7 +858,13 @@ function update(dt: number) {
           ? Math.max(...active.wheels.map((w) => w.userData.bump || 0))
           : 0);
     if (onRoad) {
-      const max = active.max * (p.z > 15 && !active.truck ? 0.61 : 1);
+      const wear = states.get(active.root)?.damage ?? 0;
+      const factor = 1 - 0.5 * wear * wear;
+      const max =
+        Math.min(
+          upstairs ? 9 : Infinity,
+          active.max * (p.z > 15 && !active.truck ? 0.61 : 1),
+        ) * factor;
       const brake = key("Space")
         ? 24
         : drive * speed < 0
@@ -797,7 +875,7 @@ function update(dt: number) {
       if (brake)
         speed = Math.sign(speed) * Math.max(0, Math.abs(speed) - brake * dt);
       else speed += drive * dt * (active.truck ? 10 : 13);
-      speed = clamp(speed, -9, max);
+      speed = clamp(speed, -9 * factor, max);
       active.yaw -=
         steer *
         dt *
@@ -825,6 +903,10 @@ function update(dt: number) {
   moveAlongEdges(p, x, z, r);
   if (oldZ < -36 && inRamp(p.x, p.z)) upstairs = true;
   if (p.z < -36) upstairs = false;
+  if (upstairs && p.x >= 4 && p.x <= 12) {
+    if (!workshop && oldZ >= -4.5 && p.z < -4.5) workshop = true;
+    else if (workshop && oldZ < -4.5 && p.z >= -4.5) workshop = false;
+  }
   let floor = surface(p);
   if (!active) {
     p.y = floor + 0.05;
@@ -857,6 +939,13 @@ function update(dt: number) {
     cos = Math.cos(heading);
   const slope = (a: number, b: number) =>
     Math.atan2(ground(p.x + a, p.z + b) - ground(p.x - a, p.z - b), 2);
+  const internal =
+    upstairs && !workshop && Math.abs(p.x - 8) <= 4 && Math.abs(p.z) <= 4.5;
+  const incline = internal
+    ? Math.atan(5.6 / 9)
+    : upstairs && inRamp(p.x, p.z)
+      ? -0.337
+      : 0;
   const rot = active.root.rotation;
   rot.y = heading;
   rot.x = T.MathUtils.damp(
@@ -865,14 +954,14 @@ function update(dt: number) {
       ? -Math.atan2(vy, Math.abs(speed) + 1)
       : -slope(sin, cos) +
           Math.atan2(heights[0] + heights[2] - heights[1] - heights[3], 6.16) +
-          (upstairs && inRamp(p.x, p.z) ? -cos * 0.337 : 0),
+          cos * incline,
     10,
     dt,
   );
   rot.z = T.MathUtils.damp(
     rot.z,
     slope(cos, -sin) +
-      (upstairs && inRamp(p.x, p.z) ? -sin * 0.337 : 0) +
+      sin * incline +
       Math.atan2(heights[2] + heights[3] - heights[0] - heights[1], 5.6),
     10,
     dt,
@@ -892,25 +981,40 @@ function update(dt: number) {
   });
 }
 function draw() {
+  indicators();
   const p = (mount?.root || active?.root || hero).position,
     angle = heading + look;
   const target = p.clone();
   target.y += mount ? 1.85 : active ? (active.truck ? 1.55 : 1) : 1.23;
-  const far = isHeli() ? 11 : mount ? 7 : active ? 8.6 : 4.7;
+  const far = upstairs ? 7.2 : isHeli() ? 11 : mount ? 7 : active ? 8.6 : 4.7;
   const dir = new T.Vector3(
     -Math.sin(angle),
-    Math.tan(pitch),
+    Math.tan(pitch) +
+      (upstairs && !workshop && Math.abs(p.x - 8) < 4 && Math.abs(p.z) < 5
+        ? Math.max(0, Math.cos(angle) * 0.55)
+        : 0),
     -Math.cos(angle),
   );
   camera.position.copy(target).addScaledVector(dir, 0.25);
   for (let i = 0.3; i <= far + 0.01; i += 0.2) {
     const q = target.clone().addScaledVector(dir, i);
     if (
+      (upstairs &&
+        (q.y > 19.12 ||
+          (!workshop &&
+            q.y > 13.45 &&
+            !(Math.abs(q.x - 8) < 4 && Math.abs(q.z) < 4.5) &&
+            p.y < 11) ||
+          (Math.abs(q.x - 8) < 4 &&
+            Math.abs(q.z) < 4.5 &&
+            q.y < 8.6 + ((4.5 - q.z) * 5.6) / 9))) ||
       (!upstairs &&
         inRamp(q.x, q.z) &&
         Math.abs(q.y - rampHeight(q.z) + 0.16) < 0.36) ||
       blocked(q.x, q.z, 0.18, q.y) ||
-      (flying && underRoof(q.x, q.z) && q.y < 9.5) ||
+      (flying &&
+        underRoof(q.x, q.z) &&
+        q.y < (Math.abs(q.x) < 19 ? 21 : 9.5)) ||
       q.y < ground(q.x, q.z) + 0.25
     )
       break;
@@ -946,24 +1050,33 @@ function draw() {
   ui("visit").hidden = !door;
   ui("visit").textContent = door ? "E · " + door.name : "";
   followLight(p);
-  ui("zone").textContent =
-    Math.abs(p.x - 25) < 18 && Math.abs(p.z + 50) < 17
-      ? "Gruselhaus Albersdorf"
-      : p.x > 53 && p.z > 78
-        ? "Hüttenwald"
-        : p.x > 58 && p.x < 86 && p.z > 14 && p.z < 71
-          ? "Koppeln"
-          : p.x > 24 && p.x < 52 && p.z > 14 && p.z < 48
-            ? "Reitplatz"
-            : Math.abs(p.x + 29) < 9 && Math.abs(p.z + 5) < 9
-              ? "Heliport"
-              : Math.abs(p.x - 38) < 15 && Math.abs(p.z + 3) < 12
-                ? "Reitstall"
-                : Math.abs(p.z) < 13 && Math.abs(p.x) < 16
-                  ? "Monster-Garage"
-                  : p.z > 15
-                    ? "Offroad"
-                    : "City";
+  ui("zone").textContent = workshop
+    ? "2. OG · Werkstatt"
+    : upstairs
+      ? Math.abs(p.x - 8) < 4 && Math.abs(p.z) <= 4.5
+        ? "Rampe · Service"
+        : "1. OG · Waschhalle"
+      : Math.abs(p.z) < 6 && p.x > 51 && p.x < 71
+        ? p.x < 61
+          ? "Pflegeplatz"
+          : "Tierarztpraxis"
+        : Math.abs(p.x - 25) < 18 && Math.abs(p.z + 50) < 17
+          ? "Gruselhaus Albersdorf"
+          : p.x > 53 && p.z > 78
+            ? "Hüttenwald"
+            : p.x > 58 && p.x < 86 && p.z > 14 && p.z < 71
+              ? "Koppeln"
+              : p.x > 24 && p.x < 52 && p.z > 14 && p.z < 48
+                ? "Reitplatz"
+                : Math.abs(p.x + 29) < 9 && Math.abs(p.z + 5) < 9
+                  ? "Heliport"
+                  : Math.abs(p.x - 38) < 15 && Math.abs(p.z + 3) < 12
+                    ? "Reitstall"
+                    : Math.abs(p.z) < 13 && Math.abs(p.x) < 16
+                      ? "Monster-Garage"
+                      : p.z > 15
+                        ? "Offroad"
+                        : "City";
   ui("speed").textContent = active
     ? active.name + "  ·  " + Math.round(Math.abs(speed) * 3.6) + " km/h"
     : "";

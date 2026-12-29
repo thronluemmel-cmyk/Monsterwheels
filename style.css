@@ -655,4 +655,92 @@ aside:empty,
     min-height: 0;
   }
 }
-@media(max-width:610px) and (min-height:501px){#avatar label{grid-template-columns:1fr}}
+@media (max-width: 610px) and (min-height: 501px) {
+  #avatar label {
+    grid-template-columns: 1fr;
+  }
+}
+#meters {
+  position: fixed;
+  right: max(12px, env(safe-area-inset-right));
+  top: 96px;
+  width: clamp(150px, 17vw, 208px);
+  background: #101c2dea;
+  padding: 12px;
+  border: 1px solid #ffffff36;
+  border-radius: 12px;
+  pointer-events: none;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+#meters label {
+  display: flex;
+  justify-content: space-between;
+}
+#meters meter {
+  display: block;
+  width: 100%;
+  height: 9px;
+  appearance: none;
+  background: #35475a;
+  border: none;
+  border-radius: 5px;
+  margin-top: 5px;
+  overflow: hidden;
+  --fill: #ffb44d;
+}
+#meters meter + label {
+  margin-top: 11px;
+}
+#meters #damage {
+  --fill: #ff6350;
+}
+#meters meter::-webkit-meter-bar {
+  background: #35475a;
+  border: none;
+  height: 9px;
+}
+#meters meter::-webkit-meter-optimum-value {
+  background: var(--fill);
+}
+#meters meter::-moz-meter-bar {
+  background: var(--fill);
+}
+@media (max-width: 850px), (max-height: 490px) {
+  #meters {
+    width: 136px;
+    padding: 7px;
+    top: 93px;
+    font-size: 11px;
+  }
+  #meters meter + label {
+    margin-top: 6px;
+  }
+  #meters meter {
+    height: 6px;
+    margin-top: 3px;
+  }
+}
+@media (max-height: 400px) {
+  #meters {
+    top: 86px;
+  }
+  #pedals button {
+    height: 62px;
+  }
+  #status {
+    top: 32%;
+  }
+}
+@media (max-width: 540px) {
+  #speed {
+    max-width: 51%;
+    font-size: 12px;
+  }
+  #status {
+    top: 150px;
+  }
+  #visit {
+    top: 190px;
+  }
+}

@@ -1,6 +1,6 @@
-# Monster Wheels · 0.5.2
+# Monster Wheels · 0.5.3
 
-Die Auffahrt zum Servicedeck beginnt auf der Stadtseite. Wo die Höhe reicht, kannst du darunter durchgehen. Die orange markierten Leitplanken zeigen die Kartengrenze.
+Die Stadt-Rampe führt zur Waschhalle. Hinter der Wäsche nach links fahren, dann die zweite Rampe in Gegenrichtung zur Werkstatt nehmen. Über die Hebebühne fahren, um Schäden zu beheben. Bei 100 % Defekt halbiert sich die Höchstgeschwindigkeit. Schmutz sammelt sich auf Matsch schneller als auf Gras und Asphalt. Pflegeplatz und Tierarztpraxis liegen ebenerdig neben dem Stall. Zum Reinigen oder Behandeln durch die passende Station reiten.
 Beim Start passt sich die 3D-Figur sofort an deine Auswahl an. Zum Drehen mit dem Finger oder der Maus ziehen.
 Freies 3D-Fahren im Browser. In der Garage stehen die Monstertrucks Titan und Vortex vor dem Offroad-Tor. Dreh dich zum City-Tor um, um den Neon-Renner Pulse oder das Muscle-Car Fury zu nehmen. Alle Fahrzeuge dürfen durch beide Tore.
 

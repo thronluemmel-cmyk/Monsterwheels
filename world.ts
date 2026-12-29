@@ -149,7 +149,7 @@ export function blocked(
     )
   );
 }
-function outer(x: number, z: number) {
+export function outer(x: number, z: number) {
   return Math.hypot(x + 104, z - clamp(z, 100, 202)) - 84;
 }
 export function track(x: number, z: number) {
@@ -456,6 +456,7 @@ for (const [i, name] of ["PFERD", "EINHORN", "PEGASUS", "ALIHORN"].entries()) {
 export function underRoof(x: number, z: number, r = 0) {
   return (
     (Math.abs(x) < 15 + r && Math.abs(z) < 12 + r) ||
+    (x > 50 - r && x < 72 + r && Math.abs(z) < 6.4 + r) ||
     (Math.abs(x - 38) < 12.6 + r && Math.abs(z + 8) < 5 + r)
   );
 }
@@ -721,22 +722,283 @@ deckRail(0, 12, 30);
 deckRail(-13, -12, 4);
 deckRail(5.5, -12, 19);
 box(-7.5, 4.05, -24, 7, 0.32, 25.44, steel).rotation.x = -Math.atan(0.35);
-sign(fixed, "SERVICE   ↑", -7.5, 4, -35, 6, 1, pi);
-for (const [x, name, c] of [
-  [-7.5, "WASH", 0x27dbfc],
-  [6, "WERKSTATT", orange],
-  [56, "PFLEGE", 0x4abde8],
-  [66, "TIERARZT", 0xdf4458],
-] as const) {
-  const y = x < 15 ? 8.4 : 0;
-  for (const k of [-1, 1]) {
-    box(x + k * 2.85, y + 2, 0, 0.4, 4, 0.6, c);
-    box(x + k * 2.5, y + 0.04, 0, 0.18, 0.08, 9, c);
+sign(fixed, "01  /  WASCHHALLE", -7.5, 4, -35, 7, 1, pi);
+// The internal ramp occupies its own opening in the workshop floor.
+const aqua = 0x22cbe8,
+  red = 0xe74736,
+  teal = 0x16877d;
+const rise = 5.6,
+  run = 9,
+  inclination = Math.atan(rise / run);
+box(-5.5, 13.83, 0, 19, 0.34, 24, steel);
+for (const s of [-1, 1]) {
+  box(9.5, 13.83, s * 8.25, 11, 0.34, 7.5, steel);
+  box(s * 14.8, 14, 0, 0.32, 11.2, 24, 0x405666);
+  for (const z of [-11.8, -5, 5, 11.8])
+    box(s * 14.5, 14, z, 0.52, 11.2, 0.52, 0x1b2c39);
+  for (const y of [8.7, 14.3, 19.5]) box(s * 15, y, 0, 0.25, 0.32, 24, orange);
+  for (const z of [-7, 0, 7])
+    for (const x of [-9, -2, 9]) {
+      box(x, 19.32, z, 5, 0.09, 0.36, white);
+      if (x < 0 || z !== 0) box(x, 13.57, z, 5, 0.09, 0.36, white);
+    }
+  box(0, 14.53, s * 11.9, 30, 1.06, 0.22, steel);
+  box(0, 15.08, s * 11.9, 30, 0.1, 0.24, orange);
+  box(0, 19.1, s * 11.9, 30, 1, 0.42, steel);
+  sign(fixed, "02  /  SERVICE", 0, 19.1, s * 12.14, 10, 1.22, s < 0 ? pi : 0);
+  sign(
+    fixed,
+    "01  /  WASCHHALLE",
+    0,
+    13.33,
+    s * 12.14,
+    10,
+    1.22,
+    s < 0 ? pi : 0,
+  );
+}
+box(0, 19.6, 0, 30.5, 0.4, 24.5, steel);
+box(13.45, 13.83, 0, 3.1, 0.34, 9, steel);
+box(8, 11.04, 0, 8, 0.32, Math.hypot(run, rise), 0x637886).rotation.x =
+  inclination;
+for (const x of [4, 12]) {
+  box(x, 11.2, 0, 0.18, 5.6, 9, steel);
+  box(x, 11.9, 0, 0.2, 0.22, Math.hypot(run, rise), orange).rotation.x =
+    inclination;
+  box(x, 14.56, 0, 0.19, 1.12, 9, steel);
+  box(x, 15.15, 0, 0.22, 0.11, 9, orange);
+}
+box(8, 14.55, 4.5, 8, 1.1, 0.22, steel);
+sign(fixed, "↑  SERVICE", 8, 13.35, 4.74, 7.5, 1.2);
+sign(fixed, "↓  WÄSCHE", 8, 18.3, -4.55, 7, 1, pi);
+for (let i = -3; i <= 3; i++)
+  for (const x of [6.6, 9.4])
+    box(x, 11.24 - (i * rise) / run, i, 0.25, 0.05, 0.79, white).rotation.x =
+      inclination;
+sign(fixed, "←  ZUM SERVICE", -7.5, 11.38, 11.65, 7, 1.12, pi);
+sign(fixed, "WERKSTATT  ←", 8, 16.75, -11.65, 7, 1.12);
+sign(fixed, "ZUR AUSFAHRT  →", 8, 11.38, 11.65, 7, 1.12, pi);
+for (const x of [-7.5, 8])
+  for (const k of [-1, 1]) box(x + k * 3, 10.05, 11.77, 0.12, 3.3, 0.12, steel);
+for (const k of [-1, 1]) box(8 + k * 3, 15.4, -11.77, 0.12, 2.8, 0.12, steel);
+// Drive-through wash tunnel with moving brushes and spray.
+const brushes: T.Group[] = [];
+const barrel = new T.CylinderGeometry(0.5, 0.5, 1, 20);
+for (const s of [-1, 1]) {
+  for (const z of [-3, 3]) {
+    box(-7.5 + s * 3.1, 10.55, z, 0.46, 4.3, 0.55, aqua);
+    box(-7.5, 12.67, z, 6.65, 0.45, 0.6, aqua);
+    sign(
+      fixed,
+      "WASCHEN",
+      -7.5,
+      12.65,
+      z + s * 0.34,
+      5,
+      0.83,
+      s < 0 ? pi : 0,
+      "#075266",
+    );
   }
-  box(x, y + 4, 0, 6, 0.45, 0.8, c);
-  sign(fixed, name, x, y + 3.9, -0.45, 5, 1, pi);
-  sign(fixed, name, x, y + 3.9, 0.45, 5, 1);
-  if (x > 15) box(x, 0.02, 0, 6, 0.04, 9, wood);
+  box(-7.5 + s * 2.7, 8.48, 0, 0.15, 0.16, 7, white);
+  const g = new T.Group();
+  scene.add(g);
+  brushes.push(g);
+  g.position.set(-7.5 + s * 2.34, 10.32, 0);
+  for (let j = 0; j < 14; j++) {
+    const y = -1.52 + j * 0.235;
+    part(g, 0, y, 0, 1.42, 0.235, 1.42, j % 2 ? aqua : 0x165ca2, barrel);
+    for (let k = 0; k < 6; k++) {
+      const a = (k * pi) / 3 + j * 0.26;
+      part(
+        g,
+        Math.sin(a) * 0.74,
+        y,
+        Math.cos(a) * 0.74,
+        0.22,
+        0.21,
+        0.38,
+        j % 3 ? 0x53e8fd : white,
+      ).rotation.y = a;
+    }
+  }
+  batch(g);
+}
+const spray = new T.Group();
+scene.add(spray);
+spray.visible = false;
+const bead = new T.IcosahedronGeometry(0.5, 0);
+const foam = new T.InstancedMesh(
+  bead,
+  new T.MeshBasicMaterial({ color: 0xe6fcff }),
+  90,
+);
+const drops = new T.InstancedMesh(
+  bead,
+  new T.MeshBasicMaterial({ color: 0x42caff }),
+  110,
+);
+foam.frustumCulled = drops.frustumCulled = false;
+spray.add(foam, drops);
+const particle = new T.Object3D();
+export function washEffects(time: number, on: boolean) {
+  spray.visible = on;
+  if (!on) return;
+  brushes.forEach((g, i) => (g.rotation.y = (i ? 1 : -1) * time * 6));
+  for (const group of [foam, drops]) {
+    for (let i = 0; i < group.count; i++) {
+      const water = group === drops,
+        t = (i * 0.618 + time * (water ? 1.45 : 0.66)) % 1,
+        s = i % 2 ? 1 : -1;
+      const a = i * 19.7,
+        size = 0.12 + 0.14 * Math.abs(Math.sin(a));
+      particle.position.set(
+        -7.5 + s * (water ? 2.65 - t * 1.5 : 1.91 + 0.48 * Math.sin(a)),
+        water ? 12.32 - 3.85 * t : 8.6 + 0.77 * Math.sin(pi * t),
+        (water ? 2.88 : 3.26) * Math.cos(i * 3.7),
+      );
+      particle.scale.set(
+        water ? 0.067 : size,
+        water ? 0.41 : size,
+        water ? 0.067 : size,
+      );
+      particle.updateMatrix();
+      group.setMatrixAt(i, particle.matrix);
+    }
+    group.instanceMatrix.needsUpdate = true;
+  }
+}
+// Recessed drive-on lift and tool board.
+for (const s of [-1, 1]) {
+  const x = -5 + s * 3.1;
+  box(x, 16, 0, 0.52, 4, 0.72, orange);
+  box(x, 14.24, 0, 1, 0.48, 1.22, steel);
+  box(x, 15.7, 0.39, 0.27, 0.54, 0.11, black);
+  box(x, 15.79, 0.46, 0.12, 0.12, 0.06, 0x55ff82);
+  box(-5 + s * 1.4, 14.08, 0, 1.12, 0.16, 6.4, 0xe8522a);
+  for (let k = -3; k <= 3; k++)
+    box(-5 + s * 1.4, 14.17, k, 0.92, 0.035, 0.16, 0x343b44);
+  box(-5, 18.27, s * 2.4, 6.6, 0.94, 0.18, steel);
+  sign(fixed, "HEBEBÜHNE", -5, 18.27, 2.52 * s, 6, 0.84, s < 0 ? pi : 0);
+}
+box(-13.65, 14.75, 0, 1.5, 1.5, 10, red);
+box(-13.65, 15.56, 0, 1.8, 0.16, 10.4, 0xc0cbd2);
+box(-14.35, 17, 0, 0.18, 2.55, 10, 0x192833);
+for (let j = -4; j <= 4; j++) {
+  for (let k = 0; k < 3; k++)
+    box(-12.86, 14.34 + 0.42 * k, j, 0.1, 0.1, 0.73, white);
+  box(-14.14, 17, j, 0.14, 1.35, 0.14, 0xb7cdda);
+  box(-14.14, 16.37, j, 0.18, 0.54, 0.24, j % 2 ? red : orange);
+  if (j % 2) box(-14.11, 17.64, j, 0.27, 0.27, 0.68, 0x94a9bb);
+  else
+    box(
+      -14.11,
+      17.65,
+      j,
+      0.42,
+      0.42,
+      0.14,
+      white,
+      new T.TorusGeometry(0.5, 0.15, 5, 10),
+    ).rotation.y = pi / 2;
+}
+// Single-storey stable annex. Both lanes remain open to riders.
+for (const x of [56, 66]) {
+  const vet = x === 66,
+    c = vet ? teal : 0x2876ad;
+  box(x, 0.04, 0, 10, 0.08, 12, vet ? 0xc1dbd6 : 0xab9375);
+  for (const s of [-1, 1]) {
+    block(x + s * 4.8, 0, 0.3, 11.8, 4.25, vet ? 0xf0eeda : wood);
+    box(x, 4.27, 3 * s, 10.4, 0.28, 6.28, 0x8e4130).rotation.x = s * 0.14;
+    sign(
+      fixed,
+      vet ? "TIERARZT" : "PFLEGEPLATZ",
+      x,
+      3.54,
+      s * 6.32,
+      7,
+      0.83,
+      s < 0 ? pi : 0,
+      vet ? "#10665b" : "#294e68",
+    );
+    box(x + s * 3.95, 0.65, 0, 1.22, 1.3, 6.4, c);
+    box(x + s * 3.95, 1.35, 0, 1.39, 0.14, 6.6, trim);
+    for (let j = -2; j <= 2; j++) {
+      box(x + s * 3.29, 0.78, j, 0.07, 0.07, 0.68, white);
+      const bx = x + s * 3.94;
+      part(fixed, bx, 1.65, j, 0.31, 0.48, 0.31, j % 2 ? white : c, barrel);
+      part(fixed, bx, 1.94, j, 0.18, 0.14, 0.18, j % 2 ? c : white, barrel);
+    }
+  }
+  if (vet) {
+    for (const s of [-1, 1]) {
+      box(x + 3.99, 2.55, s * 6, 0.42, 1.56, 0.14, red);
+      box(x + 3.99, 2.55, s * 6, 1.56, 0.42, 0.14, red);
+    }
+    box(x - 4.5, 2.75, 0, 0.21, 1.7, 2.9, black);
+    for (let j = 0; j < 13; j++)
+      box(
+        x - 4.37,
+        2.7 + 0.26 * Math.sin(j * 1.7),
+        -1.2 + j * 0.2,
+        0.04,
+        0.08,
+        0.23,
+        0x77ffa9,
+      ).rotation.x = 0.93 * Math.cos(j * 1.7);
+    for (let j = 0; j < 4; j++)
+      part(
+        fixed,
+        x + 3.92,
+        1.56 + j * 0.28,
+        2.65,
+        0.59,
+        0.27,
+        0.59,
+        white,
+        barrel,
+      );
+  } else {
+    for (const s of [-1, 1]) {
+      part(fixed, x + s * 3.65, 0.44, 4, 0.92, 0.88, 0.92, 0x315e86, barrel);
+      part(fixed, x + s * 3.65, 0.89, 4, 0.83, 0.03, 0.83, 0x50c5fc, barrel);
+      for (let k = 0; k < 4; k++) {
+        box(x + s * 4.45, 2.66, k - 1.6, 0.17, 1.05, 0.17, trim);
+        box(x + s * 4.32, 2.15, k - 1.6, 0.33, 0.31, 0.71, orange);
+        for (let j = 0; j < 6; j++)
+          box(
+            x + s * 4.05,
+            2.1,
+            k - 1.9 + j * 0.11,
+            0.29,
+            0.26,
+            0.055,
+            0x533428,
+          );
+      }
+    }
+    for (let j = 0; j < 4; j++)
+      box(
+        x - 3.9,
+        1.51 + j * 0.17,
+        2.68,
+        0.88,
+        0.16,
+        0.68,
+        j % 2 ? white : aqua,
+      );
+    part(
+      fixed,
+      x + 4.43,
+      2.6,
+      3.83,
+      1.3,
+      1.3,
+      0.22,
+      0x26bd9b,
+      new T.TorusGeometry(0.5, 0.088, 7, 22),
+    ).rotation.y = pi / 2;
+  }
 }
 for (let i = 0; i < 60; i++) {
   const a = (i * pi) / 30,
