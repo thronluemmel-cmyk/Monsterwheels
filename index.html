@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="de">
+  <meta charset="UTF-8" />
+  <meta
+    name="viewport"
+    content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"
+  />
+  <title>Monster Wheels</title>
+  <link rel="stylesheet" href="./style.css" />
+  <body>
+    <header>
+      <strong>MONSTER <i>WHEELS</i></strong>
+      <div id="zone"></div>
+    </header>
+    <nav>
+      <button id="quality">Grafik · Auto</button
+      ><button id="reset">↺ Garage</button>
+    </nav>
+    <aside id="speed"></aside>
+    <footer>
+      WASD · Bewegen &nbsp; / &nbsp; Maus ziehen · Umsehen &nbsp; / &nbsp; E ·
+      Fahrzeug &nbsp; / &nbsp; Leertaste · Handbremse
+    </footer>
+    <div id="touch">
+      <div id="pad"><b></b></div>
+      <div id="pedals">
+        <button id="brake">Bremse<br />↓</button
+        ><button id="gas">Gas<br />↑</button>
+      </div>
+    </div>
+    <button hidden id="action"></button>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

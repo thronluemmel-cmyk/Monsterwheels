@@ -1,0 +1,155 @@
+* {
+  box-sizing: border-box;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+body {
+  margin: 0;
+  overflow: hidden;
+  background: #152532;
+  color: white;
+  font:
+    600 14px Arial,
+    sans-serif;
+}
+canvas {
+  display: block;
+}
+header,
+nav,
+footer,
+aside,
+#action,
+#pad,
+#pedals {
+  position: fixed;
+}
+header,
+nav {
+  top: max(14px, env(safe-area-inset-top));
+}
+header,
+aside {
+  left: max(16px, env(safe-area-inset-left));
+}
+header {
+  background: #121c29e8;
+  border-left: 5px solid #ff6034;
+  transform: skew(-6deg);
+  padding: 10px 16px;
+}
+strong {
+  font: italic 1000 clamp(14px, 2vw, 24px) Arial;
+  letter-spacing: -0.7px;
+}
+i {
+  color: #ff733a;
+}
+#zone {
+  font-size: 11px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  margin-top: 3px;
+}
+nav,
+#pedals {
+  right: max(16px, env(safe-area-inset-right));
+  display: flex;
+  gap: 6px;
+}
+button,
+footer,
+#pad,
+aside {
+  background: #101b28d9;
+  border: 1px solid #ffffff42;
+  color: white;
+  padding: 11px;
+  border-radius: 9px;
+  font-weight: bold;
+}
+button {
+  cursor: pointer;
+}
+button:active {
+  background: #d54b21;
+}
+footer,
+#action {
+  bottom: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  font-size: 13px;
+}
+#action {
+  bottom: 70px;
+  color: #151c27;
+  background: #ffb63c;
+  font-size: 16px;
+  padding: 13px 22px;
+}
+aside {
+  top: 94px;
+  font: italic 900 18px Arial;
+}
+aside:empty,
+#touch {
+  display: none;
+}
+@media (pointer: coarse), (max-width: 800px) {
+  #touch {
+    display: block;
+  }
+  footer {
+    display: none;
+  }
+  #pad,
+  #pedals {
+    bottom: max(18px, env(safe-area-inset-bottom));
+  }
+  #pad {
+    left: max(18px, env(safe-area-inset-left));
+    width: 114px;
+    height: 114px;
+    border-radius: 50%;
+    background: #10203070;
+    display: grid;
+    place-items: center;
+  }
+  b {
+    background: #fffc;
+    width: 46px;
+    height: 46px;
+    border-radius: 50%;
+  }
+  #pedals button {
+    height: 94px;
+    width: 66px;
+    font-size: 15px;
+  }
+  #gas {
+    background: #ff602aee;
+  }
+  #action {
+    bottom: 142px;
+    font-size: 14px;
+  }
+  nav button {
+    font-size: 11px;
+    padding: 9px 5px;
+  }
+  header {
+    padding: 7px;
+  }
+  aside {
+    top: 72px;
+    font-size: 14px;
+  }
+}
+@media (max-width: 440px) {
+  nav {
+    flex-direction: column;
+  }
+}
