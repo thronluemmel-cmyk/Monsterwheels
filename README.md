@@ -1,5 +1,6 @@
-# Monster Wheels · 0.5
+# Monster Wheels · 0.5.1
 
+Beim Start passt sich die 3D-Figur sofort an deine Auswahl an. Zum Drehen mit dem Finger oder der Maus ziehen.
 Freies 3D-Fahren im Browser. In der Garage stehen die Monstertrucks Titan und Vortex vor dem Offroad-Tor. Dreh dich zum City-Tor um, um den Neon-Renner Pulse oder das Muscle-Car Fury zu nehmen. Alle Fahrzeuge dürfen durch beide Tore.
 
 Fahr draußen vor der Rampe zur Fahrbahnmitte. Nach der Landung führt die erste Steilkurve links herum zum Hügel und die zweite zurück zur Rampe. Durch die Lücke an der Innenseite kommst du zurück zur Garage.

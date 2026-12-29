@@ -511,3 +511,148 @@ aside:empty,
 .compact #reset {
   display: none;
 }
+#avatar {
+  width: min(740px, 100%);
+  grid-template-columns: 1.04fr 1fr;
+  grid-template-rows: auto 1fr auto;
+  gap: 18px 26px;
+  padding: 26px;
+}
+#avatar .brand {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  grid-column: 1/-1;
+}
+#avatar .brand img {
+  margin: 0;
+  border-radius: 13px;
+}
+#avatar strong {
+  margin: 0;
+  font-size: clamp(20px, 4vw, 32px);
+}
+.options {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+  align-content: center;
+}
+#avatar label {
+  text-align: left;
+}
+#avatar input,
+#avatar select {
+  height: 42px;
+  width: 52%;
+  min-width: 0;
+}
+#avatar button {
+  min-height: 44px;
+}
+#mirror {
+  position: relative;
+  grid-column: 2;
+  grid-row: 2/4;
+  min-height: 300px;
+  overflow: hidden;
+  border-radius: 16px;
+  background: #233d55;
+  border: 1px solid #476078;
+}
+#avatar #portrait {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: calc(100% - 28px);
+  touch-action: none;
+  cursor: grab;
+}
+#avatar #portrait:active {
+  cursor: grabbing;
+}
+#mirror span {
+  position: absolute;
+  bottom: 10px;
+  left: 0;
+  right: 0;
+  color: #cee2f5;
+  font-size: 12px;
+}
+@media (max-width: 610px) {
+  #start:not([hidden]) {
+    padding: 7px;
+  }
+  #avatar {
+    grid-template-columns: 1fr 1fr;
+    gap: 16px 10px;
+    padding: 14px;
+  }
+  #avatar label {
+    display: grid;
+    gap: 5px;
+    font-size: 13px;
+  }
+  #avatar select,
+  #avatar input {
+    width: 100%;
+    height: 38px;
+  }
+  .options {
+    gap: 10px;
+  }
+  #avatar button {
+    grid-column: 1/-1;
+  }
+  #mirror {
+    grid-row: 2;
+    min-height: 0;
+  }
+  #mirror span {
+    font-size: 10px;
+  }
+  #avatar .brand img {
+    width: 44px;
+  }
+}
+@media (max-height: 500px) {
+  #start:not([hidden]) {
+    padding: 4px;
+  }
+  #avatar {
+    padding: 9px 14px;
+    gap: 8px 16px;
+    grid-template-columns: 1.25fr 1fr;
+  }
+  #avatar .brand img {
+    width: 32px;
+    border-radius: 7px;
+  }
+  #avatar .brand strong {
+    font-size: 20px;
+  }
+  #avatar label {
+    display: flex;
+    font-size: 12px;
+  }
+  #avatar select,
+  #avatar input {
+    width: 50%;
+    height: 34px;
+    padding: 2px;
+  }
+  .options {
+    gap: 5px;
+  }
+  #avatar button {
+    grid-column: 1;
+    min-height: 34px;
+    padding: 6px;
+  }
+  #mirror {
+    grid-row: 2/4;
+    min-height: 0;
+  }
+}
+@media(max-width:610px) and (min-height:501px){#avatar label{grid-template-columns:1fr}}

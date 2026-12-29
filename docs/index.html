@@ -13,8 +13,8 @@
     content="yes"
   />
   <title>Monster Wheels</title>
-  <script type="module" crossorigin src="./assets/index-BJhHT9ij.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index-u6X0EC_D.css">
+  <script type="module" crossorigin src="./assets/index-CpTtGLRr.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-BzNpEdyh.css">
 
   <body>
     <header>
@@ -23,34 +23,48 @@
     </header>
     <section id="start">
       <form id="avatar">
-        <img src="./mw180.png" width="82" /><strong
-          >MONSTER <i>WHEELS</i></strong
-        >
-        <label
-          >Figur<select id="figure">
-            <option>Junge</option>
-            <option>Mädchen</option>
-          </select></label
-        >
-        <label
-          >Frisur<select id="hair">
-            <option>Cap</option>
-            <option>Lang</option>
-            <option>Zöpfe</option>
-            <option>Kurz</option>
-          </select></label
-        >
-        <label>Haarfarbe<input id="tone" type="color" value="#693a20" /></label>
-        <label
-          >Outfit<select id="suit">
-            <option>Rennanzug</option>
-            <option>Hoodie</option>
-            <option>Overall</option>
-          </select></label
-        >
-        <label
-          >Kleidungsfarbe<input id="paint" type="color" value="#1974c9"
-        /></label>
+        <div class="brand">
+          <img src="./mw180.png" width="58" alt="" /><strong
+            >MONSTER <i>WHEELS</i></strong
+          >
+        </div>
+        <div class="options">
+          <label
+            >Figur<select id="figure">
+              <option>Junge</option>
+              <option>Mädchen</option>
+            </select></label
+          >
+          <label
+            >Frisur<select id="hair">
+              <option>Cap</option>
+              <option>Lang</option>
+              <option>Zöpfe</option>
+              <option>Kurz</option>
+            </select></label
+          >
+          <label
+            >Haarfarbe<input id="tone" type="color" value="#693a20"
+          /></label>
+          <label
+            >Outfit<select id="suit">
+              <option>Rennanzug</option>
+              <option>Hoodie</option>
+              <option>Overall</option>
+            </select></label
+          >
+          <label
+            >Kleidungsfarbe<input id="paint" type="color" value="#1974c9"
+          /></label>
+        </div>
+        <div id="mirror">
+          <canvas
+            id="portrait"
+            aria-label="Deine Spielfigur"
+            tabindex="0"
+          ></canvas
+          ><span>↔ Zum Drehen ziehen</span>
+        </div>
         <button>Los geht’s →</button>
       </form>
     </section>

@@ -59,8 +59,7 @@ let first = false;
 const select = (id: string) => (ui(id) as HTMLSelectElement).selectedIndex;
 const color = (id: string) =>
   parseInt((ui(id) as HTMLInputElement).value.slice(1), 16);
-ui("avatar").onsubmit = (e) => {
-  e.preventDefault();
+function customize() {
   dress(
     !!select("figure"),
     color("tone"),
@@ -68,7 +67,92 @@ ui("avatar").onsubmit = (e) => {
     color("paint"),
     select("suit"),
   );
+  previewDirty = true;
+}
+const portrait = ui("portrait") as HTMLCanvasElement;
+const context = portrait.getContext("2d")!;
+const studio = new T.Scene(),
+  lens = new T.OrthographicCamera();
+const keyLight = new T.DirectionalLight(0xfff0da, 2.2),
+  rim = new T.DirectionalLight(0x86dfff, 3);
+keyLight.position.set(-3, 5, 4);
+rim.position.set(3, 3, -3);
+studio.add(keyLight, rim, new T.HemisphereLight(0xffffff, 0xacc5e0, 1.65));
+studio.background = new T.Color(0x233d55);
+const stage = new T.Mesh(
+  new T.CylinderGeometry(0.74, 0.78, 0.065, 64),
+  new T.MeshStandardMaterial({ color: 0x142436 }),
+);
+stage.position.y = -0.04;
+const ring = new T.Mesh(
+  new T.TorusGeometry(0.73, 0.012, 8, 64),
+  new T.MeshBasicMaterial({ color: 0xff7b36 }),
+);
+ring.rotation.x = pi / 2;
+studio.add(stage, ring);
+let previewDirty = true,
+  angle = -0.36,
+  dragStart = 0;
+function preview() {
+  const w = portrait.clientWidth,
+    h = portrait.clientHeight;
+  if (!w || !h) return;
+  previewDirty = false;
+  const ratio = Math.min(devicePixelRatio, 2);
+  portrait.width = Math.round(w * ratio);
+  portrait.height = Math.round(h * ratio);
+  renderer.setPixelRatio(ratio);
+  renderer.setSize(w, h, false);
+  const height = Math.max(2.56, (1.65 * h) / w),
+    width = (height * w) / h;
+  Object.assign(lens, {
+    left: -width / 2,
+    right: width / 2,
+    top: height / 2,
+    bottom: -height / 2,
+  });
+  lens.position.set(0, 2.18, 7);
+  lens.lookAt(0, 1.04, 0);
+  lens.updateProjectionMatrix();
+  const pos = hero.position.clone(),
+    yaw = hero.rotation.y;
+  studio.add(hero);
+  hero.position.set(0, 0.025, 0);
+  hero.rotation.y = angle;
+  renderer.render(studio, lens);
+  context.drawImage(canvas, 0, 0, portrait.width, portrait.height);
+  scene.add(hero);
+  hero.position.copy(pos);
+  hero.rotation.y = yaw;
+}
+portrait.onpointerdown = (e) => {
+  portrait.setPointerCapture(e.pointerId);
+  dragStart = e.clientX;
+};
+portrait.onpointermove = (e) => {
+  if (portrait.hasPointerCapture(e.pointerId)) {
+    angle += (e.clientX - dragStart) * 0.015;
+    dragStart = e.clientX;
+    previewDirty = true;
+  }
+};
+portrait.onkeydown = (e) => {
+  if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+    angle += e.key === "ArrowLeft" ? -0.4 : 0.4;
+    previewDirty = true;
+  }
+};
+const observer = new ResizeObserver(() => (previewDirty = true));
+observer.observe(portrait);
+ui("avatar").oninput = ui("avatar").onchange = customize;
+customize();
+ui("avatar").onsubmit = (e) => {
+  e.preventDefault();
+  customize();
+  observer.disconnect();
   start.hidden = true;
+  resize();
+  last = performance.now();
 };
 ui("view").onclick = () => {
   first = !first;
@@ -849,6 +933,7 @@ let last = performance.now();
 function frame(now: number) {
   let remaining = Math.min(0.1, (now - last) / 1000);
   last = now;
+  if (!start.hidden && previewDirty) preview();
   if (!start.hidden || !portal.hidden) {
     requestAnimationFrame(frame);
     return;

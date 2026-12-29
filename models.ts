@@ -931,6 +931,64 @@ export function trackTruck(i: number) {
   return vehicle(name, 6, 6, color, accent, [12, 14, 18][i]);
 }
 
+// Allocate the wardrobe once. Never modify the shared world materials.
+function tintable(o: T.Object3D) {
+  const m = o as T.Mesh<T.BufferGeometry, T.MeshStandardMaterial>;
+  m.material = m.material.clone();
+  return m.material.color;
+}
+const cloth = [tintable(torso.children[0])],
+  pants: T.Color[] = [];
+const stripe = tintable(torso.children[1]);
+for (const { arm, leg, knee } of limbs) {
+  cloth.push(tintable(arm.children[0]), tintable(arm.children[1]));
+  pants.push(tintable(leg.children[1]), tintable(knee.children[0]));
+}
+for (const v of torso.children.slice(2, 5)) v.visible = false;
+part(torso, 0, 0.86, 0, 0.43, 0.45, 0.44, 0xf4bc8e, round);
+part(torso, 0, 0.775, 0.222, 0.086, 0.016, 0.012, 0x853c2a, round);
+const locks: T.Color[] = [];
+function lock(
+  x: number,
+  y: number,
+  z: number,
+  w: number,
+  h: number,
+  d: number,
+) {
+  const m = part(torso, x, y, z, w, h, d, black, round);
+  locks.push(tintable(m));
+  return m;
+}
+const fringe = lock(0, 1.04, 0, 0.47, 0.16, 0.48);
+const backHair = lock(0, 0.92, -0.19, 0.47, 0.34, 0.17);
+const sides = [-1, 1].map((s) => {
+  part(torso, s * 0.092, 0.86, 0.22, 0.043, 0.063, 0.023, black, round);
+  part(torso, s * 0.087, 0.877, 0.234, 0.012, 0.014, 0.006, white);
+  const braid = lock(s * 0.275, 0.77, -0.085, 0.14, 0.53, 0.18);
+  braid.rotation.z = s * 0.16;
+  const bang = lock(s * 0.204, 0.935, 0.111, 0.071, 0.18, 0.16);
+  const tie = part(
+    torso,
+    s * 0.25,
+    0.965,
+    -0.085,
+    0.15,
+    0.07,
+    0.19,
+    orange,
+    round,
+  );
+  return { braid, bang, tie };
+});
+const cap = part(torso, 0, 1.112, 0, 0.521, 0.183, 0.522, suit, round);
+const brim = part(torso, 0, 1.054, 0.285, 0.526, 0.055, 0.26, suit, round);
+const hood = part(torso, 0, 0.615, -0.117, 0.6, 0.24, 0.42, suit, round);
+const badge = part(torso, 0, 1.128, 0.261, 0.125, 0.076, 0.013, white, round);
+const strings = [-1, 1].map((s) =>
+  part(torso, s * 0.075, 0.457, 0.175, 0.017, 0.19, 0.02, white),
+);
+cloth.push(...[cap, brim, hood].map(tintable));
 export function dress(
   girl: boolean,
   hair: number,
@@ -938,46 +996,20 @@ export function dress(
   color: number,
   outfit: number,
 ) {
-  for (const child of torso.children.slice(2, 5)) child.visible = false;
-  const paint = (obj: T.Object3D, c: number) => {
-    const m = obj as T.Mesh<T.BufferGeometry, T.MeshStandardMaterial>;
-    m.material = m.material.clone();
-    m.material.color.setHex(c);
-  };
-  paint(torso.children[0], color);
-  paint(torso.children[1], outfit === 1 ? white : orange);
-  for (const { arm, leg } of limbs) {
-    paint(arm.children[0], color);
-    paint(leg.children[1], outfit === 2 ? color : 0x273c55);
+  cloth.forEach((c) => c.setHex(color));
+  locks.forEach((c) => c.setHex(hair));
+  pants.forEach((c) => c.setHex(outfit === 2 ? color : 0x273c55));
+  stripe.setHex(outfit === 1 ? color : outfit === 2 ? white : orange);
+  cap.visible = brim.visible = badge.visible = style === 0;
+  hood.visible = outfit === 1;
+  strings.forEach((s) => (s.visible = hood.visible));
+  backHair.scale.y = style === 1 ? 0.73 : 0.34;
+  backHair.position.y = style === 1 ? 0.72 : 0.92;
+  fringe.scale.x = girl ? 0.5 : 0.47;
+  for (const { braid, bang, tie } of sides) {
+    braid.visible = tie.visible = style === 2;
+    bang.scale.y = style === 1 ? 0.64 : girl ? 0.36 : 0.15;
+    bang.position.y = 1.02 - bang.scale.y / 2;
+    bang.position.x = Math.sign(bang.position.x) * (girl ? 0.229 : 0.205);
   }
-  part(torso, 0, 0.86, 0, 0.42, 0.46, 0.44, 0xf4bc8e, round);
-  for (const x of [-0.09, 0.09])
-    part(torso, x, 0.86, 0.22, 0.043, 0.063, 0.023, black);
-  part(torso, 0, 1.06, 0, 0.47, 0.16, 0.48, hair, round);
-  part(
-    torso,
-    0,
-    0.92,
-    -0.19,
-    0.47,
-    style === 1 ? 0.7 : 0.32,
-    0.17,
-    hair,
-    round,
-  );
-  if (style === 2 || girl)
-    for (const x of [-0.19, 0.19])
-      part(
-        torso,
-        x,
-        0.86,
-        -0.24,
-        0.15,
-        style === 2 ? 0.55 : 0.26,
-        0.19,
-        hair,
-        round,
-      );
-  if (style === 0) part(torso, 0, 1.05, 0.26, 0.48, 0.06, 0.24, color);
-  if (outfit === 1) part(torso, 0, 0.63, -0.15, 0.59, 0.22, 0.38, color, round);
 }
