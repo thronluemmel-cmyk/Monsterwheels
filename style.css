@@ -1058,3 +1058,109 @@ aside {
 #panel .atlas * {
   touch-action: pan-y;
 }
+#panel #cabinet {
+  display: block;
+  width: min(100%, 72dvh);
+  height: auto;
+  margin: auto;
+  touch-action: none;
+  border: 2px solid #45eeff;
+  border-radius: 12px;
+  cursor: crosshair;
+}
+#response:not([hidden]) {
+  position: fixed;
+  z-index: 12;
+  right: 10px;
+  bottom: max(15px, env(safe-area-inset-bottom));
+  width: min(55vw, 310px);
+  text-align: right;
+}
+#response button {
+  margin: 2px;
+  padding: 10px 7px;
+  font-size: 12px;
+}
+#response .on {
+  background: #0962cf;
+  box-shadow: 0 0 8px #48cfff;
+}
+#dispatch {
+  display: block;
+  padding: 7px;
+  background: #0d223cee;
+  border-radius: 8px;
+  font-size: 13px;
+  margin: 4px 0;
+}
+#help:not([hidden]) {
+  display: block;
+  margin-left: auto;
+  background: #ffe06a;
+  color: #101734;
+}
+#celebrate {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 14;
+}
+#celebrate i {
+  position: absolute;
+  top: -16px;
+  width: 8px;
+  height: 15px;
+  animation: confetti linear infinite;
+}
+@keyframes confetti {
+  to {
+    transform: translate(6vw, 110vh) rotate(620deg) rotateY(540deg);
+  }
+}
+.flag {
+  position: absolute;
+  left: 45%;
+  top: 36%;
+  height: 100px;
+  border-left: 5px solid white;
+  transform-origin: bottom left;
+  animation: waveFlag 0.58s ease-in-out infinite alternate;
+}
+.flag span {
+  display: block;
+  width: 96px;
+  height: 60px;
+  background: repeating-conic-gradient(#101626 0 25%, white 25% 50%) 0 0 /24px
+    24px;
+  animation: ripple 0.3s ease-in-out infinite alternate;
+  transform-origin: left;
+}
+@keyframes waveFlag {
+  from {
+    transform: rotate(-46deg);
+  }
+  to {
+    transform: rotate(22deg);
+  }
+}
+@keyframes ripple {
+  from {
+    transform: skewY(9deg) scaleX(0.78);
+  }
+  to {
+    transform: skewY(-7deg);
+  }
+}
+#timer {
+  max-width: 96vw;
+  font-size: clamp(13px, 3.8vw, 25px);
+}
+@media (max-height: 500px) {
+  #response button {
+    padding: 7px 5px;
+  }
+  #panel #cabinet {
+    width: min(100%, 65dvh);
+  }
+}

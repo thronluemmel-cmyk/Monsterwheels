@@ -131,3 +131,25 @@ toggle.onclick = () => (radio.hidden = !radio.hidden);
     sync();
   };
 });
+
+let siren: { tone: OscillatorNode; level: GainNode } | undefined;
+export function horn(on: boolean) {
+  if (!context) return;
+  if (on && !siren) {
+    const tone = context.createOscillator(),
+      level = context.createGain();
+    level.gain.value = 0;
+    tone.type = "triangle";
+    tone.connect(level).connect(context.destination);
+    tone.start();
+    siren = { tone, level };
+  }
+  if (!siren) return;
+  const t = context.currentTime;
+  siren.tone.frequency.value = Math.floor(t * 2) % 2 ? 440 : 585;
+  siren.level.gain.setTargetAtTime(
+    on && !document.hidden && mode !== 2 ? 0.18 : 0,
+    t,
+    0.03,
+  );
+}

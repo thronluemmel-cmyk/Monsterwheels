@@ -1013,3 +1013,61 @@ export function dress(
     bang.position.x = Math.sign(bang.position.x) * (girl ? 0.229 : 0.205);
   }
 }
+
+function localCar(
+  name: string,
+  x: number,
+  z: number,
+  color: number,
+  variant: number,
+) {
+  const c = vehicle(name, x, z, color, white, variant);
+  c.yaw = c.root.rotation.y = 0;
+  return { ...c, color, accent: white, max: 38 };
+}
+export const cityRide = localCar("FLASH", 450, -334, 0xff6827, 24);
+export const patrol = localCar("Polizei", -39, -198, 0x1265d4, 3);
+export const engine = localCar("Feuerwehr", -26, -198, 0xe5302b, 2);
+export const extras = [cityRide, patrol, engine];
+for (const car of [engine, patrol]) {
+  const g = car.root,
+    fire = car === engine;
+  if (fire) {
+    part(g, 0, 1.72, -0.67, 2.1, 1.95, 2.96, 0xc92628);
+    for (const side of [-1, 1]) {
+      part(g, side * 1.06, 1.7, -0.7, 0.06, 1.46, 2.44, chrome);
+      for (let i = 0; i < 7; i++)
+        part(g, side * 1.1, 1.1 + i * 0.2, -0.7, 0.04, 0.034, 2.4, steel);
+      part(g, side * 0.4, 2.8, -0.25, 0.1, 0.1, 3.8, white);
+    }
+    for (let i = 0; i < 11; i++)
+      part(g, 0, 2.8, -2 + i * 0.34, 0.8, 0.08, 0.08, white);
+    part(g, 0, 1.77, 1.26, 2, 1.62, 1.03, 0xed3a2f);
+    part(g, 0, 2.05, 1.8, 1.9, 0.8, 0.08, glass);
+  }
+  for (const s of [-1, 1]) {
+    part(g, s * 1.12, 1, 0, 0.05, 0.38, 3.7, fire ? 0xffea00 : white);
+    sign(
+      g,
+      fire ? "112" : "POLIZEI",
+      s * 1.16,
+      1.05,
+      0,
+      1.76,
+      0.36,
+      (s * pi) / 2,
+    );
+    const lamp = part(
+      g,
+      s * 0.58,
+      fire ? 2.83 : 1.88,
+      fire ? 1.26 : 0,
+      0.74,
+      0.3,
+      0.44,
+      0x226bea,
+    );
+    lamp.name = s === 1 ? "right" : "left";
+    (lamp as T.Mesh).material = new T.MeshBasicMaterial({ color: 0x203aaf });
+  }
+}

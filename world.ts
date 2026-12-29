@@ -442,6 +442,115 @@ for (let x = -200; x <= 200; x += 50) {
     )
       continue;
     // The curb follows the visible block, with a round instead of square corner.
+    const arcade = a === 75 && z === -170,
+      dispatch = a === -25 && z === -210;
+    if (arcade || dispatch) {
+      const x = arcade ? 83 : -33,
+        other = arcade ? 67 : -17;
+      block(other, z, 13, 17, 17, 0x546887);
+      for (let j = 2; j < 17; j += 3) box(other, j, z, 13.2, 1.5, 17.2, glass);
+      box(other, 17.3, z, 9, 0.6, 11, steel);
+      const neon = arcade ? 0xff299a : 0xff4333,
+        blue = 0x27dbff;
+      box(x, 0.02, z, 15, 0.04, 19, 0x20304a);
+      block(x, z - 9, 15, 0.5, 7, steel);
+      for (const side of [-1, 1]) {
+        block(x + side * 7.25, z, 0.5, 18, 7, 0x192138);
+        block(x + side * 4.9, z + 8.8, 5.1, 0.42, 6, 0x182338);
+        box(x + side * 4.9, 2.8, z + 9.04, 4.6, 3.8, 0.1, glass);
+        box(x + side * 2.45, 2.5, z + 9.08, 0.22, 5, 0.22, neon);
+        for (let i = -8; i <= 8; i += 2)
+          box(
+            x + side * 6.92,
+            2.8,
+            z + i,
+            0.12,
+            5.6,
+            0.15,
+            i % 4 ? blue : neon,
+          );
+      }
+      for (let i = -6; i <= 6; i += 2) {
+        box(x + i, 0.057, z, 0.04, 0.018, 17, blue);
+        box(x, 0.057, z + i, 14, 0.018, 0.04, blue);
+      }
+      box(x, 7, z, 15, 0.38, 19, steel);
+      for (const y of [5.1, 7.2])
+        box(x, y, z + 9.35, 15, 0.16, 0.18, y > 6 ? blue : neon);
+      sign(
+        fixed,
+        arcade ? "NEON ARCADE" : "EINSATZLEITSTELLE",
+        x,
+        6.12,
+        z + 9.53,
+        14.9,
+        1.92,
+        0,
+        arcade ? "#61228b" : "#0759a6",
+      );
+      if (arcade) {
+        for (let i = -1; i <= 1; i++) {
+          const u = x + i * 4,
+            c = [neon, orange, blue][i + 1];
+          block(u, z - 6, 3, 2.65, 3.7, 0x14162c);
+          box(u, 2.4, z - 4.64, 2.62, 1.87, 0.15, c);
+          box(u, 1.32, z - 4.26, 3, 0.32, 1, steel);
+          sign(
+            fixed,
+            ["BOWLING", "BASKETBALL", "TURBO"][i + 1],
+            u,
+            3.95,
+            z - 4.6,
+            3.5,
+            0.7,
+          );
+          for (let j = -1; j <= 1; j++)
+            box(
+              u + 0.63 * j,
+              1.58,
+              z - 4.1,
+              0.25,
+              0.24,
+              0.25,
+              j ? c : white,
+              stone,
+            );
+          if (i === 0) box(u, 2.42, z - 4.48, 1.32, 1.32, 0.42, orange, stone);
+          else if (i < 0)
+            for (let k = -1; k <= 1; k++)
+              box(u + 0.6 * k, 2.4, z - 4.48, 0.33, 1.34, 0.2, white, stone);
+          else
+            for (let j = 0; j < 4; j++)
+              for (let k = 0; k < 6; k++)
+                box(
+                  u + (k - 2.5) * 0.38,
+                  1.82 + j * 0.38,
+                  z - 4.5,
+                  0.38,
+                  0.38,
+                  0.1,
+                  (j + k) % 2 ? white : steel,
+                );
+        }
+      } else {
+        block(x, z - 4, 9, 2, 1.3, steel);
+        for (const side of [-1, 1]) {
+          box(x + side * 2, 2.2, z - 4, 3.6, 1.8, 0.3, glass);
+          sign(
+            fixed,
+            side < 0 ? "POLIZEI" : "FEUERWEHR",
+            x + side * 2,
+            2.2,
+            z - 3.8,
+            3.5,
+            0.72,
+          );
+          box(x + side * 4.8, 8, z, 0.3, 2, 0.3, steel);
+          box(x + side * 4.8, 9, z, 0.8, 0.7, 0.8, blue);
+        }
+      }
+      continue;
+    }
     box(a, 0.115, z, 34, 0.23, 24, 0xa7aab0);
     solids.push([a, z, 16.3, 11.25, 1.3]);
     for (const s of [-1, 1]) {
@@ -626,6 +735,8 @@ for (const [i, name] of ["PFERD", "EINHORN", "PEGASUS", "ALIHORN"].entries()) {
 }
 export function underRoof(x: number, z: number, r = 0) {
   return (
+    (Math.abs(x - 83) < 7.5 + r && Math.abs(z + 170) < 9.5 + r) ||
+    (Math.abs(x + 33) < 7.5 + r && Math.abs(z + 210) < 9.5 + r) ||
     (Math.abs(x) < 15 + r && Math.abs(z) < 12 + r) ||
     (x > 50 - r && x < 72 + r && Math.abs(z) < 6.4 + r) ||
     (Math.abs(x - 38) < 12.6 + r && Math.abs(z + 8) < 5 + r)
@@ -1297,6 +1408,7 @@ for (const side of [-1, 1]) {
 }
 solids.push(
   [-75, -198.5, 1.2, 2.4, 3],
+  ...Array.from({ length: 6 }, (_, i) => [451, -441 + i * 12, 2.4, 1.15, 1.4]),
   [448, -429, 0.7, 1.4, 3],
   [455, -411, 0.55, 36, 5],
 );

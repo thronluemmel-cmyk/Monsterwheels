@@ -1,3 +1,6 @@
+import { play } from "./arcade";
+import { engine, patrol, extras } from "./models";
+import { dispatch, clearCall, stepCall, respond } from "./rescue";
 import "./updates";
 import { mix, startSound } from "./soundtrack";
 import { grip, slide, slip, printTracks } from "./drift";
@@ -162,8 +165,8 @@ function pit() {
     heading = 0;
     pitch = 0.28;
   }
-  option("Allein gegen die Uhr", () => begin(false));
-  option("Gegen 3 Fahrer", () => begin(true));
+  option("Zeitrennen · 1 Runde", () => begin(false));
+  option("Gegen 3 Fahrer · 3 Runden", () => begin(true));
   option("Zurück", closePanel);
 }
 function eat() {
@@ -186,6 +189,29 @@ function locationAction() {
   if (race.phase) {
     travel(443, -429, pi / 2);
     return;
+  }
+  if (place === "Spielhalle") {
+    popup("Neon Arcade");
+    ["Bowling", "Basketball", "Turbo Sprint"].forEach((label, i) =>
+      option(label, () => play(panel, i, closePanel)),
+    );
+    option("Zurück", closePanel);
+  }
+  if (place === "Leitstelle") {
+    popup("Einsatzleitstelle");
+    for (const car of [engine, patrol])
+      option(
+        car === engine ? "Feuerwehr · Brand löschen" : "Polizei · Unfallhilfe",
+        () => {
+          reset();
+          active = car;
+          hero.visible = false;
+          heading = car.yaw;
+          pitch = 0.28;
+          dispatch(car);
+        },
+      );
+    option("Zurück", closePanel);
   }
   if (place === "Imbiss") eat();
   if (place === "Boxencomputer") pit();
@@ -223,6 +249,8 @@ function destinations() {
   popup("Schnellreise");
   for (const [name, x, z, a] of [
     ["🏁 Boxengasse", 442, -429, pi / 2],
+    ["Spielhalle", 83, -166, pi],
+    ["Einsatzleitstelle", -33, -206, pi],
     ["WKST", -25, -317, pi],
     ["Gruselhaus", 23, -41, pi],
     ["✦ Mode & Haare", 125, -158, pi],
@@ -247,6 +275,12 @@ function hud(p: T.Vector3) {
   const stopped = Math.abs(speed) < 0.85 && !flying && !boating && !lift;
   place = "";
   if (stopped && !race.phase) {
+    if (!active && !mount && !boating) {
+      if (Math.abs(p.x - 83) < 6.9 && Math.abs(p.z + 170) < 8.7)
+        place = "Spielhalle";
+      if (Math.abs(p.x + 33) < 6.9 && Math.abs(p.z + 210) < 8.7)
+        place = "Leitstelle";
+    }
     if (snacks.some(([x, z]) => Math.hypot(p.x - x, p.z - z - 4) < 6))
       place = "Imbiss";
     if (Math.hypot(p.x - 125, p.z + 159) < 7 && !mount) place = "Mode & Haare";
@@ -254,7 +288,7 @@ function hud(p: T.Vector3) {
       place = "Boxencomputer";
   }
   const b = ui("interact");
-  b.hidden = !place && !race.phase;
+  b.hidden = (!place && !race.phase) || race.phase === "finish";
   b.textContent = race.phase
     ? race.phase === "finish"
       ? "Zur Boxengasse"
@@ -280,8 +314,7 @@ function hud(p: T.Vector3) {
     ui("zone").textContent = "Ultimative Garage";
   if (afloat()) ui("action").hidden = true;
   const n = Math.floor(hunger * 100);
-  ui("food").textContent =
-    "Hunger " + n + " %";
+  ui("food").textContent = "Hunger " + n + " %";
   ui("food").style.background =
     "linear-gradient(90deg,#bd5922 " + n + "%,#132331 " + n + "%)";
   if (emergency) ui("status").textContent = "Notlandung · zum Tierarzt";
@@ -699,6 +732,7 @@ function awaken() {
 }
 ui("magic").onclick = awaken;
 function reset() {
+  clearCall();
   endRace();
   emergency = undefined;
   impactLock = false;
@@ -726,9 +760,9 @@ function reset() {
     h.root.rotation.y = h.yaw = 0;
     h.animate(0, 0, false);
   }
-  for (const car of cars) {
+  for (const car of [...cars, ...extras]) {
     car.root.position.copy(car.home);
-    car.yaw = car.truck ? 0 : pi;
+    car.yaw = car.truck || extras.includes(car) ? 0 : pi;
     car.root.rotation.set(0, car.yaw, 0, "YXZ");
   }
   active = undefined;
@@ -758,7 +792,7 @@ function free(x: number, z: number, r: number, onHoof = false) {
     serviceAllowed(p, x, z, r) &&
     (race.phase !== "go" || inCircuit(x, z)) &&
     !blocked(x, z, r, upstairs ? 12 : y, !!active?.truck, onHoof, reef()) &&
-    [...cars, ...mounts].every(
+    [...cars, ...extras, ...mounts].every(
       (c) =>
         c === active ||
         c === mount ||
@@ -772,7 +806,7 @@ function free(x: number, z: number, r: number, onHoof = false) {
   );
 }
 function nearby() {
-  return cars.find(
+  return [...cars, ...extras].find(
     (c) => hero.position.distanceTo(c.root.position) < c.radius + 1.6,
   );
 }
@@ -1311,8 +1345,13 @@ function update(dt: number) {
     else hitNow = true;
     speed *= 0.965;
   }
+  stepCall(dt, active, speed);
   if (race.phase && race.phase !== "go") {
     grid(dt);
+    if (race.phase === "finish" && race.elapsed >= (race.laps === 1 ? 3 : 5)) {
+      travel(446.9, -334, 0);
+      return;
+    }
     heading = race.car.yaw;
     speed = 0;
     return;
@@ -1523,30 +1562,35 @@ function draw() {
   indicators();
   const p = (mount?.root || active?.root || hero).position,
     angle = heading + look;
+  const rescueView = active === engine || active === patrol;
   const target = p.clone();
-  target.y += boating
-    ? 1.35
-    : mount
-      ? 1.85
-      : active
-        ? active.truck
-          ? 1.55
-          : 1
-        : 1.23;
-  const far = boating
-    ? 8.3
-    : upstairs
-      ? 7.2
-      : isHeli()
-        ? 11
-        : mount
-          ? 7
-          : active
-            ? 8.6
-            : 4.7;
+  target.y += rescueView
+    ? 2.45
+    : boating
+      ? 1.35
+      : mount
+        ? 1.85
+        : active
+          ? active.truck
+            ? 1.55
+            : 1
+          : 1.23;
+  const far = rescueView
+    ? 10
+    : boating
+      ? 8.3
+      : upstairs
+        ? 7.2
+        : isHeli()
+          ? 11
+          : mount
+            ? 7
+            : active
+              ? 8.6
+              : 4.7;
   const dir = new T.Vector3(
     -Math.sin(angle),
-    Math.tan(pitch) +
+    (rescueView ? Math.max(0.56, Math.tan(pitch)) : Math.tan(pitch)) +
       (upstairs && !workshop && Math.abs(p.x - 8) < 4 && Math.abs(p.z) < 5
         ? Math.max(0, Math.cos(angle) * 0.55)
         : 0),
@@ -1576,6 +1620,10 @@ function draw() {
     )
       break;
     camera.position.copy(q);
+  }
+  if (rescueView && !first) {
+    const space = camera.position.distanceTo(target);
+    if (space < 6) camera.position.y += 6 - space;
   }
   camera.lookAt(target);
   if (lift) {
@@ -1730,6 +1778,8 @@ function draw() {
       "WASD · Boot steuern   /   Leertaste · Bremsen   /   E · Am Steg ein- und aussteigen";
   }
   hud(p);
+  if (place === "Spielhalle" || place === "Leitstelle")
+    ui("zone").textContent = place;
   const model = mount?.root || active?.root || hero,
     visible = model.visible;
   if (first && !lift) model.visible = false;
@@ -1744,6 +1794,7 @@ function frame(now: number) {
   if (start.hidden || editing) {
     const paused =
       !start.hidden || menu.open || !portal.hidden || !!lift || !panel.hidden;
+    respond(active, paused);
     mix("city", Math.abs(slip), paused);
     motor(
       race.phase

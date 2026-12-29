@@ -209,6 +209,13 @@ function racer(i: number) {
   };
 }
 const racers = colors.map((_, i) => racer(i));
+for (let j = 0; j < 6; j++) {
+  const display = racers[j].root.clone();
+  display.visible = true;
+  display.position.set(451, 0, -441 + j * 12);
+  display.rotation.y = -pi / 2;
+  scene.add(display);
+}
 let opponents: {
   car: (typeof racers)[number];
   s: number;
@@ -216,15 +223,32 @@ let opponents: {
   offset: number;
   pace: number;
 }[] = [];
-export const race = { phase: "", time: 0, s: 0, best: 0, car: racers[0] };
+export const race = {
+  phase: "",
+  time: 0,
+  s: 0,
+  laps: 1,
+  rank: 1,
+  elapsed: 0,
+  car: racers[0],
+};
 export function endRace() {
   racers.forEach((c) => (c.root.visible = false));
+  document.getElementById("celebrate")?.remove();
   race.phase = "";
   opponents = [];
 }
 export function enter(i: number, versus: boolean) {
   endRace();
-  Object.assign(race, { phase: "pit", time: 0, s: 0, best: 0, car: racers[i] });
+  Object.assign(race, {
+    phase: "pit",
+    time: 0,
+    s: 0,
+    laps: versus ? 3 : 1,
+    rank: 1,
+    elapsed: 0,
+    car: racers[i],
+  });
   const c = race.car;
   c.root.visible = true;
   c.root.position.copy(c.home);
@@ -238,12 +262,16 @@ export function enter(i: number, versus: boolean) {
       car.root.visible = true;
       car.root.position.set(425 + lane, 0, -350 + s);
       car.root.rotation.set(0, 0, 0);
-      opponents.push({ car, s, lane, offset: 0, pace: 29 + k * 3 });
+      opponents.push({ car, s, lane, offset: 0, pace: 21 + k * 2 });
     }
   return c;
 }
 export function grid(dt: number) {
   const c = race.car;
+  if (race.phase === "finish") {
+    race.elapsed += dt;
+    return;
+  }
   race.time += dt;
   if (race.phase === "pit") {
     const u = Math.min(1, race.time / 5),
@@ -266,14 +294,21 @@ export function lapStep(dt: number) {
   const s = station(p.x, p.z),
     delta = T.MathUtils.euclideanModulo(s - race.s + lap / 2, lap) - lap / 2;
   race.s += delta;
-  if (race.s >= lap) {
-    race.phase = "finish";
-    return;
-  }
+  const finish = lap * race.laps;
+  const fraction =
+    race.s >= finish && delta > 0
+      ? clamp((finish - race.s + delta) / delta, 0, 1)
+      : 1;
+  race.rank = 1;
   for (const o of opponents) {
     const turn = route(o.s + 25)[2] - route(o.s)[2];
     const pace = o.pace / (1 + 0.85 * Math.abs(Math.sin(turn / 2)));
-    o.s += dt * pace;
+    if (o.s < finish) o.s += dt * pace * fraction;
+    if (o.s >= finish || o.s > race.s) race.rank++;
+    if (o.s >= finish) {
+      o.car.root.visible = false;
+      continue;
+    }
     o.offset *= Math.exp(-dt * 1.8);
     const [x, z, a] = route(o.s, o.lane + o.offset),
       v = o.car.root;
@@ -282,7 +317,7 @@ export function lapStep(dt: number) {
     o.car.wheels.forEach((w) => (w.rotation.x += (pace * dt) / 0.405));
     const side = (x - p.x) * Math.cos(a) - (z - p.z) * Math.sin(a),
       along = (x - p.x) * Math.sin(a) + (z - p.z) * Math.cos(a);
-    if (Math.abs(along) < 4.6 && Math.abs(side) < 2.65) {
+    if (race.s < finish && Math.abs(along) < 4.6 && Math.abs(side) < 2.65) {
       const push =
         (side < 0 ? -1 : 1) * Math.min(0.36, (2.65 - Math.abs(side)) * 0.56);
       o.offset = clamp(o.offset + push, -10 - o.lane, 10 - o.lane);
@@ -294,6 +329,32 @@ export function lapStep(dt: number) {
       }
     }
   }
+  if (race.s >= finish) {
+    race.phase = "finish";
+    race.time -= dt * (1 - fraction);
+    if (race.laps === 3 && race.rank === 1) celebrate();
+  }
+}
+function celebrate() {
+  const el = document.createElement("div");
+  el.id = "celebrate";
+  el.setAttribute("aria-hidden", "true");
+  el.innerHTML = '<div class="flag"><span></span></div>';
+  for (let i = 0; i < 145; i++) {
+    const c = document.createElement("i");
+    c.style.cssText =
+      "left:" +
+      Math.random() * 100 +
+      "%;background:hsl(" +
+      Math.random() * 360 +
+      " 100% 63%);animation-duration:" +
+      (1.3 + Math.random() * 1.8) +
+      "s;animation-delay:" +
+      -Math.random() * 2 +
+      "s";
+    el.append(c);
+  }
+  document.body.append(el);
 }
 export function inCircuit(x: number, z: number) {
   return formula.nearest(x, z) < 11.2;
@@ -305,8 +366,20 @@ export function timing() {
     : race.phase === "count"
       ? String(Math.ceil(3 - race.time))
       : race.phase === "finish"
-        ? "Ziel · " + time
+        ? (race.laps === 1
+            ? "Zeit"
+            : race.rank === 1
+              ? "Gewonnen! · Platz 1"
+              : "Platz " + race.rank) +
+          " · " +
+          time
         : race.time < 0.9
           ? "LOS!"
-          : "Runde 1/1 · " + time;
+          : "Runde " +
+            Math.max(1, 1 + Math.floor(race.s / lap)) +
+            "/" +
+            race.laps +
+            (race.laps === 3 ? " · Platz " + race.rank + "/4" : "") +
+            " · " +
+            time;
 }

@@ -1,4 +1,6 @@
-# Monster Wheels · 0.8.1
+# Monster Wheels · 0.9.0
+
+Über die Karte oder die Schnellreise sind die Spielhalle und die Einsatzleitstelle erreichbar. Zu Fuß hineingehen und E drücken oder auf den gelben Knopf tippen. Am Nordring dauert das Zeitrennen eine Runde, das Rennen gegen drei Gegner drei Runden. Nach dem Zieleinlauf wartet FLASH vor der Boxengasse.
 
 Seit 0.8.1 steigt der Hunger auf jedem Untergrund mit einem Viertel der bisherigen Geschwindigkeit. Der Balken ist rein informativ. Essen am Imbiss ist freiwillig und setzt ihn zurück.
 
