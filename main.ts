@@ -209,11 +209,34 @@ window.addEventListener("message", (e) => {
   )
     back();
 });
+// A layer transition is only possible through the foot of the ramp.
+let upstairs = false,
+  contact = false;
+function rampHeight(z: number) {
+  return clamp((z + 36) * 0.35, 0, 8.4);
+}
+function inRamp(x: number, z: number) {
+  return x >= -11 && x <= -4 && z >= -36 && z < -12;
+}
 function surface(p: T.Vector3) {
-  if (p.x >= -11 && p.x <= -4 && p.z >= -36 && p.z < -12)
-    return (p.z + 36) * 0.35;
-  if (p.y > 6 && Math.abs(p.x) < 15 && Math.abs(p.z) <= 12) return 8.4;
-  return ground(p.x, p.z);
+  return upstairs ? rampHeight(p.z) : ground(p.x, p.z);
+}
+function serviceAllowed(p: T.Vector3, x: number, z: number, r: number) {
+  const margin = r + 0.13;
+  const inLane = Math.abs(x + 7.5) <= 3.5 - margin;
+  if (upstairs) {
+    if (z < -12) return inLane;
+    if (Math.abs(x) > 15 - margin || z > 12 - margin) return false;
+    if (z < -12 + margin && !inLane) {
+      const gap = Math.max(0, 3.5 - Math.abs(x + 7.5));
+      return Math.hypot(gap, z + 12) >= margin;
+    }
+    return true;
+  }
+  if (z < -36 || z >= -12 || Math.abs(x + 7.5) > 3.5 + r) return true;
+  if (p.z < -36 && inLane && !mount) return true;
+  const headroom = r < 0.6 ? 2.16 : mount ? 3.1 : active?.truck ? 3.55 : 2.05;
+  return rampHeight(z - r) >= headroom + 0.36;
 }
 const racks = cars.map((car, i) => {
   const rack = new T.Group();
@@ -325,6 +348,8 @@ function awaken() {
 }
 ui("magic").onclick = awaken;
 function reset() {
+  upstairs = false;
+  contact = false;
   lift = undefined;
   racks.forEach((r) => {
     r.position.y = 4;
@@ -362,19 +387,10 @@ ui("stable").onclick = () => {
 };
 reset();
 function free(x: number, z: number, r: number) {
+  const p = (active?.root || mount?.root || hero).position;
   return (
-    !blocked(
-      x,
-      z,
-      r,
-      (active?.root || hero).position.y +
-        ((active?.root || hero).position.y > 6 &&
-        Math.abs(x) < 16 &&
-        Math.abs(z) < 17
-          ? 4
-          : 0),
-      !!active?.truck,
-    ) &&
+    serviceAllowed(p, x, z, r) &&
+    !blocked(x, z, r, upstairs ? 12 : p.y, !!active?.truck) &&
     [...cars, ...mounts].every(
       (c) =>
         c === active ||
@@ -382,7 +398,7 @@ function free(x: number, z: number, r: number) {
         Math.hypot(
           x - c.root.position.x,
           z - c.root.position.z,
-          (active?.root || hero).position.y - c.root.position.y,
+          p.y - c.root.position.y,
         ) >
           r + c.radius,
     )
@@ -441,6 +457,12 @@ function change() {
   if (!active) {
     active = nearby();
     if (!active) return;
+    const seat = active.root.position;
+    upstairs =
+      seat.y > 0 &&
+      ((inRamp(seat.x, seat.z) &&
+        Math.abs(seat.y - rampHeight(seat.z)) < 0.2) ||
+        (seat.y >= 8.39 && Math.abs(seat.x) <= 15 && Math.abs(seat.z) <= 12));
     hero.visible = false;
     heading = active.yaw;
     look = 0;
@@ -679,6 +701,66 @@ function ride(dt: number, steer: number, drive: number) {
   mount.animate(dt, Math.abs(speed) / Math.max(1, max), flying);
   trail(dt, magic && flying ? p : undefined, heading);
 }
+// Sweep towards the nearest clear tangent. A glancing impact retains
+// forward motion. A square impact permits steering away even at rest.
+function moveAlongEdges(p: T.Vector3, x: number, z: number, r: number) {
+  if (!x && !z) return;
+  if (free(p.x + x, p.z + z, r)) {
+    p.x += x;
+    p.z += z;
+    contact = false;
+    return;
+  }
+  const length = Math.hypot(x, z);
+  let bx = 0,
+    bz = 0,
+    best = 0;
+  function tryStep(a: number, b: number) {
+    const progress = x * a + z * b;
+    if (progress > best && free(p.x + a, p.z + b, r)) {
+      best = progress;
+      bx = a;
+      bz = b;
+    }
+  }
+  tryStep(x, 0);
+  tryStep(0, z);
+  for (let i = 1; active && i <= 5; i++) {
+    const angle = (i * pi) / 12,
+      c = Math.cos(angle),
+      sn = Math.sin(angle);
+    if (c * c * length * length <= best) break;
+    for (const side of [-1, 1])
+      tryStep((x * c - z * sn * side) * c, (x * sn * side + z * c) * c);
+  }
+  const fraction = Math.sqrt(best) / length;
+  if (fraction > 0.035) {
+    p.x += bx;
+    p.z += bz;
+  }
+  if (active) {
+    if (
+      !contact &&
+      Math.abs(speed) > 18 &&
+      fraction < 0.45 &&
+      Math.random() < 0.14
+    ) {
+      const state = states.get(active.root);
+      if (state) state.hurt = true;
+    }
+    if (fraction <= 0.035) speed = 0;
+    else if (!contact) speed *= Math.max(0.35, fraction);
+    if (fraction > 0.035) {
+      const target = Math.atan2(bx * Math.sign(speed), bz * Math.sign(speed));
+      const turn = Math.atan2(
+        Math.sin(target - heading),
+        Math.cos(target - heading),
+      );
+      active.yaw += clamp(turn, -0.012, 0.012);
+    }
+  }
+  contact = true;
+}
 function update(dt: number) {
   if (lift) {
     animateLift(dt);
@@ -717,7 +799,12 @@ function update(dt: number) {
       else speed += drive * dt * (active.truck ? 10 : 13);
       speed = clamp(speed, -9, max);
       active.yaw -=
-        steer * dt * clamp(speed / 4, -1, 1) * (2.2 - Math.abs(speed) * 0.025);
+        steer *
+        dt *
+        (contact && Math.abs(speed) < 2
+          ? (drive || Math.sign(speed) || 1) * 0.65
+          : clamp(speed / 4, -1, 1)) *
+        (2.2 - Math.abs(speed) * 0.025);
     }
     heading = active.yaw;
     if (drag < 0) look *= Math.exp(-4 * dt);
@@ -734,17 +821,10 @@ function update(dt: number) {
     walk(phase, moving);
   }
   const r = active?.radius ?? 0.39;
-  if (free(p.x + x, p.z + z, r)) {
-    p.x += x;
-    p.z += z;
-  } else if (active) {
-    if (Math.abs(speed) > 18 && Math.random() < 0.14) {
-      const state = states.get(active.root);
-      if (state) state.hurt = true;
-    }
-    speed = 0;
-  } else if (free(p.x + x, p.z, r)) p.x += x;
-  else if (free(p.x, p.z + z, r)) p.z += z;
+  const oldZ = p.z;
+  moveAlongEdges(p, x, z, r);
+  if (oldZ < -36 && inRamp(p.x, p.z)) upstairs = true;
+  if (p.z < -36) upstairs = false;
   let floor = surface(p);
   if (!active) {
     p.y = floor + 0.05;
@@ -766,7 +846,10 @@ function update(dt: number) {
   const prev = p.y;
   vy -= 22 * dt;
   p.y += vy * dt;
-  if (p.y <= floor) {
+  if (upstairs || (oldZ >= -36 && p.z < -36 && Math.abs(p.x + 7.5) < 3.5)) {
+    p.y = floor;
+    vy = 0;
+  } else if (p.y <= floor) {
     p.y = floor;
     vy = avg > 0 ? 0 : clamp((floor - prev) / dt, 0, 10);
   }
@@ -782,15 +865,14 @@ function update(dt: number) {
       ? -Math.atan2(vy, Math.abs(speed) + 1)
       : -slope(sin, cos) +
           Math.atan2(heights[0] + heights[2] - heights[1] - heights[3], 6.16) +
-          (p.x >= -11 && p.x <= -4 && p.z >= -36 && p.z < -12
-            ? -cos * 0.337
-            : 0),
+          (upstairs && inRamp(p.x, p.z) ? -cos * 0.337 : 0),
     10,
     dt,
   );
   rot.z = T.MathUtils.damp(
     rot.z,
     slope(cos, -sin) +
+      (upstairs && inRamp(p.x, p.z) ? -sin * 0.337 : 0) +
       Math.atan2(heights[2] + heights[3] - heights[0] - heights[1], 5.6),
     10,
     dt,
@@ -824,6 +906,9 @@ function draw() {
   for (let i = 0.3; i <= far + 0.01; i += 0.2) {
     const q = target.clone().addScaledVector(dir, i);
     if (
+      (!upstairs &&
+        inRamp(q.x, q.z) &&
+        Math.abs(q.y - rampHeight(q.z) + 0.16) < 0.36) ||
       blocked(q.x, q.z, 0.18, q.y) ||
       (flying && underRoof(q.x, q.z) && q.y < 9.5) ||
       q.y < ground(q.x, q.z) + 0.25

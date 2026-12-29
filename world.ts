@@ -117,6 +117,7 @@ export function bump(x: number, z: number) {
   }
   return h;
 }
+export const bounds = { west: -230, east: 230, north: -319, south: 308 };
 export function blocked(
   x: number,
   z: number,
@@ -134,8 +135,10 @@ export function blocked(
             Math.max(0, Math.abs((x - a) * s + (z - b) * c) - d),
           ) < r,
       )) ||
-    Math.abs(x) > 230 - r ||
-    Math.abs(z) > 308 - r ||
+    x < bounds.west + r ||
+    x > bounds.east - r ||
+    z < bounds.north + r ||
+    z > bounds.south - r ||
     nearSolids(x, z).some(
       ([a, b, w, d, top = 10]) =>
         altitude <= top &&
@@ -237,9 +240,9 @@ for (let i = 0; i < 78; i++) {
   const angle = (i * 2 * pi) / 78,
     h = 24 + rand() * 55;
   box(
-    345 * Math.cos(angle),
+    420 * Math.cos(angle),
     -5,
-    390 * Math.sin(angle),
+    480 * Math.sin(angle),
     80,
     h * 2,
     76,
@@ -321,14 +324,16 @@ for (let i = 0; i < 5; i++)
     ).rotation.set(-0.26, s * 0.45, 0, "XYZ");
 // City grid with five north-south roads and four crossings.
 for (let x = -200; x <= 200; x += 50) {
-  for (let z = -306; z < -15; z += 6)
+  for (let z = -316; z < -15; z += 6)
     if (Math.abs((z + 30) % 40) > 6 && Math.abs((z + 30) % 40) < 34)
       box(x, 0.025, z, 0.18, 0.025, 3, white);
   if (x === 200) continue;
   for (let z = -290; z <= -50; z += 40) {
     const a = x + 25;
     if (Math.abs(a) === 25 && z === -50) continue;
-    block(a, z, 34, 24, 0.23, 0xa7aab0);
+    // The curb follows the visible block, with a round instead of square corner.
+    box(a, 0.115, z, 34, 0.23, 24, 0xa7aab0);
+    solids.push([a, z, 16.3, 11.25, 1.3]);
     for (const s of [-1, 1]) {
       const b = a + s * 7.7,
         h = 8 + Math.floor(rand() * 10) * 3;
@@ -347,7 +352,7 @@ for (let x = -200; x <= 200; x += 50) {
       for (let j = -5; j <= 5; j += 2.5)
         box(b + j, h / 2, z, 0.24, h, 17.3, 0xcacacc);
       box(b, 3.3, z, 14, 0.32, 19, s === 1 ? orange : steel);
-      tree(a + 15 * s, z + 9 * s);
+      tree(a + 14.5 * s, z + 9 * s);
       box(a + 15 * s, 2.7, z - 10 * s, 0.17, 5.4, 0.17, steel);
       box(a + 15 * s, 5.4, z - 10 * s, 1.7, 0.2, 0.6, white);
     }
@@ -650,10 +655,71 @@ for (const [x, z] of [
   [20, 23],
 ])
   box(x, 1, z, 0.16, 2, 0.16, wood);
+// Reflectors mark the playable perimeter, including the last city street.
+function barrier(x: number, z: number, length: number, vertical: boolean) {
+  const y = ground(x, z);
+  box(
+    x,
+    y + 0.51,
+    z,
+    vertical ? 0.22 : length,
+    1.1,
+    vertical ? length : 0.22,
+    steel,
+  );
+  box(
+    x,
+    y + 1.09,
+    z,
+    vertical ? 0.28 : length,
+    0.13,
+    vertical ? length : 0.28,
+    orange,
+  );
+  box(
+    x,
+    y + 0.67,
+    z,
+    vertical ? 0.3 : 1.55,
+    0.28,
+    vertical ? 1.55 : 0.3,
+    white,
+  );
+}
+for (const x of [bounds.west, bounds.east]) {
+  for (let z = bounds.north; z < bounds.south; z += 5)
+    barrier(x, z + 2.5, 5, true);
+}
+for (const z of [bounds.north, bounds.south]) {
+  for (let x = bounds.west; x < bounds.east; x += 5)
+    barrier(x + 2.5, z, 5, false);
+}
 // Service deck. The west ramp joins the city end of the garage.
 for (const x of [-11, -4]) {
+  for (let z = -36; z <= -12; z += 3)
+    box(x, (z + 36) * 0.35 + 0.53, z, 0.15, 1.06, 0.15, steel);
+  box(x, 5.25, -24, 0.16, 0.15, 25.44, orange).rotation.x = -Math.atan(0.35);
   box(x, 4.52, -24, 0.24, 0.42, 25.44, orange).rotation.x = -Math.atan(0.35);
 }
+function deckRail(x: number, z: number, len: number, alongZ = false) {
+  for (let d = -len / 2; d <= len / 2; d += 2)
+    box(
+      x + (alongZ ? 0 : d),
+      8.94,
+      z + (alongZ ? d : 0),
+      0.16,
+      1.08,
+      0.16,
+      steel,
+    );
+  for (const h of [0.3, 1.06])
+    box(x, 8.4 + h, z, alongZ ? 0.18 : len, 0.16, alongZ ? len : 0.18, orange);
+}
+deckRail(-15, 0, 24, true);
+deckRail(15, 0, 24, true);
+deckRail(0, 12, 30);
+deckRail(-13, -12, 4);
+deckRail(5.5, -12, 19);
 box(-7.5, 4.05, -24, 7, 0.32, 25.44, steel).rotation.x = -Math.atan(0.35);
 sign(fixed, "SERVICE   ↑", -7.5, 4, -35, 6, 1, pi);
 for (const [x, name, c] of [

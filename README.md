@@ -1,5 +1,6 @@
-# Monster Wheels · 0.5.1
+# Monster Wheels · 0.5.2
 
+Die Auffahrt zum Servicedeck beginnt auf der Stadtseite. Wo die Höhe reicht, kannst du darunter durchgehen. Die orange markierten Leitplanken zeigen die Kartengrenze.
 Beim Start passt sich die 3D-Figur sofort an deine Auswahl an. Zum Drehen mit dem Finger oder der Maus ziehen.
 Freies 3D-Fahren im Browser. In der Garage stehen die Monstertrucks Titan und Vortex vor dem Offroad-Tor. Dreh dich zum City-Tor um, um den Neon-Renner Pulse oder das Muscle-Car Fury zu nehmen. Alle Fahrzeuge dürfen durch beide Tore.
 
