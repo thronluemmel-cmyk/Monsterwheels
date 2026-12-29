@@ -744,3 +744,29 @@ aside:empty,
     top: 190px;
   }
 }
+.compact #lake {
+  display: none;
+}
+@media (max-width: 1000px) {
+  nav {
+    display: grid;
+    grid-template-columns: repeat(3, auto);
+  }
+  nav button {
+    font-size: 11px;
+    padding: 8px 4px;
+  }
+}
+@media (max-width: 1000px) {
+  #meters {
+    top: 124px;
+  }
+}
+@media (max-height: 500px) and (min-width: 560px) {
+  nav {
+    grid-template-columns: repeat(4, auto);
+  }
+  #meters {
+    top: 90px;
+  }
+}

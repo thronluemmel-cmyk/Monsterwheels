@@ -1,3 +1,12 @@
+import { boat, moor, sail, waterFrame, dragonFrame } from "./adventure";
+import { dock, shore } from "./world";
+let boating = false;
+function onPier() {
+  return dock(hero.position.x, hero.position.z) && hero.position.z >= 557;
+}
+function nearPier() {
+  return Math.hypot(boat.position.x - 140, boat.position.z - 562) < 9;
+}
 import { traffic, trail } from "./effects";
 import { showroom } from "./showroom";
 import * as T from "three";
@@ -365,10 +374,8 @@ function condition(dt: number) {
         (Math.abs(p.x) < 9 && p.z < 55));
     st.dirt = clean
       ? 0
-      : Math.min(1, st.dirt + dist / (mud ? 260 : p.z > 15 ? 480 : 1900));
-    st.damage = fix
-      ? 0
-      : Math.min(1, st.damage + dist / (active ? 12500 : 8500));
+      : Math.min(1, st.dirt + dist / (mud ? 520 : p.z > 15 ? 960 : 3800));
+    st.damage = fix ? 0 : Math.min(1, st.damage + dist / 25000);
   }
   if (mount && st.damage >= 1) speed = clamp(speed, -3, 6);
 }
@@ -407,7 +414,7 @@ function indicators() {
       ui(k + "Value").textContent = value + " %";
     }
   }
-  ui("faultLabel").textContent = active ? "Defekt" : "Beschwerden";
+  ui("faultLabel").textContent = active ? "Defekt" : "Krankheit";
 }
 
 function awaken() {
@@ -415,6 +422,8 @@ function awaken() {
 }
 ui("magic").onclick = awaken;
 function reset() {
+  boating = false;
+  moor();
   workshop = false;
   washing = false;
   upstairs = false;
@@ -448,6 +457,12 @@ function reset() {
   pitch = 0.21;
 }
 ui("reset").onclick = reset;
+ui("lake").onclick = () => {
+  reset();
+  hero.position.set(140, 0.4, 558);
+  heading = hero.rotation.y = 0;
+  pitch = 0.3;
+};
 ui("stable").onclick = () => {
   reset();
   hero.position.set(38, 0.05, 6.7);
@@ -485,6 +500,29 @@ function animal() {
   );
 }
 function change() {
+  if (boating) {
+    if (!nearPier() || Math.abs(speed) > 2) {
+      warning = performance.now() + 1400;
+      return;
+    }
+    moor();
+    boating = false;
+    riderPose(false);
+    hero.position.set(140, 0.4, 562);
+    heading = hero.rotation.y = pi;
+    speed = look = warning = 0;
+    return;
+  }
+  if (!active && !mount && onPier() && nearPier()) {
+    boating = true;
+    heading = boat.rotation.y;
+    speed = look = warning = 0;
+    riderPose(true);
+    hero.position.copy(boat.position);
+    hero.position.y += 0.21;
+    hero.rotation.y = heading;
+    return;
+  }
   if (lift) return;
   if (mount) {
     if (flying || Math.abs(speed) > 1) {
@@ -677,9 +715,9 @@ canvas.onpointerdown = (e) => {
 canvas.onpointermove = (e) => {
   if (drag !== e.pointerId) return;
   const delta = (e.clientX - px) * 0.006;
-  if (active || mount) look -= delta;
+  if (active || mount || boating) look -= delta;
   else heading -= delta;
-  pitch = clamp(pitch + (e.clientY - py) * 0.004, -0.05, 0.55);
+  pitch = clamp(pitch + (e.clientY - py) * 0.004, -0.31, 0.55);
   px = e.clientX;
   py = e.clientY;
 };
@@ -758,7 +796,7 @@ function ride(dt: number, steer: number, drive: number) {
   } else speed = 0;
   const floor = ground(p.x, p.z);
   if (flying) {
-    const y = clamp(p.y + climb * 10 * dt, floor, 60);
+    const y = clamp(p.y + climb * 10 * dt, floor, 100);
     if (y >= p.y || clear(p.x, p.z, y)) p.y = y;
     else warning = performance.now() + 900;
     if (
@@ -818,7 +856,7 @@ function moveAlongEdges(p: T.Vector3, x: number, z: number, r: number) {
       Math.random() < 0.14
     ) {
       const state = states.get(active.root);
-      if (state) state.damage = Math.min(1, state.damage + 0.018);
+      if (state) state.damage = Math.min(1, state.damage + 0.009);
     }
     if (fraction <= 0.035) speed = 0;
     else if (!contact) speed *= Math.max(0.35, fraction);
@@ -842,6 +880,21 @@ function update(dt: number) {
   condition(dt);
   const steer = clamp(dx + key("KeyD") - key("KeyA"), -1, 1);
   const drive = clamp((active ? 0 : dy) + key("KeyW") - key("KeyS"), -1, 1);
+  if (boating) {
+    if (drag < 0) look *= Math.exp(-4 * dt);
+    heading -= steer * dt * 1.72;
+    speed = T.MathUtils.damp(
+      speed,
+      key("Space") ? 0 : drive * (drive < 0 ? 6 : 20),
+      key("Space") ? 7 : 2.4,
+      dt,
+    );
+    if (!sail(heading, speed, dt)) speed = 0;
+    hero.position.copy(boat.position);
+    hero.position.y += 0.21;
+    hero.rotation.y = heading;
+    return;
+  }
   if (mount) {
     ride(dt, steer, drive);
     return;
@@ -909,7 +962,7 @@ function update(dt: number) {
   }
   let floor = surface(p);
   if (!active) {
-    p.y = floor + 0.05;
+    p.y = dock(p.x, p.z) ? 0.4 : floor + 0.05;
     return;
   }
   const heights = active.wheels.map((w) => {
@@ -985,8 +1038,26 @@ function draw() {
   const p = (mount?.root || active?.root || hero).position,
     angle = heading + look;
   const target = p.clone();
-  target.y += mount ? 1.85 : active ? (active.truck ? 1.55 : 1) : 1.23;
-  const far = upstairs ? 7.2 : isHeli() ? 11 : mount ? 7 : active ? 8.6 : 4.7;
+  target.y += boating
+    ? 1.35
+    : mount
+      ? 1.85
+      : active
+        ? active.truck
+          ? 1.55
+          : 1
+        : 1.23;
+  const far = boating
+    ? 8.3
+    : upstairs
+      ? 7.2
+      : isHeli()
+        ? 11
+        : mount
+          ? 7
+          : active
+            ? 8.6
+            : 4.7;
   const dir = new T.Vector3(
     -Math.sin(angle),
     Math.tan(pitch) +
@@ -1050,33 +1121,47 @@ function draw() {
   ui("visit").hidden = !door;
   ui("visit").textContent = door ? "E · " + door.name : "";
   followLight(p);
-  ui("zone").textContent = workshop
-    ? "2. OG · Werkstatt"
-    : upstairs
-      ? Math.abs(p.x - 8) < 4 && Math.abs(p.z) <= 4.5
-        ? "Rampe · Service"
-        : "1. OG · Waschhalle"
-      : Math.abs(p.z) < 6 && p.x > 51 && p.x < 71
-        ? p.x < 61
-          ? "Pflegeplatz"
-          : "Tierarztpraxis"
-        : Math.abs(p.x - 25) < 18 && Math.abs(p.z + 50) < 17
-          ? "Gruselhaus Albersdorf"
-          : p.x > 53 && p.z > 78
-            ? "Hüttenwald"
-            : p.x > 58 && p.x < 86 && p.z > 14 && p.z < 71
-              ? "Koppeln"
-              : p.x > 24 && p.x < 52 && p.z > 14 && p.z < 48
-                ? "Reitplatz"
-                : Math.abs(p.x + 29) < 9 && Math.abs(p.z + 5) < 9
-                  ? "Heliport"
-                  : Math.abs(p.x - 38) < 15 && Math.abs(p.z + 3) < 12
-                    ? "Reitstall"
-                    : Math.abs(p.z) < 13 && Math.abs(p.x) < 16
-                      ? "Monster-Garage"
-                      : p.z > 15
-                        ? "Offroad"
-                        : "City";
+  const time = performance.now() * 0.001;
+  waterFrame(time, boating ? speed : 0);
+  dragonFrame(time, p);
+  ui("zone").textContent =
+    p.z > 526 && shore(p.x, p.z) < 55
+      ? boating
+        ? "Bergsee"
+        : dock(p.x, p.z)
+          ? "Bootssteg"
+          : "Strand"
+      : p.x > 230 && p.z <= 15
+        ? "Stadtpark"
+        : p.x > 230 && p.z > 15 && p.z < 460
+          ? "Bergpass"
+          : workshop
+            ? "2. OG · Werkstatt"
+            : upstairs
+              ? Math.abs(p.x - 8) < 4 && Math.abs(p.z) <= 4.5
+                ? "Rampe · Service"
+                : "1. OG · Waschhalle"
+              : Math.abs(p.z) < 6 && p.x > 51 && p.x < 71
+                ? p.x < 61
+                  ? "Pflegeplatz"
+                  : "Tierarztpraxis"
+                : Math.abs(p.x - 25) < 18 && Math.abs(p.z + 50) < 17
+                  ? "Gruselhaus Albersdorf"
+                  : p.x > 53 && p.z > 78
+                    ? "Hüttenwald"
+                    : p.x > 58 && p.x < 86 && p.z > 14 && p.z < 71
+                      ? "Koppeln"
+                      : p.x > 24 && p.x < 52 && p.z > 14 && p.z < 48
+                        ? "Reitplatz"
+                        : Math.abs(p.x + 29) < 9 && Math.abs(p.z + 5) < 9
+                          ? "Heliport"
+                          : Math.abs(p.x - 38) < 15 && Math.abs(p.z + 3) < 12
+                            ? "Reitstall"
+                            : Math.abs(p.z) < 13 && Math.abs(p.x) < 16
+                              ? "Monster-Garage"
+                              : p.z > 15
+                                ? "Offroad"
+                                : "City";
   ui("speed").textContent = active
     ? active.name + "  ·  " + Math.round(Math.abs(speed) * 3.6) + " km/h"
     : "";
@@ -1121,6 +1206,33 @@ function draw() {
           ? "   /   G · Zauber erwecken"
           : "")
     : "WASD · Bewegen   /   Maus ziehen · Umsehen   /   E · Ein- & Aufsteigen   /   Leertaste · Handbremse";
+  if (boating || (!active && !mount && onPier())) {
+    action.hidden = boating && !nearPier();
+    action.textContent = !boating
+      ? "Einsteigen · Motorboot"
+      : !nearPier()
+        ? "Zum Steg zurück"
+        : Math.abs(speed) > 2
+          ? "Zum Anlegen bremsen"
+          : "Am Steg aussteigen";
+    if (boating) {
+      const dx = 140 - p.x,
+        dz = 562 - p.z;
+      const bearing = Math.atan2(dx, dz) - heading;
+      const arrow = ["↑", "↖", "←", "↙", "↓", "↘", "→", "↗"][
+        ((Math.round((bearing * 4) / pi) % 8) + 8) % 8
+      ];
+      ui("speed").textContent =
+        Math.round(Math.abs(speed) * 3.6) +
+        " km/h · " +
+        arrow +
+        " Steg " +
+        Math.round(Math.hypot(dx, dz)) +
+        " m";
+    }
+    document.querySelector("footer")!.textContent =
+      "WASD · Boot steuern   /   Leertaste · Bremsen   /   E · Am Steg ein- und aussteigen";
+  }
   const model = mount?.root || active?.root || hero,
     visible = model.visible;
   if (first && !lift) model.visible = false;

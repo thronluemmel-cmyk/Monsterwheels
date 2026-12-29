@@ -1,0 +1,288 @@
+import * as T from "three";
+import { scene, part, batch, lake, shore, clamp } from "./world";
+
+const water = new T.Mesh(
+  new T.CircleGeometry(lake.radius, 160).rotateX(-Math.PI / 2),
+  new T.ShaderMaterial({
+    uniforms: { time: { value: 0 } },
+    vertexShader: `varying vec2 p;
+ void main(){p=position.xz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+    fragmentShader: `varying vec2 p;uniform float time;
+ void main(){
+ float ripple=.8*sin(p.x*.27+p.y*.41+time)+.52*cos(p.y*.54-time);
+ float waves=sin(3.1*p.y+ripple+sin(p.x*.8+time)+time*1.6)+sin(4.3*p.y-.41*p.x-time-1.6*ripple)+sin(1.7*p.x+.7*p.y+time*.43);
+ float rim=smoothstep(129.,157.,length(p));
+ vec3 c=mix(vec3(.015,.19,.32),vec3(.06,.68,.61),rim);
+ c+=vec3(.28,.39,.39)*smoothstep(2.35,2.95,waves)+waves*.013;
+ c+=.4*smoothstep(155.6,157.,length(p)+waves*.36);
+ gl_FragColor=vec4(c,1.);
+ #include <colorspace_fragment>
+ }`,
+  }),
+);
+water.position.set(lake.x, 0.12, lake.z);
+scene.add(water);
+export const boat = new T.Group();
+scene.add(boat);
+const hull = new T.Group();
+boat.add(hull);
+const orange = 0xff521d,
+  navy = 0x102e48,
+  white = 0xfff7dc;
+const shape = new T.Shape();
+shape.moveTo(-1, -2);
+shape.lineTo(1, -2);
+shape.lineTo(1, 0.75);
+shape.quadraticCurveTo(0.85, 1.9, 0, 2.5);
+shape.quadraticCurveTo(-0.85, 1.9, -1, 0.75);
+shape.closePath();
+for (const [y, h, c] of [
+  [-0.17, 0.41, navy],
+  [0.24, 0.15, orange],
+  [0.39, 0.09, white],
+]) {
+  const geo = new T.ExtrudeGeometry(shape, {
+    depth: h,
+    bevelSize: 0.04,
+    bevelThickness: 0.03,
+    bevelSegments: 2,
+  }).rotateX(Math.PI / 2);
+  part(hull, 0, y + h, 0, 1, 1, 1, c, geo);
+}
+for (const s of [-1, 1]) {
+  part(hull, s * 0.95, 0.58, -0.54, 0.14, 0.26, 3, white);
+  part(hull, s * 0.87, 0.58, 1.2, 0.13, 0.26, 0.78, white).rotation.y =
+    -s * 0.28;
+  part(hull, s * 0.54, 0.58, 1.89, 0.13, 0.26, 1.05, white).rotation.y =
+    -s * 0.74;
+  part(
+    hull,
+    s * 0.83,
+    0.81,
+    0.76,
+    0.14,
+    0.11,
+    0.21,
+    s < 0 ? 0x00ff81 : 0xff2222,
+  );
+}
+part(hull, 0, 0.68, -0.08, 1.29, 0.34, 0.65, navy);
+part(hull, 0, 0.95, -0.43, 1.32, 0.71, 0.18, orange);
+part(hull, 0, 0.72, 0.68, 1.58, 0.44, 0.3, navy);
+part(hull, 0, 1.08, 0.82, 1.66, 0.44, 0.08, 0x65bedc).rotation.x = -0.3;
+part(hull, 0, 0.55, -2.16, 0.63, 1.08, 0.52, navy);
+part(hull, 0, 0.89, -2.16, 0.67, 0.12, 0.55, orange);
+batch(hull);
+const wake = new T.Group();
+boat.add(wake);
+const foam = new T.DodecahedronGeometry(0.5);
+for (let i = 0; i < 32; i++)
+  part(wake, 0, 0, 0, 0.4, 0.06, 0.65, 0xdfffff, foam);
+export function moor() {
+  boat.position.set(145, 0.12, 562);
+  boat.rotation.set(0, 0, 0);
+  wake.visible = false;
+}
+export function waterFrame(t: number, speed: number) {
+  water.material.uniforms.time.value = t;
+  hull.position.y = 0.033 * Math.sin(t * 2.7);
+  hull.rotation.z = 0.025 * Math.sin(t * 1.8);
+  hull.rotation.x = -speed * 0.002;
+  wake.visible = Math.abs(speed) > 2;
+  if (wake.visible)
+    wake.children.forEach((v, i) => {
+      const u = (i / 32 + t * 0.84) % 1;
+      v.position.set(
+        (i % 2 ? 1 : -1) * (0.87 + u * 1.85 + 0.14 * Math.sin(i)),
+        0.035,
+        -Math.sign(speed) * (1.6 + u * 6),
+      );
+      v.scale.set(0.74 * (1 - u), 0.07, 1 - u);
+    });
+}
+export function sail(yaw: number, speed: number, dt: number) {
+  const p = boat.position,
+    x = p.x + Math.sin(yaw) * speed * dt,
+    z = p.z + Math.cos(yaw) * speed * dt;
+  boat.rotation.y = yaw;
+  if (shore(x, z) > -2.65 || (Math.abs(x - 140) < 4.65 && z < 568))
+    return false;
+  p.set(x, 0.12, z);
+  return true;
+}
+
+// The coil clears the ramp, both garage entrances and the workshop.
+const dragon = new T.Group();
+scene.add(dragon);
+const emerald = 0x008349,
+  lime = 0x70ff14,
+  dark = 0x073834;
+const path = new T.CatmullRomCurve3(
+  [
+    [-17, 2, 11],
+    [-18, 6, -5],
+    [-15, 11, -15],
+    [0, 13, -16],
+    [17, 14, -13],
+    [18, 15, 5],
+    [14, 16, 15],
+    [0, 16.9, 16],
+    [-16, 18, 14],
+    [-18, 20, -2],
+    [-13, 22, -14],
+    [4, 23, -14],
+    [13, 24, -6],
+    [11, 25, 7],
+    [4, 26, 13],
+    [0, 25, 17],
+  ].map((a) => new T.Vector3(...a)),
+);
+const gem = new T.IcosahedronGeometry(1, 1),
+  spike = new T.ConeGeometry(1, 1, 7);
+const neon = new T.MeshStandardMaterial({
+  color: lime,
+  emissive: 0x55ff00,
+  emissiveIntensity: 1.75,
+});
+function scale(
+  parent: T.Group,
+  x: number,
+  y: number,
+  z: number,
+  w: number,
+  h: number,
+  d: number,
+  c: number,
+  geo: T.BufferGeometry = gem,
+) {
+  const m = part(parent, x, y, z, w, h, d, c, geo);
+  if (c === lime) m.material = neon;
+  return m;
+}
+for (let i = 0; i <= 106; i++) {
+  const u = i / 106,
+    p = path.getPointAt(u),
+    r = 0.21 + 1.62 * clamp(u * 4, 0, 1);
+  const q = new T.Quaternion().setFromUnitVectors(
+    new T.Vector3(0, 0, 1),
+    path.getTangentAt(u),
+  );
+  scale(
+    dragon,
+    p.x,
+    p.y,
+    p.z,
+    r,
+    r,
+    r + 1,
+    i % 3 === 0 ? 0x20cb39 : emerald,
+  ).quaternion.copy(q);
+  if (i % 2 === 0) {
+    scale(
+      dragon,
+      p.x,
+      p.y + r * 1.27,
+      p.z,
+      r * 0.54,
+      r * 1.78,
+      r * 0.52,
+      lime,
+      spike,
+    ).quaternion.copy(q);
+    for (const side of [-1, 1]) {
+      const v = new T.Vector3(side * r * 0.92, 0, 0).applyQuaternion(q).add(p);
+      scale(
+        dragon,
+        v.x,
+        v.y,
+        v.z,
+        0.23 * r,
+        0.34 * r,
+        0.85 * r,
+        lime,
+      ).quaternion.copy(q);
+    }
+  }
+}
+const head = new T.Group();
+head.position.set(0, 25, 18);
+head.rotation.x = 0.39;
+dragon.add(head);
+scale(head, 0, 0, 0, 3.8, 3.35, 3.9, emerald);
+scale(head, 0, 0.13, 3, 3, 1.45, 3.24, 0x22db47);
+scale(head, 0, -1.23, 2.7, 2.8, 0.72, 2.8, dark);
+scale(head, 0, -2.25, 2.75, 2.8, 0.66, 3, lime);
+for (const s of [-1, 1]) {
+  scale(head, s * 2.78, 1.28, 1.9, 1.13, 0.91, 1.1, dark);
+  scale(head, s * 2.79, 1.29, 2.32, 0.97, 0.68, 1, lime);
+  scale(head, s * 2.8, 1.28, 3.27, 0.14, 0.54, 0.11, dark);
+  scale(head, s * 2.52, 2.1, 1.87, 1.75, 0.48, 1.32, emerald).rotation.z =
+    s * 0.39;
+  scale(head, s * 1.39, 0.94, 5.19, 0.47, 0.29, 0.49, dark);
+  const horn = scale(head, s * 3.1, 3.4, -1.2, 1.15, 6, 1.15, lime, spike);
+  horn.rotation.set(-0.72, 0, -s * 0.44);
+  for (let i = 0; i < 4; i++) {
+    scale(
+      head,
+      s * (2.5 - 0.14 * i),
+      -0.94,
+      2 + i * 0.93,
+      0.37,
+      1.43,
+      0.37,
+      white,
+      spike,
+    ).rotation.x = Math.PI;
+    scale(
+      head,
+      s * 3.47,
+      1 - i * 0.89,
+      -0.48,
+      0.78,
+      3.72,
+      0.88,
+      0x29dc50,
+      spike,
+    ).rotation.z = -s * 1.16;
+  }
+}
+batch(head);
+batch(dragon);
+const glow = new T.PointLight(0x71ff19, 135, 18);
+glow.position.set(0, 20, 17);
+dragon.add(glow);
+export function dragonFrame(t: number, p: T.Vector3) {
+  dragon.visible = p.lengthSq() < 240 * 240;
+  glow.visible = p.lengthSq() < 65 * 65;
+  head.rotation.x = 0.39 + 0.045 * Math.sin(t * 1.3);
+  head.rotation.y = 0.18 * Math.sin(t * 0.72);
+  neon.emissiveIntensity = 1.6 + 0.37 * Math.sin(t * 2);
+}
+// Soft halos around the luminous spines, independent of post-processing.
+const haloCanvas = document.createElement("canvas");
+haloCanvas.width = haloCanvas.height = 64;
+const ctx = haloCanvas.getContext("2d")!;
+const fade = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+fade.addColorStop(0, "rgba(125,255,36,.66)");
+fade.addColorStop(0.4, "rgba(65,255,12,.26)");
+fade.addColorStop(1, "rgba(45,255,0,0)");
+ctx.fillStyle = fade;
+ctx.fillRect(0, 0, 64, 64);
+const points = [];
+for (let i = 8; i < 107; i += 2) {
+  const v = path.getPointAt(i / 106);
+  v.y += 2.75 * clamp(i / 26, 0, 1);
+  points.push(v);
+}
+dragon.add(
+  new T.Points(
+    new T.BufferGeometry().setFromPoints(points),
+    new T.PointsMaterial({
+      map: new T.CanvasTexture(haloCanvas),
+      size: 7,
+      blending: T.AdditiveBlending,
+      transparent: true,
+      depthWrite: false,
+    }),
+  ),
+);
