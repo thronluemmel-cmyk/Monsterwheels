@@ -1,3 +1,6 @@
+import { camping } from "./camp";
+import { audience } from "./grandstand";
+import { roam } from "./nature";
 import { play } from "./arcade";
 import { engine, patrol, extras } from "./models";
 import { dispatch, clearCall, stepCall, respond } from "./rescue";
@@ -41,6 +44,7 @@ function resize() {
   camera.updateProjectionMatrix();
   const high =
     quality === 2 || (quality === 0 && !matchMedia("(pointer:coarse)").matches);
+  renderer.shadowMap.type = T.PCFSoftShadowMap;
   renderer.shadowMap.enabled = high;
   renderer.setPixelRatio(Math.min(devicePixelRatio, high ? 1.6 : 1));
   renderer.setSize(innerWidth, innerHeight);
@@ -105,7 +109,7 @@ function impact() {
   if (impactLock) return;
   const obj = current(),
     st = obj && states.get(obj.root);
-  if (st) st.damage = Math.min(1, st.damage + 0.2);
+  if (st) st.damage = Math.min(1, st.damage + 0.05);
   impactLock = true;
 }
 function closePanel() {
@@ -254,6 +258,7 @@ function destinations() {
     ["WKST", -25, -317, pi],
     ["Gruselhaus", 23, -41, pi],
     ["✦ Mode & Haare", 125, -158, pi],
+    ["Pfadfinderlager", 13, 329, pi],
     ["Aquarium", 120, 547, pi],
     ["See-Shop", 146, 537, pi],
     ["Feuerwehr", -68, -196, pi],
@@ -1666,6 +1671,8 @@ function draw() {
   );
   animateMud(time);
   wildlife(time, p);
+  camping(time, p);
+  audience(time, p);
   spray(time, active, speed);
   dragonFrame(time, p);
   ui("zone").textContent =
@@ -1778,6 +1785,8 @@ function draw() {
       "WASD · Boot steuern   /   Leertaste · Bremsen   /   E · Am Steg ein- und aussteigen";
   }
   hud(p);
+  if (Math.hypot(p.x - 13, p.z - 316) < 17)
+    ui("zone").textContent = "Pfadfinderlager";
   if (place === "Spielhalle" || place === "Leitstelle")
     ui("zone").textContent = place;
   const model = mount?.root || active?.root || hero,
@@ -1825,6 +1834,7 @@ function frame(now: number) {
     return;
   }
   life(remaining);
+  roam(now * 0.001, remaining, (current()?.root || hero).position);
   if (menu.open) {
     menu.render(remaining);
     requestAnimationFrame(frame);

@@ -62,12 +62,16 @@ for (let i = 0; i < segments; i++) {
 const road = new T.BufferGeometry();
 road.setAttribute("position", new T.Float32BufferAttribute(pavement, 3));
 road.computeVertexNormals();
-scene.add(
-  new T.Mesh(
-    road,
-    new T.MeshStandardMaterial({ color: asphalt, side: T.DoubleSide }),
-  ),
+const racingSurface = new T.Mesh(
+  road,
+  new T.MeshStandardMaterial({
+    color: asphalt,
+    side: T.DoubleSide,
+    roughness: 0.87,
+  }),
 );
+racingSurface.receiveShadow = true;
+scene.add(racingSurface);
 part(track, 443, 0.01, -390, 20, 0.02, 132, 0x646e7a);
 for (let j = 0; j < 20; j++)
   for (let k = 0; k < 2; k++)
@@ -100,20 +104,6 @@ for (let i = 0; i < 6; i++) {
   part(track, 451, 4.8, z, 10, 0.4, 12, i % 2 ? red : white);
   part(track, 451, 2.4, z - 5.8, 9, 4.8, 0.24, night);
   sign(track, "BOX 0" + (i + 1), 446, 4.5, z, 7, 1, -pi / 2);
-}
-for (let j = 0; j < 6; j++) {
-  part(track, 405 - j * 2, 1 + j * 0.68, -355, 2.2, 2 + j * 1.36, 95, night);
-  for (let i = 0; i < 65; i++)
-    part(
-      track,
-      405 - j * 2,
-      2.4 + j * 1.36,
-      -400 + i * 1.4,
-      1,
-      0.8,
-      1,
-      [red, white, 0x3989cf][(j + i) % 3],
-    );
 }
 part(track, 448, 0.75, -429, 1.3, 1.5, 2.6, night);
 part(track, 448, 2, -429, 0.32, 1.45, 3.1, 0x00d6cc);

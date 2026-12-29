@@ -9,6 +9,7 @@ import {
   pi,
   batch,
   mudDepth,
+  waterHole,
   ground,
 } from "./world";
 
@@ -239,13 +240,19 @@ export function wildlife(t: number, player: T.Vector3) {
 }
 const splats = new T.InstancedMesh(
   new T.DodecahedronGeometry(1),
-  new T.MeshStandardMaterial({ color: 0x683617 }),
+  new T.MeshStandardMaterial({ color: 0xffffff }),
   120,
 );
 scene.add(splats);
 splats.frustumCulled = false;
 splats.count = 0;
-const drops: { p: T.Vector3; v: T.Vector3; age: number; size: number }[] = [];
+const drops: {
+  p: T.Vector3;
+  v: T.Vector3;
+  age: number;
+  size: number;
+  blue: boolean;
+}[] = [];
 const dummy = new T.Object3D();
 let last = 0;
 export function spray(
@@ -276,6 +283,7 @@ export function spray(
           p: p.clone(),
           v,
           age: 0,
+          blue: waterHole(p.x, p.z),
           size: 0.045 + Math.random() * 0.115,
         });
       }
@@ -293,7 +301,9 @@ export function spray(
     dummy.scale.set(d.size, d.size * 1.32, d.size);
     dummy.updateMatrix();
     splats.setMatrixAt(i, dummy.matrix);
+    splats.setColorAt(i, new T.Color(d.blue ? 0x85e6ff : 0x683617));
   });
+  if (splats.instanceColor) splats.instanceColor.needsUpdate = true;
   splats.count = drops.length;
   splats.visible = !!drops.length;
   splats.instanceMatrix.needsUpdate = true;

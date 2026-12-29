@@ -128,17 +128,9 @@ function actor() {
   scene.add(g);
   return g;
 }
-const motorists: {
-  g: T.Group;
-  x: number;
-  offset: number;
-  dir: number;
-  dist: number;
-  pace: number;
-  light: T.Mesh<T.BufferGeometry, T.MeshStandardMaterial>[];
-  delay: number;
-}[] = [];
-for (let i = 0; i < 24; i++) {
+import { register } from "./streets";
+export { city } from "./streets";
+for (let i = 0; i < 26; i++) {
   const fire = i >= 20 && i <= 22,
     police = i >= 16 && i < 20,
     prof = i === 23,
@@ -251,79 +243,7 @@ for (let i = 0; i < 24; i++) {
     g.position.set(-75, 0, -198.5);
     continue;
   }
-  const dir = i % 2 ? 1 : -1;
-  motorists.push({
-    g,
-    x: prof ? 0 : fire ? -50 : police ? 50 : (Math.floor(i / 2) - 4) * 50,
-    offset: 0,
-    dir,
-    dist: prof ? 52 : (i * 91) % 560,
-    pace: prof ? 17 : 9 + (i % 5),
-    light: i === 20 ? light : [],
-    delay: 0,
-  });
-}
-
-export function city(
-  dt: number,
-  p: T.Vector3,
-  driving: boolean,
-  free: (x: number, z: number, r: number) => boolean,
-) {
-  let hit = false;
-  for (const m of motorists) {
-    const { g } = m,
-      dir = m.dir;
-    const start = m.dir > 0 ? -626 : -30;
-    const z = start + dir * m.dist,
-      x = m.x - dir * 3;
-    m.delay = Math.max(0, m.delay - dt);
-    const blockedAhead = motorists.some(
-      (o) =>
-        o !== m &&
-        o.x === m.x &&
-        o.dir === dir &&
-        o.dist > m.dist &&
-        o.dist - m.dist < 6,
-    );
-    if (!blockedAhead && !m.delay) m.dist += m.pace * dt;
-    if (m.dist > 596) {
-      m.dir *= -1;
-      m.dist = 0;
-      m.offset = 6 * m.dir;
-      continue;
-    }
-    m.offset *= Math.exp(-dt * 1.5);
-    const dx = p.x - x - m.offset,
-      dz = p.z - z;
-    if (driving && p.y < 2.8 && Math.abs(dx) < 2.44 && Math.abs(dz) < 4.4) {
-      const side = Math.sign(dx) || 1,
-        front = Math.sign(dz) || 1;
-      const across = 2.44 - Math.abs(dx),
-        along = 4.4 - Math.abs(dz);
-      const ax = across < along ? side * across : 0,
-        az = across >= along ? front * along : 0;
-      const move = free(p.x + ax * 0.45, p.z + az * 0.45, 2.35);
-      if (move) {
-        p.x += ax * 0.45;
-        p.z += az * 0.45;
-      }
-      const f = move ? 0.55 : 1;
-      m.offset = T.MathUtils.clamp(m.offset - ax * f, -4, 4);
-      m.dist = Math.max(0, m.dist - az * f * dir);
-      m.delay = 0.33;
-      hit = true;
-    }
-    g.position.set(x + m.offset, 0, start + dir * m.dist);
-    g.rotation.y = (dir > 0 ? 0 : pi) - m.offset * 0.065;
-    m.light.forEach((v, j) => {
-      v.material.emissive.setHex(
-        Math.floor(clock * 6) % 2 === j ? 0x108fff : 0x000000,
-      );
-      v.material.emissiveIntensity = 4;
-    });
-  }
-  return hit;
+  register(g, i === 20 ? light : [], i);
 }
 function person(hunter: boolean) {
   const g = actor(),
@@ -384,33 +304,15 @@ for (let i = 0; i < 6; i++) {
     );
   });
 }
-for (let i = 0; i < 8; i++) {
-  const hunter = i === 0 ? person(true) : null,
-    g = hunter?.g || actor(),
-    legs = hunter?.legs || [];
-  if (!hunter) {
-    const c = i % 2 ? 0xa35f34 : 0x6a4830;
-    part(g, 0, 0.9, 0, 0.58, 0.54, 1.27, c);
-    part(g, 0, 1.24, 0.62, 0.38, 0.84, 0.38, c).rotation.x = 0.35;
-    part(g, 0, 1.63, 0.93, 0.43, 0.37, 0.65, c);
-    part(g, 0, 1.59, 1.26, 0.24, 0.16, 0.1, 0x1d1b19);
-    for (const s of [-1, 1]) {
-      part(g, s * 0.19, 1.89, 0.8, 0.13, 0.31, 0.11, c).rotation.z = -s * 0.52;
-      for (const k of [-1, 1])
-        legs.push(part(g, s * 0.2, 0.36, k * 0.46, 0.11, 0.76, 0.14, c));
-    }
-    g.scale.setScalar(0.7 + i * 0.045);
-  }
-  actors.push((t) => {
-    const a = t * 0.18 + i;
-    g.position.set(65 + i * 4 + 3 * Math.sin(a), 0, 115 + 2 * Math.cos(a));
-    g.rotation.y = a + pi / 2;
-    legs.forEach(
-      (v, j) =>
-        (v.rotation.x = 0.37 * Math.sin(t * 4 + (j === 0 || j === 3 ? 0 : pi))),
-    );
-  });
-}
+const hunter = person(true);
+actors.push((t) => {
+  const a = t * 0.22;
+  hunter.g.position.set(87 + Math.sin(a) * 4, 0, 116 + Math.cos(a) * 1.5);
+  hunter.g.rotation.y = Math.atan2(4 * Math.cos(a), -1.5 * Math.sin(a));
+  hunter.legs.forEach(
+    (v, j) => (v.rotation.x = 0.35 * Math.sin(4 * t + j * pi)),
+  );
+});
 let clock = 0;
 export function life(dt: number) {
   clock += dt;

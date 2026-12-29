@@ -48,7 +48,7 @@ export function atlas(p: { x: number; z: number }, north: boolean) {
  ${pin(125, -170, "Mode")}${pin(-25, -410, "Labor")}
  ${snacks.map(([x, z], i) => pin(x, z, "Imbiss " + (i + 1), "#ff8238")).join("")}`
      : `
- ${pin(38, 25, "Reitstall")}${pin(88, 119, "REVIER")}
+ ${pin(13, 316, "Camp", "#ffd335", true)}${pin(38, 25, "Reitstall")}${pin(88, 119, "REVIER")}
  <text x="-210" y="586">Offroad</text><text x="55" y="328">Wald</text><text x="275" y="178">Berge</text>
  ${pin(120, 535, "Aquarium", "#21eced", true)}${pin(146, 535, "See-Shop")}
  <text x="89" y="714">Bergsee</text>`

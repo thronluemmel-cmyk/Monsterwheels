@@ -1,0 +1,91 @@
+import * as T from "three";
+// Use a small shared sky panorama for distant haze and glossy reflections.
+export function daylight(scene: T.Scene) {
+  const canvas = document.createElement("canvas");
+  canvas.width = 1024;
+  canvas.height = 512;
+  const g = canvas.getContext("2d")!,
+    sky = g.createLinearGradient(0, 0, 0, 512);
+  for (const [h, c] of [
+    [0, "#2764b1"],
+    [0.28, "#54a5ea"],
+    [0.46, "#a4d5fa"],
+    [0.5, "#f8eaca"],
+    [0.54, "#a2b095"],
+    [1, "#485746"],
+  ] as const)
+    sky.addColorStop(h, c);
+  g.fillStyle = sky;
+  g.fillRect(0, 0, 1024, 512);
+  for (let i = 0; i < 42; i++) {
+    const x = (i * 173) % 1024,
+      y = 95 + ((i * 47) % 144);
+    for (let j = 0; j < 7; j++) {
+      const u = x + 10 * j,
+        r = 9 + 9 * Math.sin(j * 0.5) + 5 * Math.sin(i + 3 * j);
+      const f = g.createRadialGradient(u, y, 1, u, y, r);
+      f.addColorStop(0, "#ffffffe0");
+      f.addColorStop(1, "#ffffff00");
+      g.fillStyle = f;
+      g.globalAlpha = 0.44;
+      g.fillRect(u - r, y - r, 2 * r, 2 * r);
+    }
+  }
+  g.globalAlpha = 1;
+  const sun = g.createRadialGradient(108, 112, 3, 108, 112, 80);
+  sun.addColorStop(0, "#fffffa");
+  sun.addColorStop(0.14, "#fffde6");
+  sun.addColorStop(0.19, "#fff6cab0");
+  sun.addColorStop(1, "#ffffef00");
+  g.fillStyle = sun;
+  g.fillRect(28, 32, 160, 160);
+  const env = new T.CanvasTexture(canvas);
+  env.mapping = T.EquirectangularReflectionMapping;
+  env.colorSpace = T.SRGBColorSpace;
+  scene.background = scene.environment = env;
+  scene.environmentIntensity = 0.43;
+}
+export function terrainFinish() {
+  const bytes = new Uint8Array(256 * 256);
+  let v = 19;
+  for (let i = 0; i < bytes.length; i++) {
+    v = (v * 16807) % 2147483647;
+    bytes[i] = v % 256;
+  }
+  const grain = new T.DataTexture(bytes, 256, 256, T.RedFormat);
+  grain.wrapS = grain.wrapT = T.RepeatWrapping;
+  grain.minFilter = T.LinearMipMapLinearFilter;
+  grain.generateMipmaps = true;
+  grain.magFilter = T.LinearFilter;
+  grain.needsUpdate = true;
+  const ground = new T.MeshStandardMaterial({
+    vertexColors: true,
+    roughness: 0.89,
+  });
+  ground.onBeforeCompile = (shader) => {
+    shader.uniforms.grain = { value: grain };
+    shader.vertexShader =
+      "varying vec3 land;\n" +
+      shader.vertexShader.replace(
+        "#include <begin_vertex>",
+        "#include <begin_vertex>\nland=position;",
+      );
+    shader.fragmentShader =
+      "varying vec3 land; uniform sampler2D grain;\n" +
+      shader.fragmentShader.replace(
+        "#include <color_fragment>",
+        `#include <color_fragment>
+ float detail=texture2D(grain,land.xz*.08).r-.5;
+ float patches=texture2D(grain,land.xz*.0005).r-.5;
+ float city=step(land.z,14.)*step(land.x,230.);
+ diffuseColor.rgb*=1.+detail*.29+patches*mix(.32,.08,city);
+ if(city>.5){
+ vec2 lane=abs(mod(land.xz+vec2(25.,50.),vec2(50.,40.))-vec2(25.,20.));
+ float bands=min(abs(lane.x-3.),abs(lane.y-3.));
+ diffuseColor.rgb*=.87+.13*smoothstep(.15,1.5,bands);
+ } else if(land.y>21.)diffuseColor.rgb*=1.+.06*sin(land.y*3.+patches*4.);
+ `,
+      );
+  };
+  return ground;
+}

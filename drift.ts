@@ -90,3 +90,18 @@ export function printTracks(p: T.Vector3, yaw: number, wheels: T.Object3D[]) {
   }
   connected = true;
 }
+
+// Clear only the short strips reached by the rotary brushes.
+export function sweep(x: number, z: number) {
+  let removed = 0;
+  for (let j = 0; j < total * 4; j += 4) {
+    if (!colors.getW(j)) continue;
+    const dx = points.getX(j) - x,
+      dz = points.getZ(j) - z;
+    if (dx * dx + dz * dz > 10.24) continue;
+    for (let k = 0; k < 4; k++) colors.setW(j + k, 0);
+    removed++;
+  }
+  if (removed) colors.needsUpdate = true;
+  return removed;
+}

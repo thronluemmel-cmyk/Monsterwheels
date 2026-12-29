@@ -22,6 +22,8 @@ const water = new T.Mesh(
  float rim=smoothstep(0.82,1.,radius);
  vec3 c=mix(vec3(.015,.19,.32),vec3(.06,.68,.61),rim);
  c+=vec3(.28,.39,.39)*smoothstep(2.35,2.95,waves)+waves*.013;
+ float glint=sin(p.x*.9+time*.6)+sin(p.y*8.+ripple*3.)+cos(p.x*1.8+p.y*5.-time);
+ c+=vec3(.58,.68,.72)*smoothstep(2.6,3.,glint);
  c+=.4*smoothstep(.989,1.,radius+waves*.002);
  gl_FragColor=vec4(c,1.);
  #include <colorspace_fragment>

@@ -1,10 +1,13 @@
+import { daylight, terrainFinish } from "./daylight";
+import { formula } from "./courses";
 import * as T from "three";
 export const scene = new T.Scene(),
   fixed = new T.Group();
-scene.background = new T.Color(0x9bd5ed);
-scene.fog = new T.FogExp2(0xc5dce3, 0.007);
-scene.add(fixed, new T.HemisphereLight(0xfffaff, 0x9396ae, 1.9));
-const sun = new T.DirectionalLight(0xffead1, 2.4);
+daylight(scene);
+const finish = terrainFinish();
+scene.fog = new T.FogExp2(0xd3e6ee, 0.0062);
+scene.add(fixed, new T.HemisphereLight(0xfffaff, 0x9494a6, 1.34));
+const sun = new T.DirectionalLight(0xffedcf, 2.78);
 sun.position.set(-45, 70, 35);
 scene.add(sun, sun.target);
 sun.castShadow = true;
@@ -47,8 +50,17 @@ export function part(
       c,
       new T.MeshStandardMaterial({
         color: c,
-        roughness: c === black ? 0.92 : 0.52,
-        metalness: 0.18,
+        roughness:
+          c === glass
+            ? 0.16
+            : c === steel
+              ? 0.36
+              : c === black
+                ? 0.89
+                : parent === fixed
+                  ? 0.77
+                  : 0.43,
+        metalness: c === glass ? 0.56 : c === steel ? 0.54 : 0.12,
       }),
     );
   const m = new T.Mesh(geo, mats.get(c));
@@ -189,7 +201,7 @@ function trailZ(x: number) {
 function returnZ(x: number) {
   return 235 + 7 * Math.sin((x - 350) * 0.05);
 }
-function ridgeDistance(x: number, z: number) {
+export function ridgeDistance(x: number, z: number) {
   if (x <= 350)
     return Math.min(Math.abs(z - trailZ(x)), Math.abs(z - returnZ(x)));
   const mid = (trailZ(350) + 235) / 2;
@@ -198,7 +210,20 @@ function ridgeDistance(x: number, z: number) {
 function lakePath(z: number) {
   return 140 + 12 * Math.sin((z - 540) * 0.039) * clamp((540 - z) / 40, 0, 1);
 }
+const basins = [
+  [-118, 302, 26, 19],
+  [-112, 462, 24, 16],
+  [-121, 347, 12, 16],
+  [-108, 417, 15, 12],
+  [-145, 284, 12, 13],
+];
+export function waterHole(x: number, z: number) {
+  return basins
+    .slice(0, 2)
+    .some(([a, b, w, d]) => Math.hypot((x - a) / w, (z - b) / d) < 1.07);
+}
 const pools = [
+  ...basins,
   [0, 36, 5.6, 7],
   [0, 96, 6, 9],
   ...Array.from({ length: 18 }, (_, i) => {
@@ -215,6 +240,8 @@ export function mudDepth(x: number, z: number) {
     if (Math.abs(x - a) > w * 1.2 || Math.abs(z - b) > d * 1.2) continue;
     const u = (x - a) / w,
       v = (z - b) / d;
+    const dist = Math.hypot(u, v) / edge(Math.atan2(v, u), a);
+    if (dist >= 1.08) continue;
     return (
       0.36 *
       (1 -
@@ -323,16 +350,16 @@ for (let tx = -240; tx < 460; tx += 120)
                     ? 0x704831
                     : 0xa77650
                   : 0x829454;
+      rand(); // Keep the placement of existing scenery stable.
       colors.push(
-        ...new T.Color(color).multiplyScalar(0.82 + rand() * 0.32).toArray(),
+        ...new T.Color(color)
+          .multiplyScalar(0.96 + 0.08 * Math.sin(x * 12.98 + z * 2.675))
+          .toArray(),
       );
     }
     terrain.setAttribute("color", new T.Float32BufferAttribute(colors, 3));
     terrain.computeVertexNormals();
-    const land = new T.Mesh(
-      terrain,
-      new T.MeshStandardMaterial({ vertexColors: true }),
-    );
+    const land = new T.Mesh(terrain, finish);
     land.receiveShadow = true;
     scene.add(land);
   }
@@ -565,6 +592,25 @@ for (let x = -200; x <= 200; x += 50) {
         [0xc08b68, 0x92a6b0, 0x647688, 0xd3c5a6][Math.floor(rand() * 4)],
       );
       box(b, h + 0.4, z, 8, 0.8, 10, steel);
+      box(b, h, z, 13.43, 0.44, 17.42, 0xe1e0cf);
+      for (const front of [-1, 1]) {
+        box(b, 1.52, z + front * 8.74, 4.7, 3.04, 0.2, steel);
+        for (const half of [-1, 1]) {
+          box(
+            b + half * 1.12,
+            1.41,
+            z + front * 8.88,
+            2.1,
+            2.73,
+            0.14,
+            0x467695,
+          );
+          box(b + half * 0.27, 1.29, z + front * 9, 0.08, 0.75, 0.09, white);
+        }
+        box(b, 3.05, z + front * 9.55, 5.51, 0.19, 2.1, 0x1d2c3b);
+      }
+      for (let j = -6; j <= 6; j += 3)
+        box(b + s * 6.58, h / 2, z + j, 0.16, h, 0.14, steel);
       for (let y = 2; y < h; y += 3) {
         box(b, y, z, 13.12, 1.65, 17.1, glass);
       }
@@ -1372,7 +1418,11 @@ marker(420, 175, "GIPFELWEG", pi);
 for (let i = 0; i < 130; i++) {
   const x = -208 + rand() * 184,
     z = 163 + rand() * 357;
-  if (track(x, z) > 15) tree(x, z);
+  if (
+    track(x, z) > 15 &&
+    !basins.some(([a, b, w, d]) => Math.hypot((x - a) / w, (z - b) / d) < 1.4)
+  )
+    tree(x, z);
 }
 for (let i = 0; i < 400; i++) {
   const a = rand() * 2 * pi,
@@ -1763,10 +1813,16 @@ wet.onBeforeCompile = (shader) => {
     );
 };
 const rim = new T.MeshStandardMaterial({ color: 0x412719, roughness: 0.73 });
+const shallow = new T.MeshStandardMaterial({
+  color: 0x368d9c,
+  roughness: 0.18,
+  metalness: 0.29,
+});
+shallow.onBeforeCompile = wet.onBeforeCompile;
 for (const [x, z, w, d] of pools) {
   for (const [size, mat] of [
     [1.14, rim],
-    [1, wet],
+    [1, waterHole(x, z) ? shallow : wet],
   ] as const) {
     const g = new T.RingGeometry(0.0001, size, 48, 9).rotateX(-pi / 2);
     const pos = g.attributes.position;
@@ -1806,6 +1862,111 @@ for (let i = 0; i < 236; i++) {
   if (Math.abs(x) < 8 && z < 82) continue;
   boulder(x, z, i);
 }
+// Tents and camp furniture leave an open path through the centre.
+for (const [a, b] of [
+  [-9, -6],
+  [0, -10],
+  [9, -6],
+  [-10, 4],
+  [10, 4],
+])
+  solids.push([13 + a, 316 + b, 1.84, 1.84, 3.25]);
+solids.push(
+  [13, 316, 1.35, 1.35, 2],
+  [18, 315, 1, 0.6, 1.5],
+  [8, 314, 0.5, 0.5, 1.3],
+);
+for (const [x, z, w, d] of basins) {
+  for (let j = 0; j < 20; j++) {
+    const t = j * 2.4,
+      k = edge(t, x) * 1.13;
+    const a = x + w * k * Math.cos(t),
+      b = z + d * k * Math.sin(t);
+    box(a, 0.07, b, 0.47, 0.29, 0.45, 0x715645, stone);
+    for (let n = -1; n <= 1; n++)
+      box(
+        a + n * 0.12,
+        0.3,
+        b - 0.22,
+        0.056,
+        0.67 + 0.22 * Math.sin(j),
+        0.068,
+        0x728133,
+      ).rotation.z = n * 0.34;
+  }
+  for (const side of [-1, 1])
+    for (let i = 0; i < 22; i++) {
+      const v = z - d - 12 + i * 0.8,
+        u = x + side * 1.35 + 1.6 * Math.sin(i * 0.14);
+      if (mudDepth(u, v) > 0.04) continue;
+      box(
+        u,
+        dryGround(u, v) + 0.058,
+        v,
+        0.54,
+        0.04,
+        0.91,
+        i % 3 ? 0x573824 : 0x70462c,
+      ).rotation.y = 0.26 * Math.cos(i * 0.14);
+    }
+}
+// Keep sight lines and the pit approach clear.
+const ringSafe = (x: number, z: number) =>
+  x > 248 &&
+  x < 408 &&
+  z < -100 &&
+  z > -600 &&
+  !(x > 380 && z > -418 && z < -295) &&
+  formula.samples.every((v) => (v.x - x) ** 2 + (v.z - z) ** 2 > 21 ** 2);
+const tyre = new T.TorusGeometry(0.44, 0.16, 6, 12).rotateX(pi / 2);
+for (let i = 0; i < 260; i++) {
+  const x = 247 + rand() * 164,
+    z = -600 + rand() * 498;
+  if (!ringSafe(x, z)) continue;
+  if (i % 4 === 0) tree(x, z);
+  else if (i % 11 === 0) {
+    for (let j = 0; j < 6; j++)
+      for (let k = 0; k < 3; k++)
+        box(
+          x + j - 2.5,
+          0.18 + 0.33 * k,
+          z,
+          1,
+          1,
+          1,
+          j % 2 ? black : red,
+          tyre,
+        );
+    box(x, 3, z, 0.1, 6, 0.1, white);
+    box(x + 1.3, 5.2, z, 2.6, 1.3, 0.12, red);
+    box(x + 1.6, 1, z + 1, 0.63, 0.94, 0.46, orange);
+    box(x + 1.6, 1.7, z + 1, 0.52, 0.52, 0.52, white, stone);
+    for (const q of [-1, 1])
+      box(x + 1.6 + q * 0.17, 0.32, z + 1, 0.2, 0.65, 0.26, steel);
+  } else
+    for (let j = 0; j < 15; j++) {
+      const u = x + rand() * 5 - 2.5,
+        v = z + rand() * 4 - 2;
+      box(u, 0.26, v, 0.08, 0.51, 0.08, 0x366230);
+      box(
+        u,
+        0.57,
+        v,
+        0.33,
+        0.32,
+        0.32,
+        [white, 0xffca33, 0xea4d74][j % 3],
+        stone,
+      );
+    }
+}
+for (const [x, z, w, d, h] of [
+  [400, -355, 6, 44, 12],
+  [235, -384, 4, 16, 9],
+  [235, -174, 4, 16, 9],
+  [331, -623, 22, 4, 11],
+])
+  solids.push([x, z, w, d, h]);
 batch(fixed);
 
 function grid(rows: number[][]) {

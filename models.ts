@@ -80,6 +80,13 @@ function vehicle(
     l: number,
     c = color,
   ) => part(body, x, h + y, z, w, b, l, c, round);
+  for (const s of [-1, 1]) {
+    paint(s * 1.14, 0.47, 0.86, 0.27, 0.15, 0.25, chrome);
+    paint(s * 1.14, 0.47, 0.735, 0.216, 0.12, 0.04, glass);
+    paint(s * 0.82, 0.04, -2.283, 0.39, 0.17, 0.08, 0xff293a);
+    paint(s * 0.82, 0.082, -2.33, 0.33, 0.041, 0.018, 0xffac80);
+    paint(s * 0.67, -0.23, -2.26, 0.24, 0.15, 0.31, chrome);
+  }
   paint(0, -0.21, 0, 1.9, 0.32, 4.36, black);
   paint(0, 0.1, 0, 2.1, truck ? 0.72 : 0.51, 4.54);
   const special = [2, 4, 5, 6, 7, 9, 10, 11, 13, 19].includes(variant);
@@ -741,6 +748,8 @@ export function horse(
         );
     }
     shape(head, s * 0.207, 0.907, 0.74, 0.087, 0.11, 0.11, black);
+    shape(head, s * 0.227, 0.924, 0.782, 0.028, 0.032, 0.03, white);
+    shape(head, s * 0.166, 1.155, 0.548, 0.067, 0.135, 0.041, 0xc88976);
     shape(head, s * 0.113, 0.61, 1.231, 0.055, 0.06, 0.053, hoof);
     for (const t of [-1, 1]) {
       const leg = group(root, s * 0.245, 1.35, t * 0.615),
@@ -947,6 +956,23 @@ for (const { arm, leg, knee } of limbs) {
 for (const v of torso.children.slice(2, 5)) v.visible = false;
 part(torso, 0, 0.86, 0, 0.43, 0.45, 0.44, 0xf4bc8e, round);
 part(torso, 0, 0.775, 0.222, 0.086, 0.016, 0.012, 0x853c2a, round);
+for (const s of [-1, 1]) {
+  part(torso, s * 0.219, 0.844, 0, 0.065, 0.114, 0.095, 0xf4bc8e, round);
+  part(
+    torso,
+    s * 0.092,
+    0.93,
+    0.221,
+    0.079,
+    0.016,
+    0.018,
+    0x683f31,
+    round,
+  ).rotation.z = 0.085 * s;
+  part(torso, s * 0.17, 0.326, -0.158, 0.032, 0.5, 0.026, 0x172b43, round);
+}
+part(torso, 0, 0.308, -0.175, 0.273, 0.236, 0.05, 0x14283a, round);
+sign(torso, "MW", 0, 0.31, -0.207, 0.236, 0.087, pi);
 const locks: T.Color[] = [];
 function lock(
   x: number,
