@@ -1,3 +1,4 @@
+import { showroom } from "./showroom";
 import * as T from "three";
 import {
   scene,
@@ -163,8 +164,58 @@ function change() {
     warning = performance.now() + 1400;
   }
 }
+const menu = showroom(renderer, (choice) => {
+  reset();
+  warning = 0;
+  if ("index" in choice) {
+    const i = choice.index;
+    horses[i].root.removeFromParent();
+    horses[i] = choice;
+    scene.add(choice.root);
+  } else {
+    const i = cars.includes(choice)
+      ? cars.indexOf(choice)
+      : choice.truck
+        ? 0
+        : 2;
+    cars[i].root.removeFromParent();
+    cars[i] = choice;
+    scene.add(choice.root);
+  }
+  reset();
+  hero.position.copy(choice.home);
+  hero.position.z += "index" in choice ? 2.45 : choice.truck ? -3.3 : 3.3;
+  change();
+});
+function openSelection() {
+  keys.clear();
+  clearPad();
+  drag = -1;
+  const car = active || nearby();
+  menu.show(
+    mount ||
+      (Math.abs(hero.position.x - 35) < 12 &&
+        Math.abs(hero.position.z + 3) < 12 &&
+        !active)
+      ? 2
+      : car
+        ? Number(car.truck)
+        : hero.position.z > 0
+          ? 1
+          : 0,
+  );
+}
+ui("browse").onclick = openSelection;
 ui("action").onclick = change;
 window.onkeydown = (e) => {
+  if (menu.open) {
+    if (e.code === "Escape") menu.close();
+    return;
+  }
+  if (e.code === "KeyM") {
+    openSelection();
+    return;
+  }
   if (e.code === "Space") e.preventDefault();
   if (!e.repeat && e.code === "KeyE") change();
   if (e.code === "KeyR") reset();
@@ -429,6 +480,11 @@ let last = performance.now();
 function frame(now: number) {
   let remaining = Math.min(0.1, (now - last) / 1000);
   last = now;
+  if (menu.open) {
+    menu.render(remaining);
+    requestAnimationFrame(frame);
+    return;
+  }
   while (remaining > 0) {
     const dt = Math.min(remaining, 1 / 120);
     update(dt);

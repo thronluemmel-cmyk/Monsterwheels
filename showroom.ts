@@ -1,0 +1,161 @@
+import * as T from "three";
+import { fleet, stud, hero } from "./models";
+export const collections = [
+  fleet.filter((c) => !c.truck),
+  fleet.filter((c) => c.truck),
+  stud,
+];
+export type Choice = (typeof collections)[number][number];
+const ui = (id: string) => document.getElementById(id)!;
+const panel = ui("showroom"),
+  view = ui("turntable"),
+  list = ui("list");
+export function showroom(
+  renderer: T.WebGLRenderer,
+  start: (choice: Choice) => void,
+) {
+  const studio = new T.Scene(),
+    lens = new T.PerspectiveCamera(36, 1, 0.1, 80);
+  studio.background = new T.Color(0x101c2c);
+  const key = new T.DirectionalLight(0xffefd8, 2.4),
+    back = new T.DirectionalLight(0xb5eaff, 3);
+  key.position.set(4, 8, 5);
+  back.position.set(-5, 3, -4);
+  studio.add(key, back, new T.HemisphereLight(0xfffaff, 0x899ac0, 2.1));
+  const stage = new T.Mesh(
+    new T.CylinderGeometry(3.38, 3.55, 0.21, 64),
+    new T.MeshStandardMaterial({ color: 0x344961 }),
+  );
+  stage.position.y = -0.12;
+  const ring = new T.Mesh(
+    new T.TorusGeometry(3.31, 0.04, 8, 80),
+    new T.MeshBasicMaterial(),
+  );
+  ring.rotation.x = Math.PI / 2;
+  studio.add(stage, ring);
+  let angle = 1,
+    dragging = false,
+    prev = 0,
+    category = 0;
+  const selected = [0, 0, 0];
+  const current = () => collections[category][selected[category]];
+  function pick(i: number) {
+    selected[category] = i;
+    angle = 0.98;
+    const c = current();
+    ring.material.color.setHex(c.accent);
+    ui("modelName").textContent = c.name;
+    ui("detail").textContent =
+      "index" in c
+        ? ["Pferd · Reiten", "Einhorn · Reiten", "Alihorn · Reiten & Fliegen"][
+            c.index
+          ]
+        : (c.truck ? "Monstertruck" : "Stadtflitzer") +
+          " · " +
+          Math.round(c.max * 3.6) +
+          " km/h";
+    ui("choose").textContent = "index" in c ? "Losreiten  ›" : "Losfahren  ›";
+    Array.from(list.children).forEach((el, j) =>
+      el.setAttribute("aria-pressed", String(i === j)),
+    );
+  }
+  function show(tab: number) {
+    category = tab;
+    panel.hidden = false;
+    document.body.classList.add("selecting");
+    Array.from(ui("tabs").children).forEach((el, j) =>
+      el.setAttribute("aria-pressed", String(j === tab)),
+    );
+    list.replaceChildren();
+    collections[tab].forEach((item, i) => {
+      const btn = document.createElement("button"),
+        dot = document.createElement("span");
+      const hex = (n: number) => "#" + n.toString(16).padStart(6, "0");
+      dot.style.background =
+        "linear-gradient(115deg," +
+        hex(item.color) +
+        " 56%," +
+        hex(item.accent) +
+        " 57%)";
+      btn.append(dot, item.name);
+      if ("index" in item) {
+        const label = document.createElement("small");
+        label.textContent = ["Pferd", "Einhorn", "Alihorn"][item.index];
+        btn.append(label);
+      }
+      btn.onclick = () => pick(i);
+      list.append(btn);
+    });
+    pick(selected[tab]);
+  }
+  function close() {
+    panel.hidden = true;
+    document.body.classList.remove("selecting");
+    dragging = false;
+  }
+  Array.from(ui("tabs").children).forEach((el, i) =>
+    el.addEventListener("click", () => show(i)),
+  );
+  ui("cancel").onclick = close;
+  ui("choose").onclick = () => {
+    close();
+    start(current());
+  };
+  view.onpointerdown = (e) => {
+    dragging = true;
+    prev = e.clientX;
+    view.setPointerCapture(e.pointerId);
+  };
+  view.onpointermove = (e) => {
+    if (dragging) {
+      angle += (e.clientX - prev) * 0.015;
+      prev = e.clientX;
+    }
+  };
+  view.onlostpointercapture = () => (dragging = false);
+  function render(dt: number) {
+    const item = current(),
+      root = item.root,
+      box = view.getBoundingClientRect();
+    const parent = root.parent,
+      pos = root.position.clone(),
+      rotation = root.rotation.clone(),
+      visible = hero.visible;
+    hero.visible = false;
+    studio.add(root);
+    root.position.set(0, 0, 0);
+    if (!dragging) angle += dt * 0.32;
+    root.rotation.set(0, angle, 0);
+    const horse = "index" in item;
+    const y = horse ? 1.54 : item.truck ? 1.66 : 1;
+    lens.aspect = box.width / box.height;
+    lens.updateProjectionMatrix();
+    const dist = Math.max(
+      horse ? 7 : item.truck ? 9 : 7.1,
+      (horse ? 7.4 : 10.4) / lens.aspect,
+    );
+    lens.position.set(0, y + 0.26 * dist, dist);
+    lens.lookAt(0, y, 0);
+    renderer.setViewport(
+      box.x,
+      innerHeight - box.bottom,
+      box.width,
+      box.height,
+    );
+    renderer.render(studio, lens);
+    renderer.setViewport(0, 0, innerWidth, innerHeight);
+    root.removeFromParent();
+    parent?.add(root);
+    root.position.copy(pos);
+    root.rotation.copy(rotation);
+    hero.visible = visible;
+  }
+  return {
+    show,
+    close,
+    render,
+    get open() {
+      return !panel.hidden;
+    },
+  };
+}
