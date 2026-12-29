@@ -5,6 +5,13 @@
     name="viewport"
     content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"
   />
+  <link rel="icon" href="./mw192.png" /><link
+    rel="apple-touch-icon"
+    href="./mw180.png"
+  /><link rel="manifest" href="./app.webmanifest" /><meta
+    name="apple-mobile-web-app-capable"
+    content="yes"
+  />
   <title>Monster Wheels</title>
   <link rel="stylesheet" href="./style.css" />
   <body>
@@ -12,7 +19,52 @@
       <strong>MONSTER <i>WHEELS</i></strong>
       <div id="zone"></div>
     </header>
+    <section id="start">
+      <form id="avatar">
+        <img src="./mw180.png" width="82" /><strong
+          >MONSTER <i>WHEELS</i></strong
+        >
+        <label
+          >Figur<select id="figure">
+            <option>Junge</option>
+            <option>Mädchen</option>
+          </select></label
+        >
+        <label
+          >Frisur<select id="hair">
+            <option>Cap</option>
+            <option>Lang</option>
+            <option>Zöpfe</option>
+            <option>Kurz</option>
+          </select></label
+        >
+        <label>Haarfarbe<input id="tone" type="color" value="#693a20" /></label>
+        <label
+          >Outfit<select id="suit">
+            <option>Rennanzug</option>
+            <option>Hoodie</option>
+            <option>Overall</option>
+          </select></label
+        >
+        <label
+          >Kleidungsfarbe<input id="paint" type="color" value="#1974c9"
+        /></label>
+        <button>Los geht’s →</button>
+      </form>
+    </section>
+    <section hidden id="portal">
+      <button id="back">
+        <img src="./mw180.png" width="38" /><strong
+          >MONSTER <i>WHEELS</i></strong
+        >
+        ← Zurück zur City
+      </button>
+    </section>
+    <button hidden id="visit"></button>
+    <div id="status"></div>
     <nav>
+      <button id="view">Ich-Sicht</button
+      ><button id="full" aria-label="Vollbild">⛶</button>
       <button id="browse">Auswahl</button>
       <button id="stable">↺ Reitstall</button>
       <button id="quality">Grafik · Auto</button
@@ -48,7 +100,7 @@
       </div>
       <div id="list"></div>
       <div id="confirm">
-        <small>Neustart am Stellplatz</small><button id="choose"></button>
+        <small>Abholung am Stellplatz</small><button id="choose"></button>
       </div>
     </section>
     <script type="module" src="./main.ts"></script>

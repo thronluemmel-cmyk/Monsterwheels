@@ -104,11 +104,39 @@ function block(
   solids.push([x, z, w / 2, d / 2, y + h + 1]);
   return part(fixed, x, y + h / 2, z, w, h, d, c);
 }
-export function blocked(x: number, z: number, r: number, altitude = 0) {
+const bumps: number[][] = [];
+export function bump(x: number, z: number) {
+  let h = 0;
+  for (const [a, b, w, d, t, c, s] of nearBumps(x, z)) {
+    const dx = x - a,
+      dz = z - b;
+    if (Math.abs(dx) > 5 || Math.abs(dz) > 5) continue;
+    const u = Math.max(0, Math.abs(dx * c - dz * s) - w),
+      v = Math.max(0, Math.abs(dx * s + dz * c) - d);
+    h = Math.max(h, t * Math.max(0, 1 - Math.hypot(u, v) / 1.12));
+  }
+  return h;
+}
+export function blocked(
+  x: number,
+  z: number,
+  r: number,
+  altitude = 0,
+  truck = false,
+) {
   return (
-    Math.abs(x) > 115 - r ||
-    Math.abs(z) > 154 - r ||
-    solids.some(
+    (!truck &&
+      altitude < 1 &&
+      nearBumps(x, z).some(
+        ([a, b, w, d, t, c, s]) =>
+          Math.hypot(
+            Math.max(0, Math.abs((x - a) * c - (z - b) * s) - w),
+            Math.max(0, Math.abs((x - a) * s + (z - b) * c) - d),
+          ) < r,
+      )) ||
+    Math.abs(x) > 230 - r ||
+    Math.abs(z) > 308 - r ||
+    nearSolids(x, z).some(
       ([a, b, w, d, top = 10]) =>
         altitude <= top &&
         Math.hypot(
@@ -118,10 +146,19 @@ export function blocked(x: number, z: number, r: number, altitude = 0) {
     )
   );
 }
+function outer(x: number, z: number) {
+  return Math.hypot(x + 104, z - clamp(z, 100, 202)) - 84;
+}
 export function track(x: number, z: number) {
   return Math.hypot(x + 26, z - clamp(z, 48, 112)) - 26;
 }
 export function ground(x: number, z: number) {
+  if (z > 156 || (x < -85 && z > 20))
+    return (
+      Math.max(0, 1 - Math.abs(outer(x, z)) / 12) *
+      Math.pow(Math.sin(z * 0.09 + x * 0.035), 2) *
+      3
+    );
   if (z < 22) return 0;
   const bank =
     clamp((10 - track(x, z)) / 3, 0, 1) *
@@ -150,6 +187,11 @@ function forestPath(x: number) {
 }
 function ridingPath(x: number, z: number) {
   return (
+    (x > 15 &&
+      z > 20 &&
+      Math.abs(Math.hypot((x - 114) * 1.3, z - 157) - 120) < 4) ||
+    (x > 88 && Math.abs(z - forestPath(x)) < 3) ||
+    (Math.abs(x - 38) < 3 && z > 116) ||
     (z > 13 && z < 117 && Math.abs(x - (16 + 2 * Math.sin(z * 0.12))) < 2.8) ||
     (z > 46 &&
       z < 117 &&
@@ -158,13 +200,13 @@ function ridingPath(x: number, z: number) {
     (z > 10 && z < 15 && x > 15 && x < 39)
   );
 }
-const terrain = new T.PlaneGeometry(260, 340, 260, 340).rotateX(-pi / 2),
+const terrain = new T.PlaneGeometry(480, 640, 320, 426).rotateX(-pi / 2),
   pos = terrain.attributes.position,
   colors = [];
 for (let i = 0; i < pos.count; i++) {
   const x = pos.getX(i),
     z = pos.getZ(i),
-    a = Math.abs(track(x, z));
+    a = Math.min(Math.abs(track(x, z)), Math.abs(outer(x, z)));
   pos.setY(i, ground(x, z));
   const color = ridingPath(x, z)
     ? 0xbf905c
@@ -195,9 +237,9 @@ for (let i = 0; i < 78; i++) {
   const angle = (i * 2 * pi) / 78,
     h = 24 + rand() * 55;
   box(
-    205 * Math.cos(angle),
+    345 * Math.cos(angle),
     -5,
-    210 * Math.sin(angle),
+    390 * Math.sin(angle),
     80,
     h * 2,
     76,
@@ -229,13 +271,14 @@ for (let i = 0; i < 220; i++) {
   if (i % 3 === 0) tree(x, z);
   else {
     const s = 1 + rand() * 4;
-    solids.push([x, z, s * 0.36, s * 0.36]);
-    box(x, ground(x, z), z, s, s * 1.25, s, 0x776b62, stone).rotation.y = i;
+    bumps.push([x, z, s * 0.24, s * 0.24, s * 0.29, 1, 0]);
+    box(x, ground(x, z), z, s, s * 0.58, s, 0x776b62, stone).rotation.y = i;
   }
 }
 for (const side of [-1, 1]) {
   for (let z = 50; z < 112; z += 6) {
     const x = side * 8.6;
+    bumps.push([x, z, 0.12, 0.12, 0.94, 1, 0]);
     box(x, ground(x, z) + 0.45, z, 0.24, 0.9, 0.24, white);
     box(x, ground(x, z) + 0.83, z, 0.28, 0.24, 0.28, orange);
   }
@@ -253,7 +296,15 @@ for (const side of [-1, 1]) {
       3.55,
       deg % 12 ? orange : white,
     ).rotation.y = -side * a;
-    solids.push([x, z, 1.4, 1.4]);
+    bumps.push([
+      x,
+      z,
+      0.35,
+      1.78,
+      0.9,
+      Math.cos(-side * a),
+      Math.sin(-side * a),
+    ]);
   }
 }
 sign(fixed, "AIR TIME", -10, 3, 51, 6, 1.2, pi);
@@ -269,14 +320,14 @@ for (let i = 0; i < 5; i++)
       white,
     ).rotation.set(-0.26, s * 0.45, 0, "XYZ");
 // City grid with five north-south roads and four crossings.
-for (let x = -100; x <= 100; x += 50) {
-  for (let z = -146; z < -15; z += 6)
+for (let x = -200; x <= 200; x += 50) {
+  for (let z = -306; z < -15; z += 6)
     if (Math.abs((z + 30) % 40) > 6 && Math.abs((z + 30) % 40) < 34)
       box(x, 0.025, z, 0.18, 0.025, 3, white);
-  if (x === 100) continue;
-  for (let z = -130; z <= -50; z += 40) {
+  if (x === 200) continue;
+  for (let z = -290; z <= -50; z += 40) {
     const a = x + 25;
-    if (a === 25 && z === -50) continue;
+    if (Math.abs(a) === 25 && z === -50) continue;
     block(a, z, 34, 24, 0.23, 0xa7aab0);
     for (const s of [-1, 1]) {
       const b = a + s * 7.7,
@@ -302,7 +353,7 @@ for (let x = -100; x <= 100; x += 50) {
     }
     sign(
       fixed,
-      ["TURBO", "APEX", "MOTOR CO."][(-z - 50) / 40],
+      ["TURBO", "APEX", "MOTOR CO."][((-z - 50) / 40) % 3],
       a + 7,
       4.7,
       z + 8.7,
@@ -311,8 +362,8 @@ for (let x = -100; x <= 100; x += 50) {
     );
   }
 }
-for (let z = -150; z < -15; z += 40)
-  for (let x = -94; x < 100; x += 6)
+for (let z = -310; z < -15; z += 40)
+  for (let x = -194; x < 200; x += 6)
     if (Math.abs(x % 50) > 6 && Math.abs(x % 50) < 44)
       box(x, 0.025, z, 3, 0.025, 0.18, white);
 // Drive-through workshop
@@ -389,7 +440,7 @@ for (const side of [-1, 1]) {
   box(38, 4, -8 + side * 4.8, 25, 0.24, 0.25, trim);
 }
 sign(fixed, "REITSTALL", 38, 5.18, -3, 6, 1.18);
-for (const [i, name] of ["PFERD", "EINHORN", "ALIHORN", "PEGASUS"].entries()) {
+for (const [i, name] of ["PFERD", "EINHORN", "PEGASUS", "ALIHORN"].entries()) {
   const x = 29 + i * 6;
   sign(fixed, name, x, 3.55, -3.6, 3.7, 0.76);
   for (const side of [-1, 1]) {
@@ -548,10 +599,11 @@ for (let z = 32; z < 121; z += 8) {
 sign(fixed, "JAGDHÜTTE", 45, 2, 116, 6, 1.1, pi / 2);
 // Spruce forest with a clearing and a winding approach from the track.
 const fir = new T.ConeGeometry(0.5, 1, 9);
-for (let i = 0; i < 270; i++) {
-  const x = 55 + rand() * 58,
-    z = 80 + rand() * 72;
+for (let i = 0; i < 890; i++) {
+  const x = 55 + rand() * 172,
+    z = 80 + rand() * 225;
   if (
+    ridingPath(x, z) ||
     Math.hypot(x - 88, z - 122) < 13 ||
     Math.abs(z - forestPath(x)) < 6 ||
     (x < 60 && z < 107)
@@ -598,4 +650,102 @@ for (const [x, z] of [
   [20, 23],
 ])
   box(x, 1, z, 0.16, 2, 0.16, wood);
+// Service deck. The west ramp joins the city end of the garage.
+for (const x of [-11, -4]) {
+  box(x, 4.52, -24, 0.24, 0.42, 25.44, orange).rotation.x = -Math.atan(0.35);
+}
+box(-7.5, 4.05, -24, 7, 0.32, 25.44, steel).rotation.x = -Math.atan(0.35);
+sign(fixed, "SERVICE   ↑", -7.5, 4, -35, 6, 1, pi);
+for (const [x, name, c] of [
+  [-7.5, "WASH", 0x27dbfc],
+  [6, "WERKSTATT", orange],
+  [56, "PFLEGE", 0x4abde8],
+  [66, "TIERARZT", 0xdf4458],
+] as const) {
+  const y = x < 15 ? 8.4 : 0;
+  for (const k of [-1, 1]) {
+    box(x + k * 2.85, y + 2, 0, 0.4, 4, 0.6, c);
+    box(x + k * 2.5, y + 0.04, 0, 0.18, 0.08, 9, c);
+  }
+  box(x, y + 4, 0, 6, 0.45, 0.8, c);
+  sign(fixed, name, x, y + 3.9, -0.45, 5, 1, pi);
+  sign(fixed, name, x, y + 3.9, 0.45, 5, 1);
+  if (x > 15) box(x, 0.02, 0, 6, 0.04, 9, wood);
+}
+for (let i = 0; i < 60; i++) {
+  const a = (i * pi) / 30,
+    x = -104 + 96 * Math.cos(a),
+    z = (i < 30 ? 202 : 100) + 96 * Math.sin(a);
+  if (z > 38 && x < -18)
+    box(x, 0.7, z, 0.35, 1.4, 0.35, i % 2 ? white : orange);
+}
+for (let i = 0; i < 90; i++) {
+  const x = 105 + rand() * 117,
+    z = 17 + rand() * 58;
+  if (!ridingPath(x, z)) tree(x, z);
+}
+for (let i = 0; i < 4; i++) {
+  const x = 29 + i * 6;
+  box(x, 4.5, -16, 6.1, 0.3, 7, 0x793329);
+  block(x, -19, 0.3, 0.3, 4.5, wood);
+  block(x - 3, -16, 0.25, 6, 1.5, wood);
+}
+block(-25, -51, 28, 14, 7, 0x252a26);
+box(-25, 6, -42, 29, 0.45, 5, black);
+for (let i = -14; i <= 14; i++)
+  box(-25 + i, 3.2, -43.9, 0.11, 6.4, 0.21, 0x424a40);
+for (const x of [-39, -28, -22, -11]) box(x, 3, -41, 0.5, 6, 0.5, steel);
+sign(fixed, "WKST   /   WÄCHTERKASTE", -25, 5.25, -40, 15, 1.4, 0, "#191f19");
+for (const [i, n] of [2, 3, 5, 1, 7, 8, 10].entries()) {
+  const x = -37 + i * 4;
+  const map = new T.TextureLoader().load("./" + n + ".webp");
+  map.colorSpace = T.SRGBColorSpace;
+  const panel = new T.Mesh(
+    new T.PlaneGeometry(3.35, 3.35),
+    new T.MeshBasicMaterial({ map, transparent: true }),
+  );
+  panel.position.set(x, 2.52, -41.8);
+  fixed.add(panel);
+  box(x, 0.52, -42, 3.6, 0.98, 2, steel);
+  box(x, 4.43, -42, 3.2, 0.08, 0.28, white);
+}
+for (const x of [-33, -17]) {
+  const pane = new T.Mesh(
+    new T.PlaneGeometry(10.7, 4.4),
+    new T.MeshPhysicalMaterial({
+      color: 0xbcecff,
+      transparent: true,
+      opacity: 0.13,
+      depthWrite: false,
+    }),
+  );
+  pane.position.set(x, 2.3, -40.65);
+  fixed.add(pane);
+}
+solids.push([-25, -42, 14, 1.5, 7]);
 batch(fixed);
+
+function grid(rows: number[][]) {
+  const cells = new Map<number, number[][]>();
+  for (const row of rows) {
+    const [x, z, w, d] = row;
+    for (
+      let i = Math.floor((x - w - 6) / 16);
+      i <= Math.floor((x + w + 6) / 16);
+      i++
+    )
+      for (
+        let j = Math.floor((z - d - 6) / 16);
+        j <= Math.floor((z + d + 6) / 16);
+        j++
+      ) {
+        const key = i * 100 + j;
+        if (!cells.has(key)) cells.set(key, []);
+        cells.get(key)!.push(row);
+      }
+  }
+  return (x: number, z: number) =>
+    cells.get(Math.floor(x / 16) * 100 + Math.floor(z / 16)) || [];
+}
+const nearSolids = grid(solids),
+  nearBumps = grid(bumps);

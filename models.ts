@@ -538,6 +538,14 @@ function vehicle(
     case 19:
       jet(0, 1.46, -1.63, 0.93);
   }
+  if (variant >= 20) {
+    for (const s of [-1, 1]) {
+      paint(s * 0.83, 1.22, -1.7, 0.1, 0.76, 1, accent).rotation.x = 0.4;
+      if (variant % 2) jet(s * 0.66, 1, -1.9, 0.45);
+      else paint(s * 0.97, 0.72, 0.26, 0.23, 0.19, 3.8, accent);
+    }
+    if (variant % 4 < 2) paint(0, 1.61, -1.85, 2.4, 0.13, 0.65, accent);
+  }
   sign(body, name, 0, h + 0.1, -2.29, 0.71, 0.18, pi);
   batch(body);
   return {
@@ -572,9 +580,17 @@ const specs: [string, number, number, number][] = [
   ["SAFARI", 0x367046, 0xffbc28, 27],
   ["HORNET", 0xffbc09, black, 30],
   ["NOVA", 0x6736dc, 0x47f6ff, 32],
+  ["BISON", 0x985434, 0xffcb43, 31],
+  ["VIPER", 0x327150, 0xbdff36, 30],
+  ["TUNDRA", 0xc4e6ff, 0x3377dd, 30],
+  ["RAVEN", 0x31304c, 0xec33ef, 33],
+  ["ORBIT", 0xcd77ef, 0x22fefe, 42],
+  ["BLITZ", 0xfdb816, 0x212933, 46],
+  ["CORAL", 0xea473d, 0xffcdaa, 38],
+  ["GECKO", 0x5bcd35, 0x0d2935, 41],
 ];
 export const fleet = specs.map(([name, color, accent, max], i) => {
-  const truck = i < 2 || i >= 12;
+  const truck = i < 2 || (i >= 12 && i < 24);
   const car = vehicle(
     name,
     i === 1 || i === 3 ? -6 : 6,
@@ -623,7 +639,7 @@ export function riderPose(mounted: boolean) {
   }
 }
 
-function horse(
+export function horse(
   index: number,
   name: string,
   coat: number,
@@ -631,7 +647,7 @@ function horse(
   second: number,
   third: number,
 ) {
-  const root = group(scene, 29 + 6 * index, 0, -2.25),
+  const root = group(scene, 29 + 6 * [0, 1, 3, 2][index], 0, -2.25),
     body = group(root),
     head = group(body, 0, 1.47, 0.53);
   const gold = 0xf7b733,
@@ -788,6 +804,7 @@ function horse(
     name,
     root,
     animate,
+    head,
     home: root.position.clone(),
     yaw: 0,
     radius: 1.49,
@@ -912,4 +929,55 @@ scene.add(mounts[4].root);
 export function trackTruck(i: number) {
   const [name, color, accent] = specs[[12, 14, 18][i]];
   return vehicle(name, 6, 6, color, accent, [12, 14, 18][i]);
+}
+
+export function dress(
+  girl: boolean,
+  hair: number,
+  style: number,
+  color: number,
+  outfit: number,
+) {
+  for (const child of torso.children.slice(2, 5)) child.visible = false;
+  const paint = (obj: T.Object3D, c: number) => {
+    const m = obj as T.Mesh<T.BufferGeometry, T.MeshStandardMaterial>;
+    m.material = m.material.clone();
+    m.material.color.setHex(c);
+  };
+  paint(torso.children[0], color);
+  paint(torso.children[1], outfit === 1 ? white : orange);
+  for (const { arm, leg } of limbs) {
+    paint(arm.children[0], color);
+    paint(leg.children[1], outfit === 2 ? color : 0x273c55);
+  }
+  part(torso, 0, 0.86, 0, 0.42, 0.46, 0.44, 0xf4bc8e, round);
+  for (const x of [-0.09, 0.09])
+    part(torso, x, 0.86, 0.22, 0.043, 0.063, 0.023, black);
+  part(torso, 0, 1.06, 0, 0.47, 0.16, 0.48, hair, round);
+  part(
+    torso,
+    0,
+    0.92,
+    -0.19,
+    0.47,
+    style === 1 ? 0.7 : 0.32,
+    0.17,
+    hair,
+    round,
+  );
+  if (style === 2 || girl)
+    for (const x of [-0.19, 0.19])
+      part(
+        torso,
+        x,
+        0.86,
+        -0.24,
+        0.15,
+        style === 2 ? 0.55 : 0.26,
+        0.19,
+        hair,
+        round,
+      );
+  if (style === 0) part(torso, 0, 1.05, 0.26, 0.48, 0.06, 0.24, color);
+  if (outfit === 1) part(torso, 0, 0.63, -0.15, 0.59, 0.22, 0.38, color, round);
 }

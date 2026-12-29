@@ -1,0 +1,73 @@
+<!doctype html><meta charset="utf-8" /><meta
+  name="viewport"
+  content="width=device-width,initial-scale=1"
+/><title>WKST</title>
+<style>
+  body {
+    margin: auto;
+    max-width: 980px;
+    background: #151713;
+    color: #eee;
+    font: 16px system-ui;
+  }
+  header {
+    background:
+      linear-gradient(90deg, #121610de, transparent),
+      url(berge.webp) center/cover;
+    padding: 5%;
+  }
+  header img {
+    width: 160px;
+  }
+  main {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(155px, 1fr));
+    gap: 15px;
+    padding: 20px;
+  }
+  button {
+    border: none;
+    background: #272b24;
+    padding: 0 0 16px;
+    color: white;
+    font: inherit;
+    cursor: pointer;
+  }
+  button img {
+    width: 100%;
+    aspect-ratio: 1;
+    object-fit: contain;
+    background: white;
+    margin-bottom: 12px;
+  }
+  button.big {
+    grid-column: 1/-1;
+  }
+  button.big img {
+    height: 65vh;
+  }
+</style>
+<header>
+  <img src="logo.webp" alt="WKST" />
+  <h1>Wächterkaste</h1>
+  Kollektion · wkst.shop
+</header>
+<main></main>
+<script>
+  for (let [n, s] of [
+    [2, "Wächter Moon · Shirt"],
+    [3, "Wächter Moon · Hoodie"],
+    [5, "Wächter Moon · Mint"],
+    [7, "Feuerwehr · Hoodie"],
+    [8, "Feuerwehr · Shirt"],
+    [10, "Feuerwehr · Schwarz"],
+  ]) {
+    let b = document.createElement("button");
+    b.innerHTML = '<img src="' + n + '.webp">' + s;
+    b.onclick = () => {
+      b.classList.toggle("big");
+      b.scrollIntoView();
+    };
+    document.querySelector("main").append(b);
+  }
+</script>

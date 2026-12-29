@@ -50,11 +50,202 @@ let mount: (typeof mounts)[number] | undefined;
 let flying = false,
   magic = false;
 const isHeli = () => mount?.index === 4;
+import { life } from "./effects";
+import { bump, part } from "./world";
+import { dress, fleet } from "./models";
+const portal = ui("portal"),
+  start = ui("start");
+let first = false;
+const select = (id: string) => (ui(id) as HTMLSelectElement).selectedIndex;
+const color = (id: string) =>
+  parseInt((ui(id) as HTMLInputElement).value.slice(1), 16);
+ui("avatar").onsubmit = (e) => {
+  e.preventDefault();
+  dress(
+    !!select("figure"),
+    color("tone"),
+    select("hair"),
+    color("paint"),
+    select("suit"),
+  );
+  start.hidden = true;
+};
+ui("view").onclick = () => {
+  first = !first;
+  ui("view").textContent = first ? "Verfolger" : "Ich-Sicht";
+};
+ui("full").onclick = async () => {
+  try {
+    if (document.fullscreenElement) await document.exitFullscreen();
+    else await document.documentElement.requestFullscreen();
+  } catch {
+    document.body.classList.toggle("compact");
+    resize();
+  }
+};
+const doors = [
+  { name: "Gruselhaus · Kids", x: 23, z: -42, url: "./kids.html" },
+  {
+    name: "REVIER",
+    x: 88,
+    z: 119,
+    url: "https://thronluemmel-cmyk.github.io/revier-spiel/",
+  },
+  { name: "WKST · Kollektion", x: -25, z: -39, url: "./shop.html" },
+];
+let door: (typeof doors)[number] | undefined;
+function visit() {
+  if (!door || !portal.hidden) return;
+  keys.clear();
+  clearPad();
+  drag = -1;
+  speed = 0;
+  const f = document.createElement("iframe");
+  f.title = door.name;
+  f.sandbox.add("allow-scripts", "allow-same-origin", "allow-pointer-lock");
+  f.src = door.url;
+  portal.hidden = false;
+  portal.append(f);
+  f.focus();
+}
+ui("visit").onclick = visit;
+function back() {
+  portal.querySelector("iframe")?.remove();
+  portal.hidden = true;
+  window.focus();
+  keys.clear();
+  clearPad();
+  last = performance.now();
+}
+ui("back").onclick = back;
+window.addEventListener("message", (e) => {
+  if (
+    e.source === portal.querySelector("iframe")?.contentWindow &&
+    e.data === "mw-return"
+  )
+    back();
+});
+function surface(p: T.Vector3) {
+  if (p.x >= -11 && p.x <= -4 && p.z >= -36 && p.z < -12)
+    return (p.z + 36) * 0.35;
+  if (p.y > 6 && Math.abs(p.x) < 15 && Math.abs(p.z) <= 12) return 8.4;
+  return ground(p.x, p.z);
+}
+const racks = cars.map((car, i) => {
+  const rack = new T.Group();
+  scene.add(rack);
+  rack.position.set(car.home.x, 4, car.home.z);
+  part(rack, 0, -0.16, 0, 4.6, 0.24, 5.4, 0xff6826);
+  const display = fleet[[12, 13, 4, 5][i]].root.clone();
+  display.position.set(0, 0, 0);
+  display.rotation.y = car.yaw;
+  rack.add(display);
+  for (const s of [-1, 1])
+    part(
+      scene,
+      car.home.x + s * 2.35,
+      3.8,
+      car.home.z,
+      0.16,
+      7.6,
+      0.25,
+      0x354455,
+    );
+  return rack;
+});
+let lift: { car: Car; t: number; i: number } | undefined;
+function deliver(car: Car) {
+  const i = cars.indexOf(car);
+  lift = { car, t: 0, i };
+  hero.position.set(0, 0.05, 0);
+  racks[i].children[1].visible = false;
+  car.root.position.y = 4;
+}
+function animateLift(dt: number) {
+  if (!lift) return;
+  const { car, i } = lift,
+    t = (lift.t += dt),
+    rack = racks[i];
+  rack.position.y = 4 * clamp(1 - t / 2, 0, 1);
+  car.root.position.y = rack.position.y;
+  car.root.position.z =
+    car.home.z + (car.truck ? 1 : -1) * clamp((t - 2) * 4, 0, 5);
+  if (t > 3.25) {
+    hero.position.copy(car.root.position);
+    hero.position.x -= Math.sign(car.home.x) * 3.1;
+    lift = undefined;
+    rack.position.y = 4;
+    rack.children[1].visible = true;
+  }
+}
+const states = new Map<
+  T.Object3D,
+  { dirt: number; hurt: boolean; mud: T.Group }
+>();
+function condition(dt: number) {
+  const obj = active || mount;
+  if (!obj || isHeli()) {
+    ui("status").textContent = "";
+    return;
+  }
+  const p = obj.root.position;
+  let st = states.get(obj.root);
+  if (!st) {
+    const mud = new T.Group();
+    obj.root.add(mud);
+    for (let i = 0; i < 30; i++)
+      part(
+        mud,
+        (i % 2 ? 1 : -1) * (active ? 1.06 : 0.44),
+        0.5 +
+          Math.random() * 0.38 +
+          (active?.truck ? 1 : mount?.index !== undefined ? 0.44 : 0),
+        (Math.random() - 0.5) * (active ? 3.9 : 1.45),
+        0.09,
+        0.11,
+        0.21,
+        0x735036,
+      );
+    st = { dirt: 0, hurt: false, mud };
+    states.set(obj.root, st);
+  }
+  const dist = Math.abs(speed) * dt;
+  if (!flying) {
+    st.dirt = Math.min(1, st.dirt + dist / (p.z > 15 ? 180 : 750));
+    if (Math.random() < dist / 3200) st.hurt = true;
+  }
+  const at = (x: number) => Math.abs(p.x - x) < 2.9 && Math.abs(p.z) < 4;
+  let msg = "";
+  if (active ? p.y > 8 && at(-7.5) : at(56) && !flying) {
+    st.dirt = 0;
+    msg = "✓ Sauber";
+  }
+  if (active ? p.y > 8 && at(6) : at(66) && !flying) {
+    st.hurt = false;
+    msg = active ? "✓ Repariert" : "✓ Gesund";
+  }
+  st.mud.children.forEach((v, i) => (v.visible = i < Math.floor(st.dirt * 30)));
+  if (st.hurt) speed = clamp(speed, -5, active ? 16 : 6);
+  ui("status").textContent =
+    msg ||
+    [
+      st.hurt ? (active ? "Zur Werkstatt" : "Zum Tierarzt") : "",
+      st.dirt > 0.6 ? (active ? "Zur Wäsche" : "Zur Pflege") : "",
+    ]
+      .filter(Boolean)
+      .join(" · ");
+}
+
 function awaken() {
   if (mount?.index === 1) magic = true;
 }
 ui("magic").onclick = awaken;
 function reset() {
+  lift = undefined;
+  racks.forEach((r) => {
+    r.position.y = 4;
+    r.children[1].visible = true;
+  });
   magic = false;
   trail(0);
   mount = undefined;
@@ -88,12 +279,28 @@ ui("stable").onclick = () => {
 reset();
 function free(x: number, z: number, r: number) {
   return (
-    !blocked(x, z, r) &&
+    !blocked(
+      x,
+      z,
+      r,
+      (active?.root || hero).position.y +
+        ((active?.root || hero).position.y > 6 &&
+        Math.abs(x) < 16 &&
+        Math.abs(z) < 17
+          ? 4
+          : 0),
+      !!active?.truck,
+    ) &&
     [...cars, ...mounts].every(
       (c) =>
         c === active ||
         c === mount ||
-        Math.hypot(x - c.root.position.x, z - c.root.position.z) > r + c.radius,
+        Math.hypot(
+          x - c.root.position.x,
+          z - c.root.position.z,
+          (active?.root || hero).position.y - c.root.position.y,
+        ) >
+          r + c.radius,
     )
   );
 }
@@ -109,6 +316,7 @@ function animal() {
   );
 }
 function change() {
+  if (lift) return;
   if (mount) {
     if (flying || Math.abs(speed) > 1) {
       warning = performance.now() + 1500;
@@ -124,7 +332,7 @@ function change() {
       scene.add(hero);
       hero.visible = true;
       riderPose(false);
-      hero.position.set(x, ground(x, z) + 0.05, z);
+      hero.position.set(x, surface(new T.Vector3(x, p.y, z)) + 0.05, z);
       hero.rotation.y = heading;
       magic = false;
       trail(0);
@@ -156,8 +364,7 @@ function change() {
   } else {
     if (
       Math.abs(speed) > 1 ||
-      active.root.position.y >
-        ground(active.root.position.x, active.root.position.z) + 0.1
+      active.root.position.y > surface(active.root.position) + 0.1
     ) {
       warning = performance.now() + 1400;
       return;
@@ -167,8 +374,12 @@ function change() {
       const a = active.yaw + pi / 2 + (i * pi) / 8,
         x = p.x + Math.sin(a) * (active.radius + 0.94),
         z = p.z + Math.cos(a) * (active.radius + 0.94);
-      if (!free(x, z, 0.41) || Math.abs(ground(x, z) - p.y) > 1.25) continue;
-      hero.position.set(x, ground(x, z) + 0.05, z);
+      if (
+        !free(x, z, 0.41) ||
+        Math.abs(surface(new T.Vector3(x, p.y, z)) - p.y) > 1.25
+      )
+        continue;
+      hero.position.set(x, surface(new T.Vector3(x, p.y, z)) + 0.05, z);
       hero.visible = true;
       active = undefined;
       heading += look;
@@ -198,12 +409,16 @@ const menu = showroom(renderer, (choice) => {
     scene.add(choice.root);
   }
   reset();
+  if (!("index" in choice)) {
+    deliver(choice);
+    return;
+  }
   hero.position.copy(choice.home);
-  hero.position.z +=
-    "index" in choice ? choice.radius + 0.96 : choice.truck ? -3.3 : 3.3;
+  hero.position.z += choice.radius + 0.96;
   change();
 });
 function openSelection() {
+  if (lift) return;
   keys.clear();
   clearPad();
   drag = -1;
@@ -226,6 +441,12 @@ function openSelection() {
 ui("browse").onclick = openSelection;
 ui("action").onclick = change;
 window.onkeydown = (e) => {
+  if (!start.hidden || !portal.hidden || lift) return;
+  if (!menu.open && e.code === "KeyC" && !e.repeat) ui("view").click();
+  if (!menu.open && e.code === "KeyE" && door && !e.repeat) {
+    visit();
+    return;
+  }
   if (menu.open) {
     if (e.code === "Escape") menu.close();
     return;
@@ -241,11 +462,36 @@ window.onkeydown = (e) => {
   keys.add(e.code);
 };
 window.onkeyup = (e) => keys.delete(e.code);
+let tapX = 0,
+  tapY = 0;
+canvas.onpointerup = (e) => {
+  if (!door || Math.hypot(e.clientX - tapX, e.clientY - tapY) > 8) return;
+  const ray = new T.Raycaster();
+  ray.setFromCamera(
+    new T.Vector2(
+      (e.clientX / innerWidth) * 2 - 1,
+      1 - (e.clientY / innerHeight) * 2,
+    ),
+    camera,
+  );
+  const center = new T.Vector3(door.x, 3, door.z + (door.x === 88 ? 6 : -7));
+  if (
+    ray.ray.intersectsBox(
+      new T.Box3().setFromCenterAndSize(
+        center,
+        new T.Vector3(door.x < 0 ? 28 : 16, 9, 13),
+      ),
+    )
+  )
+    visit();
+};
 let drag = -1,
   px = 0,
   py = 0,
   padId = -1;
 canvas.onpointerdown = (e) => {
+  tapX = e.clientX;
+  tapY = e.clientY;
   drag = e.pointerId;
   canvas.setPointerCapture(drag);
   px = e.clientX;
@@ -350,7 +596,12 @@ function ride(dt: number, steer: number, drive: number) {
   trail(dt, magic && flying ? p : undefined, heading);
 }
 function update(dt: number) {
-  traffic(dt, (mount?.root || active?.root || hero).position);
+  if (lift) {
+    animateLift(dt);
+    return;
+  }
+  traffic(dt, (mount?.root || active?.root || hero).position, !!active, free);
+  condition(dt);
   const steer = clamp(dx + key("KeyD") - key("KeyA"), -1, 1);
   const drive = clamp((active ? 0 : dy) + key("KeyW") - key("KeyS"), -1, 1);
   if (mount) {
@@ -361,7 +612,13 @@ function update(dt: number) {
   let x = 0,
     z = 0;
   if (active) {
-    const onRoad = p.y <= ground(p.x, p.z) + 0.015;
+    const onRoad =
+      p.y <=
+      surface(p) +
+        0.08 +
+        (active.truck
+          ? Math.max(...active.wheels.map((w) => w.userData.bump || 0))
+          : 0);
     if (onRoad) {
       const max = active.max * (p.z > 15 && !active.truck ? 0.61 : 1);
       const brake = key("Space")
@@ -396,20 +653,38 @@ function update(dt: number) {
   if (free(p.x + x, p.z + z, r)) {
     p.x += x;
     p.z += z;
-  } else if (active) speed = 0;
-  else if (free(p.x + x, p.z, r)) p.x += x;
+  } else if (active) {
+    if (Math.abs(speed) > 18 && Math.random() < 0.14) {
+      const state = states.get(active.root);
+      if (state) state.hurt = true;
+    }
+    speed = 0;
+  } else if (free(p.x + x, p.z, r)) p.x += x;
   else if (free(p.x, p.z + z, r)) p.z += z;
-  const floor = ground(p.x, p.z);
+  let floor = surface(p);
   if (!active) {
     p.y = floor + 0.05;
     return;
   }
+  const heights = active.wheels.map((w) => {
+    const { x, z } = w.position;
+    const h = active!.truck
+      ? bump(
+          p.x + x * Math.cos(heading) + z * Math.sin(heading),
+          p.z - x * Math.sin(heading) + z * Math.cos(heading),
+        )
+      : 0;
+    w.userData.bump = h;
+    return h;
+  });
+  const avg = heights.reduce((a, b) => a + b) / 4;
+  floor += avg;
   const prev = p.y;
   vy -= 22 * dt;
   p.y += vy * dt;
   if (p.y <= floor) {
     p.y = floor;
-    vy = Math.max(0, (floor - prev) / dt);
+    vy = avg > 0 ? 0 : clamp((floor - prev) / dt, 0, 10);
   }
   const sin = Math.sin(heading),
     cos = Math.cos(heading);
@@ -421,11 +696,34 @@ function update(dt: number) {
     rot.x,
     p.y > floor + 0.05
       ? -Math.atan2(vy, Math.abs(speed) + 1)
-      : -slope(sin, cos),
+      : -slope(sin, cos) +
+          Math.atan2(heights[0] + heights[2] - heights[1] - heights[3], 6.16) +
+          (p.x >= -11 && p.x <= -4 && p.z >= -36 && p.z < -12
+            ? -cos * 0.337
+            : 0),
     10,
     dt,
   );
-  rot.z = T.MathUtils.damp(rot.z, slope(cos, -sin), 10, dt);
+  rot.z = T.MathUtils.damp(
+    rot.z,
+    slope(cos, -sin) +
+      Math.atan2(heights[2] + heights[3] - heights[0] - heights[1], 5.6),
+    10,
+    dt,
+  );
+  active.wheels.forEach((w, i) => {
+    const residual =
+      heights[i] -
+      avg +
+      w.position.z * Math.sin(rot.x) -
+      w.position.x * Math.sin(rot.z);
+    w.position.y = T.MathUtils.damp(
+      w.position.y,
+      active!.r + (avg ? clamp(residual, -0.42, 0.52) : 0),
+      35,
+      dt,
+    );
+  });
 }
 function draw() {
   const p = (mount?.root || active?.root || hero).position,
@@ -450,6 +748,34 @@ function draw() {
     camera.position.copy(q);
   }
   camera.lookAt(target);
+  if (lift) {
+    camera.position.set(0, 3.8, 0);
+    camera.lookAt(lift.car.root.position.clone().add(new T.Vector3(0, 1.3, 0)));
+  }
+  if (first && !lift) {
+    camera.position.copy(p);
+    camera.position.y += active
+      ? active.truck
+        ? 2.45
+        : 1.32
+      : mount
+        ? isHeli()
+          ? 1.85
+          : 2.68
+        : 1.81;
+    camera.rotation.set(
+      0.16 - pitch - (active?.root.rotation.x || 0),
+      angle + pi,
+      0,
+      "YXZ",
+    );
+  }
+  door =
+    flying || lift
+      ? undefined
+      : doors.find((d) => Math.hypot(p.x - d.x, p.z - d.z) < 9);
+  ui("visit").hidden = !door;
+  ui("visit").textContent = door ? "E · " + door.name : "";
   followLight(p);
   ui("zone").textContent =
     Math.abs(p.x - 25) < 18 && Math.abs(p.z + 50) < 17
@@ -513,12 +839,21 @@ function draw() {
           ? "   /   G · Zauber erwecken"
           : "")
     : "WASD · Bewegen   /   Maus ziehen · Umsehen   /   E · Ein- & Aufsteigen   /   Leertaste · Handbremse";
+  const model = mount?.root || active?.root || hero,
+    visible = model.visible;
+  if (first && !lift) model.visible = false;
   renderer.render(scene, camera);
+  model.visible = visible;
 }
 let last = performance.now();
 function frame(now: number) {
   let remaining = Math.min(0.1, (now - last) / 1000);
   last = now;
+  if (!start.hidden || !portal.hidden) {
+    requestAnimationFrame(frame);
+    return;
+  }
+  life(remaining);
   if (menu.open) {
     menu.render(remaining);
     requestAnimationFrame(frame);

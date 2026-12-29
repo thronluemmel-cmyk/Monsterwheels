@@ -1,4 +1,4 @@
-# Monster Wheels · 0.4
+# Monster Wheels · 0.5
 
 Freies 3D-Fahren im Browser. In der Garage stehen die Monstertrucks Titan und Vortex vor dem Offroad-Tor. Dreh dich zum City-Tor um, um den Neon-Renner Pulse oder das Muscle-Car Fury zu nehmen. Alle Fahrzeuge dürfen durch beide Tore.
 
@@ -47,3 +47,8 @@ Wähle unter „Helis“ Lifeguard, Falke oder Seestern. Du sitzt direkt am Land
 - Vom City-Tor aus liegt das Gruselhaus Albersdorf im ersten Häuserblock links.
 - Vor den Boxen liegt der Sandplatz mit zwei Durchgängen. Daneben liegen zwei Koppeln. Der Weg auf der Seite der Garage führt direkt an der Sprungrampe vorbei. Drei Monstertrucks drehen automatisch ihre Runden.
 - Folge dem Reitweg am Ende der Geraden vom Kurs weg in den Nadelwald zur Jagdhütte. Beide Gebäude sind als Außenansichten angelegt. Es gibt noch keinen Wechsel in die anderen Spiele.
+
+
+## 0.5
+C wechselt die Ansicht. E öffnet am Eingang das Gruselhaus oder REVIER bzw. den WKST-Katalog. Zurück über das Logo. Die eingebettete Kinder-Edition nutzt die veröffentlichten Dateien von gruselhaus-albersdorf.de. Bei neuen Dateinamen die Verweise in public/kids.html aktualisieren. WKST ist eine lokale Produktauswahl ohne Checkout, da die Shopseite das Einbetten verbietet.
+Die Rampe auf der Stadtseite führt zu Wäsche und Reparatur. Pflege und Tierarzt stehen östlich vom Stall. Nach der Fahrzeugauswahl E zum Einsteigen drücken. Der Startbildschirm speichert keine Daten.

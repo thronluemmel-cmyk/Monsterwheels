@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="UTF-8" />
+    <base href="https://gruselhaus-albersdorf.de/" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Kinder-Edition</title>
+    <link rel="stylesheet" href="./assets/index-Cs-M8jCG.css" />
+    <style>
+      #landing,
+      #intro,
+      #choose-adult,
+      #adult-confirm,
+      #update-button,
+      body[data-state="home"] #app {
+        display: none !important;
+      }
+      body {
+        background: #102425;
+        color: white;
+      }
+    </style>
+  </head>
+  <body>
+    <canvas id="scene" tabindex="0"></canvas>
+    <div id="shade"></div>
+    <div id="app"></div>
+    <script type="module">
+      const leave = () => parent.postMessage("mw-return", location.origin);
+      // Embedded autoplay can remain suspended until the next real touch.
+      const AudioAPI = window.AudioContext || window.webkitAudioContext;
+      if (AudioAPI) {
+        const resume = AudioAPI.prototype.resume;
+        AudioAPI.prototype.resume = function () {
+          const ready = resume.call(this);
+          if (this.state === "suspended")
+            addEventListener("pointerdown", () => resume.call(this), {
+              once: true,
+            });
+          return Promise.race([
+            ready,
+            new Promise((done) => setTimeout(done, 350)),
+          ]);
+        };
+      }
+      try {
+        await import("https://gruselhaus-albersdorf.de/assets/index-57y-ZJla.js");
+        const get = (id) => document.getElementById(id);
+        for (const id of ["choose-adult", "adult-confirm", "normal-start"]) {
+          const b = get(id);
+          if (b) {
+            b.disabled = true;
+            b.onclick = null;
+            b.remove();
+          }
+        }
+        for (const id of ["home-game", "leave-game", "finish-home"])
+          if (get(id)) get(id).onclick = leave;
+        if (get("fullscreen")) get("fullscreen").style.display = "none";
+        get("choose-kids").click();
+        new MutationObserver(() => {
+          if (["home", "intro", "rooms"].includes(document.body.dataset.state))
+            leave();
+        }).observe(document.body, {
+          attributes: true,
+          attributeFilter: ["data-state"],
+        });
+      } catch (e) {
+        console.error(e);
+        document.body.textContent =
+          "Kinder-Edition konnte nicht geladen werden. Über das Logo geht es zurück.";
+      }
+    </script>
+  </body>
+</html>
