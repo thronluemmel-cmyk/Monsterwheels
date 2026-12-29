@@ -1,20 +1,28 @@
 import * as T from "three";
-import { scene, part, batch, lake, shore, clamp } from "./world";
+import { scene, part, batch, coast, lake, shore, clamp } from "./world";
 
+const surface = new T.CircleGeometry(1, 512).rotateX(-Math.PI / 2);
+const points2 = surface.attributes.position;
+for (let i = 1; i < points2.count; i++) {
+  const x = points2.getX(i),
+    z = points2.getZ(i),
+    r = coast(Math.atan2(x, z));
+  points2.setXYZ(i, x * r, 0, z * r);
+}
 const water = new T.Mesh(
-  new T.CircleGeometry(lake.radius, 160).rotateX(-Math.PI / 2),
+  surface,
   new T.ShaderMaterial({
     uniforms: { time: { value: 0 } },
-    vertexShader: `varying vec2 p;
- void main(){p=position.xz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-    fragmentShader: `varying vec2 p;uniform float time;
+    vertexShader: `varying vec2 p;varying float radius;
+ void main(){radius=length(uv-.5)*2.;p=position.xz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+    fragmentShader: `varying vec2 p;varying float radius;uniform float time;
  void main(){
  float ripple=.8*sin(p.x*.27+p.y*.41+time)+.52*cos(p.y*.54-time);
  float waves=sin(3.1*p.y+ripple+sin(p.x*.8+time)+time*1.6)+sin(4.3*p.y-.41*p.x-time-1.6*ripple)+sin(1.7*p.x+.7*p.y+time*.43);
- float rim=smoothstep(129.,157.,length(p));
+ float rim=smoothstep(0.82,1.,radius);
  vec3 c=mix(vec3(.015,.19,.32),vec3(.06,.68,.61),rim);
  c+=vec3(.28,.39,.39)*smoothstep(2.35,2.95,waves)+waves*.013;
- c+=.4*smoothstep(155.6,157.,length(p)+waves*.36);
+ c+=.4*smoothstep(.989,1.,radius+waves*.002);
  gl_FragColor=vec4(c,1.);
  #include <colorspace_fragment>
  }`,

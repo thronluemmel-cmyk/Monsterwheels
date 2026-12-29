@@ -126,7 +126,7 @@ export function blocked(
   truck = false,
 ) {
   return (
-    (z > 545 && altitude < 1 && shore(x, z) < r && !dock(x, z)) ||
+    (z > 500 && altitude < 1 && shore(x, z) < r && !dock(x, z)) ||
     (!truck &&
       altitude < 1 &&
       nearBumps(x, z).some(
@@ -157,8 +157,23 @@ export function track(x: number, z: number) {
   return Math.hypot(x + 26, z - clamp(z, 48, 112)) - 26;
 }
 export const lake = { x: 140, z: 706, radius: Math.sqrt((172 * 450) / pi) };
+// Shared radial outline. Keep the sandy landing and jetty in sheltered water.
+export function coast(a: number) {
+  const strength = T.MathUtils.smoothstep(1 + Math.cos(a), 0.045, 0.33);
+  const offset =
+    22 * Math.sin(3 * a + 0.6) +
+    12 * Math.cos(5 * a - 0.8) +
+    7 * Math.sin(9 * a) +
+    3 * Math.cos(16 * a);
+  return (
+    lake.radius + strength * clamp(offset, -36, Math.cos(a) > 0.8 ? 20 : 34)
+  );
+}
 export function shore(x: number, z: number) {
-  return Math.hypot(x - lake.x, z - lake.z) - lake.radius;
+  return (
+    Math.hypot(x - lake.x, z - lake.z) -
+    coast(Math.atan2(x - lake.x, z - lake.z))
+  );
 }
 export function dock(x: number, z: number) {
   return Math.abs(x - 140) < 1.9 && z >= 544 && z <= 565;
@@ -181,7 +196,50 @@ function ridgeDistance(x: number, z: number) {
 function lakePath(z: number) {
   return 140 + 12 * Math.sin((z - 540) * 0.039) * clamp((540 - z) / 40, 0, 1);
 }
+const pools = [
+  [0, 36, 5.6, 7],
+  [1, 96, 6, 9],
+  [-29, 138, 8, 5],
+  [-52, 51, 5, 7],
+  [-26, 22, 6, 4],
+  ...[-188, -20].flatMap((x, i) =>
+    [174, 226, 304, 382, 460].map((z, j) => [
+      x + ((j % 3) - 1) * 2,
+      z + (i && j < 2 ? 14 : 0),
+      5 + (j % 2),
+      7 + (j % 3),
+    ]),
+  ),
+  [-104, 556, 8, 5],
+  [-164, 531, 6, 6],
+  [-44, 531, 6, 6],
+  [-176, 58, 5, 6],
+];
+function edge(a: number, x: number) {
+  return 1 + 0.09 * Math.sin(3 * a + x) + 0.065 * Math.cos(7 * a - x);
+}
+export function mudDepth(x: number, z: number) {
+  if (x > 9 || x < -202 || z < 16 || z > 565) return 0;
+  for (const [a, b, w, d] of pools) {
+    if (Math.abs(x - a) > w * 1.2 || Math.abs(z - b) > d * 1.2) continue;
+    const u = (x - a) / w,
+      v = (z - b) / d;
+    return (
+      0.36 *
+      (1 -
+        T.MathUtils.smoothstep(
+          Math.hypot(u, v) / edge(Math.atan2(v, u), a),
+          0.45,
+          1.08,
+        ))
+    );
+  }
+  return 0;
+}
 export function ground(x: number, z: number) {
+  return dryGround(x, z) - mudDepth(x, z);
+}
+function dryGround(x: number, z: number) {
   if (x > 230 && z > 15 && z < 460) {
     const smooth = T.MathUtils.smoothstep;
     const rise =
@@ -1168,7 +1226,7 @@ for (let z = 160; z < 468; z += 10) {
 }
 for (let i = 0; i < 400; i++) {
   const a = rand() * 2 * pi,
-    r = lake.radius + 8 + rand() * 38,
+    r = coast(a) + 8 + rand() * 38,
     x = 140 + r * Math.sin(a),
     z = 706 + r * Math.cos(a);
   if (z > 893 || (z < 590 && Math.abs(x - 140) < 88)) continue;
@@ -1229,6 +1287,92 @@ for (let i = 0; i < 6; i++) {
   box(x, 0.08, z + 2, 1.5, 0.1, 3, i % 2 ? white : 0xffb03d);
 }
 
+// Wet clay follows the local camber, above the sunken wheel surface.
+const wet = new T.MeshStandardMaterial({
+  color: 0x66371d,
+  roughness: 0.19,
+  metalness: 0.18,
+});
+const mudTime = { value: 0 };
+export function animateMud(t: number) {
+  mudTime.value = t;
+}
+wet.onBeforeCompile = (shader) => {
+  shader.uniforms.mudTime = mudTime;
+  shader.vertexShader =
+    "varying vec2 clay;\n" +
+    shader.vertexShader.replace(
+      "#include <begin_vertex>",
+      "#include <begin_vertex>\nclay=position.xz;",
+    );
+  shader.fragmentShader =
+    "varying vec2 clay; uniform float mudTime;\n" +
+    shader.fragmentShader.replace(
+      "#include <color_fragment>",
+      `#include <color_fragment>
+ float drift=sin(clay.x*2.7+sin(clay.y*2.2)+mudTime*.65);
+ float streak=sin(clay.y*13.+drift+mudTime)+sin(clay.y*8.-clay.x*2.-mudTime*.7);
+ float shine=smoothstep(1.69,2.,streak);
+ diffuseColor.rgb*=.88+.12*drift+.08*streak;
+ diffuseColor.rgb+=vec3(.18,.13,.09)*shine;`,
+    );
+};
+const rim = new T.MeshStandardMaterial({ color: 0x412719, roughness: 0.73 });
+for (const [x, z, w, d] of pools) {
+  for (const [size, mat] of [
+    [1.14, rim],
+    [1, wet],
+  ] as const) {
+    const g = new T.RingGeometry(0.0001, size, 48, 9).rotateX(-pi / 2);
+    const pos = g.attributes.position;
+    for (let i = 0; i < pos.count; i++) {
+      const u = pos.getX(i),
+        v = pos.getZ(i),
+        k = edge(Math.atan2(v, u), x);
+      const a = x + w * k * u,
+        b = z + d * k * v;
+      pos.setXYZ(i, a, dryGround(a, b) + (size === 1 ? 0.06 : 0.018), b);
+    }
+    g.computeVertexNormals();
+    const patch = new T.Mesh(g, mat);
+    patch.receiveShadow = true;
+    scene.add(patch);
+  }
+}
+function boulder(x: number, z: number, i: number) {
+  if (mudDepth(x, z) > 0.02) return;
+  const r = 0.42 + 1.04 * rand(),
+    h = r * (0.48 + 0.38 * rand());
+  const m = box(
+    x,
+    ground(x, z) - 0.06,
+    z,
+    r * 2,
+    h * 2.2,
+    r * 1.78,
+    [0x79614b, 0x645751, 0x95816d, 0x584c42][i % 4],
+    stone,
+  );
+  m.rotation.y = i * 1.82;
+  bumps.push([x, z, 0.35 * r, 0.32 * r, h, 1, 0]);
+}
+for (let i = 0; i < 132; i++) {
+  const x = i % 2 ? -20 : -188,
+    z = 150 + Math.floor(i / 2) * 5;
+  boulder(x + Math.sin(i * 2.14) * 6, z, i);
+}
+for (let i = 0; i < 50; i++) {
+  const a = (pi * i) / 49,
+    r = 84 + 6 * Math.sin(i * 2.2);
+  boulder(-104 + r * Math.cos(a), 472 + r * Math.sin(a), i);
+}
+for (let i = 0; i < 42; i++) {
+  const a = (i * pi) / 21,
+    r = 26 + 5 * Math.sin(i * 2.19);
+  boulder(-26 + r * Math.cos(a), (i < 21 ? 112 : 48) + r * Math.sin(a), i);
+}
+for (let i = 0; i < 12; i++)
+  boulder((i % 2 ? -52 : 0) + 4.5 * Math.sin(i * 2), 49 + i * 5, i);
 batch(fixed);
 
 function grid(rows: number[][]) {

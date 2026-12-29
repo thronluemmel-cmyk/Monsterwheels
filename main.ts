@@ -1,3 +1,5 @@
+import { wildlife, spray } from "./wildlife";
+import { mudDepth, animateMud } from "./world";
 import { boat, moor, sail, waterFrame, dragonFrame } from "./adventure";
 import { dock, shore } from "./world";
 let boating = false;
@@ -929,6 +931,7 @@ function update(dt: number) {
         speed = Math.sign(speed) * Math.max(0, Math.abs(speed) - brake * dt);
       else speed += drive * dt * (active.truck ? 10 : 13);
       speed = clamp(speed, -9 * factor, max);
+      speed *= Math.exp(-mudDepth(p.x, p.z) * dt * 1.5);
       active.yaw -=
         steer *
         dt *
@@ -1123,6 +1126,9 @@ function draw() {
   followLight(p);
   const time = performance.now() * 0.001;
   waterFrame(time, boating ? speed : 0);
+  animateMud(time);
+  wildlife(time, p);
+  spray(time, active, speed);
   dragonFrame(time, p);
   ui("zone").textContent =
     p.z > 526 && shore(p.x, p.z) < 55

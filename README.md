@@ -1,4 +1,6 @@
-# Monster Wheels · 0.6.0
+# Monster Wheels · 0.6.1
+
+In Version 0.6.1 hat der See Buchten und Landzungen. Robben und Capybaras wechseln zwischen Ufer und Wasser. Haie schwimmen im See. Auf der Offroad-Bahn gibt es zusätzliche Felsfelder und durchfahrbare Matschpfützen mit Schlammspritzern.
 
 Neu in 0.6.0 sind der leuchtende Garagendrache, die erweiterte Spielwelt, der Bergpass und der See. „↺ See“ bringt dich direkt zum Steg. Mit E oder dem gelben Knopf einsteigen und zum Aussteigen am Steg anhalten. Der Pfeil zeigt zum Steg zurück. Fahrzeuge und Reittiere verwenden dieselben halbierten Raten für Schmutz und Schäden bzw. Krankheit.
 
