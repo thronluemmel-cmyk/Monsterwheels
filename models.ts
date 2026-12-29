@@ -656,7 +656,7 @@ function horse(
   shape(head, 0, 0.72, 0.84, 0.37, 0.38, 0.72, coat).rotation.x = 0.48;
   shape(head, 0, 0.58, 1.1, 0.39, 0.33, 0.34, index ? 0xe9bfd7 : 0x542a20);
   shape(head, 0, 0.64, 1, 0.415, 0.375, 0.095, leather).rotation.x = 0.4;
-  if (index)
+  if (index === 1 || index === 2)
     part(head, 0, 1.28, 0.92, 0.17, 0.73, 0.17, gold, cone).rotation.x = 0.52;
   for (let i = 0; i < 8; i++) {
     const c = index
@@ -735,7 +735,7 @@ function horse(
       part(shin, 0, -0.615, 0.035, 0.194, 0.17, 0.26, hoof, round);
       legs.push({ leg, shin, s, t });
     }
-    if (index === 2) {
+    if (index >= 2) {
       const wing = group(body, s * 0.35, 1.55, 0.28);
       for (let i = 0; i < 10; i++) {
         const feather = shape(
@@ -791,7 +791,7 @@ function horse(
     home: root.position.clone(),
     yaw: 0,
     radius: 1.49,
-    canFly: index === 2,
+    canFly: index >= 2,
   };
 }
 const breeds: [number, string, number, number, number, number][] = [
@@ -805,6 +805,9 @@ const breeds: [number, string, number, number, number, number][] = [
   [1, "Sonnenfunke", 0xffcd46, 0xff3d26, 0xfa35b5, 0x732dff],
   [2, "Mondlicht", 0x5942b7, 0x29eeff, 0xff5bf3, 0xffe569],
   [2, "Morgenrot", 0xff7d74, 0xffde33, 0xea248e, 0x944bfd],
+  [3, "Wolkenweiß", 0xfffefa, 0xf5c654, 0xffedb5, 0xaedfff],
+  [3, "Gewitter", 0x323751, 0xa086fa, 0x569bff, 0xd5ccff],
+  [3, "Koralle", 0xffb19b, 0xb52058, 0xff7654, 0xffea82],
 ];
 export const stud = breeds.map(
   ([index, name, coat, mane, second, third], i) => {
@@ -813,4 +816,100 @@ export const stud = breeds.map(
     return { ...h, index, color: coat, accent: mane };
   },
 );
-export const horses = stud.slice(0, 3);
+export const horses = [...stud.slice(0, 3), stud[10]];
+scene.add(stud[10].root);
+
+function helicopter(
+  name: string,
+  color: number,
+  accent: number,
+  style: number,
+) {
+  const root = new T.Group(),
+    shell = group(root),
+    rotor = group(root, 0, 2.88, 0),
+    tail = group(root, 0.18, 1.9, -3.56);
+  const hull = (
+    x: number,
+    y: number,
+    z: number,
+    w: number,
+    h: number,
+    l: number,
+    c = color,
+  ) => part(shell, x, y, z, w, h, l, c, round);
+  root.position.set(-29, 0, -5);
+  part(shell, 0, 1.41, 0.4, 2.04, 1.93, 3.8, color, oval);
+  part(shell, 0, 1.56, 1, 1.98, 1.6, 2.84, glass, oval);
+  hull(0, 1.51, -1.96, 0.28, 0.33, 3.42).rotation.x = 0.13;
+  hull(0, 1.99, -3.48, 0.15, 1.4, 0.58, accent).rotation.x = -0.25;
+  hull(0, 1.64, -3, 1.9, 0.12, 0.43, accent);
+  hull(0, 2.47, -0.15, 1.02, 0.37, 1.92);
+  hull(0, 2.66, 0, 0.19, 0.52, 0.19, steel);
+  hull(0, 1.66, 2.29, 0.062, 1.12, 0.08, steel).rotation.x = -0.36;
+  hull(0, 0.84, 1.81, 0.39, 0.2, 0.29, white);
+  for (const s of [-1, 1]) {
+    hull(s * 0.92, 0.11, 0.31, 0.11, 0.16, 3.14, steel);
+    hull(s * 0.92, 0.21, 1.92, 0.11, 0.16, 0.51, steel).rotation.x = -0.42;
+    for (const t of [-1, 1])
+      hull(
+        s * 0.76,
+        0.45,
+        0.28 + t * 0.83,
+        0.09,
+        0.91,
+        0.11,
+        steel,
+      ).rotation.z = s * 0.48;
+    hull(s * 0.946, 1.42, 0.19, 0.09, 1.08, 1.24);
+    hull(s * 0.99, 1.63, 0.19, 0.07, 0.56, 0.98, glass);
+    hull(s * 1.01, 1.14, 0.24, 0.055, 0.15, 1.26, accent);
+    if (style === 0) {
+      hull(s * 1.08, 1, -0.38, 0.05, 0.54, 0.17, white);
+      hull(s * 1.08, 1, -0.38, 0.05, 0.17, 0.54, white);
+    } else if (style === 1) {
+      hull(s * 1.13, 0.97, -0.38, 1.15, 0.12, 0.66, accent).rotation.z =
+        s * 0.28;
+      part(shell, s * 1.33, 1.19, -0.4, 0.52, 0.56, 1.8, color, oval);
+    } else {
+      part(shell, s * 0.93, 0.24, 0.36, 0.53, 0.52, 3.44, accent, oval);
+      hull(s * 0.51, 2.42, -0.45, 0.42, 0.48, 1.68, steel);
+    }
+  }
+  for (let i = 0; i < 3 + style; i++) {
+    const arm = group(rotor);
+    arm.rotation.y = (i * 2 * pi) / (3 + style);
+    part(arm, 1.56, 0, 0, 3.09, 0.045, 0.18, black);
+    part(arm, 3, 0, 0, 0.27, 0.055, 0.19, accent);
+  }
+  for (let i = 0; i < 2; i++)
+    part(tail, 0, 0, 0, 0.06, 1.36, 0.1, black).rotation.x = (i * pi) / 2;
+  batch(shell);
+  function animate(dt: number, _pace: number, air: boolean) {
+    rotor.rotation.y += dt * (air ? 33 : 5);
+    tail.rotation.x += dt * (air ? 53 : 8);
+  }
+  return {
+    root,
+    home: root.position.clone(),
+    yaw: 0,
+    name,
+    color,
+    accent,
+    index: 4,
+    canFly: true,
+    radius: 3.72,
+    animate,
+  };
+}
+export const helicopters = [
+  helicopter("Lifeguard", 0xea3326, white, 0),
+  helicopter("Falke", 0x202f50, 0x3cfcf4, 1),
+  helicopter("Seestern", 0xffad21, 0x1962ac, 2),
+];
+export const mounts = [...horses, helicopters[0]];
+scene.add(mounts[4].root);
+export function trackTruck(i: number) {
+  const [name, color, accent] = specs[[12, 14, 18][i]];
+  return vehicle(name, 6, 6, color, accent, [12, 14, 18][i]);
+}

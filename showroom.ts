@@ -1,9 +1,10 @@
 import * as T from "three";
-import { fleet, stud, hero } from "./models";
+import { fleet, stud, helicopters, hero } from "./models";
 export const collections = [
   fleet.filter((c) => !c.truck),
   fleet.filter((c) => c.truck),
   stud,
+  helicopters,
 ];
 export type Choice = (typeof collections)[number][number];
 const ui = (id: string) => document.getElementById(id)!;
@@ -37,7 +38,7 @@ export function showroom(
     dragging = false,
     prev = 0,
     category = 0;
-  const selected = [0, 0, 0];
+  const selected = [0, 0, 0, 0];
   const current = () => collections[category][selected[category]];
   function pick(i: number) {
     selected[category] = i;
@@ -47,14 +48,23 @@ export function showroom(
     ui("modelName").textContent = c.name;
     ui("detail").textContent =
       "index" in c
-        ? ["Pferd · Reiten", "Einhorn · Reiten", "Alihorn · Reiten & Fliegen"][
-            c.index
-          ]
+        ? [
+            "Pferd · Reiten",
+            "Einhorn · Zauberflug",
+            "Alihorn · Reiten & Fliegen",
+            "Pegasus · Reiten & Fliegen",
+            "Hubschrauber · 115 km/h",
+          ][c.index]
         : (c.truck ? "Monstertruck" : "Stadtflitzer") +
           " · " +
           Math.round(c.max * 3.6) +
           " km/h";
-    ui("choose").textContent = "index" in c ? "Losreiten  ›" : "Losfahren  ›";
+    ui("choose").textContent =
+      "index" in c
+        ? c.index === 4
+          ? "Einsteigen  ›"
+          : "Losreiten  ›"
+        : "Losfahren  ›";
     Array.from(list.children).forEach((el, j) =>
       el.setAttribute("aria-pressed", String(i === j)),
     );
@@ -66,6 +76,7 @@ export function showroom(
     Array.from(ui("tabs").children).forEach((el, j) =>
       el.setAttribute("aria-pressed", String(j === tab)),
     );
+    list.dataset.tab = String(tab);
     list.replaceChildren();
     collections[tab].forEach((item, i) => {
       const btn = document.createElement("button"),
@@ -80,13 +91,20 @@ export function showroom(
       btn.append(dot, item.name);
       if ("index" in item) {
         const label = document.createElement("small");
-        label.textContent = ["Pferd", "Einhorn", "Alihorn"][item.index];
+        label.textContent = [
+          "Pferd",
+          "Einhorn",
+          "Alihorn",
+          "Pegasus",
+          "Hubschrauber",
+        ][item.index];
         btn.append(label);
       }
       btn.onclick = () => pick(i);
       list.append(btn);
     });
     pick(selected[tab]);
+    list.scrollTop = 0;
   }
   function close() {
     panel.hidden = true;
@@ -130,10 +148,13 @@ export function showroom(
     const y = horse ? 1.54 : item.truck ? 1.66 : 1;
     lens.aspect = box.width / box.height;
     lens.updateProjectionMatrix();
-    const dist = Math.max(
-      horse ? 7 : item.truck ? 9 : 7.1,
-      (horse ? 7.4 : 10.4) / lens.aspect,
-    );
+    const dist =
+      horse && item.index === 4
+        ? Math.max(10, 14 / lens.aspect)
+        : Math.max(
+            horse ? 7 : item.truck ? 9 : 7.1,
+            (horse ? 7.4 : 10.4) / lens.aspect,
+          );
     lens.position.set(0, y + 0.26 * dist, dist);
     lens.lookAt(0, y, 0);
     renderer.setViewport(

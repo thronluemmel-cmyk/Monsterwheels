@@ -124,6 +124,7 @@ export function track(x: number, z: number) {
 export function ground(x: number, z: number) {
   if (z < 22) return 0;
   const bank =
+    clamp((10 - track(x, z)) / 3, 0, 1) *
     clamp((z - 22) / 10, 0, 1) *
     clamp((Math.abs(x) - 10) / 9, 0, 1) *
     clamp(Math.abs(z - 80) / 16 - 2, 0, 1) *
@@ -144,6 +145,19 @@ function rand() {
   seed = (seed * 16807) % 2147483647;
   return seed / 2147483647;
 }
+function forestPath(x: number) {
+  return 115 + 3 * Math.sin((x - 18) * 0.1);
+}
+function ridingPath(x: number, z: number) {
+  return (
+    (z > 13 && z < 117 && Math.abs(x - (16 + 2 * Math.sin(z * 0.12))) < 2.8) ||
+    (z > 46 &&
+      z < 117 &&
+      Math.abs(x - 38 + 3 * Math.sin((z - 46) * 0.11)) < 3) ||
+    (x > 14 && x < 93 && Math.abs(z - forestPath(x)) < 3) ||
+    (z > 10 && z < 15 && x > 15 && x < 39)
+  );
+}
 const terrain = new T.PlaneGeometry(260, 340, 260, 340).rotateX(-pi / 2),
   pos = terrain.attributes.position,
   colors = [];
@@ -152,8 +166,9 @@ for (let i = 0; i < pos.count; i++) {
     z = pos.getZ(i),
     a = Math.abs(track(x, z));
   pos.setY(i, ground(x, z));
-  const color =
-    z < 15
+  const color = ridingPath(x, z)
+    ? 0xbf905c
+    : z < 15
       ? 0x515966
       : a < 8 || (Math.abs(x) < 9 && z < 55)
         ? a < 5 && a > 3
@@ -209,6 +224,7 @@ function tree(x: number, z: number) {
 for (let i = 0; i < 220; i++) {
   const x = rand() * 224 - 112,
     z = 22 + rand() * 127;
+  if (x > 9 && (z < 123 || x > 51)) continue;
   if (Math.abs(track(x, z)) < 11 || (Math.abs(x) < 13 && z < 58)) continue;
   if (i % 3 === 0) tree(x, z);
   else {
@@ -260,6 +276,7 @@ for (let x = -100; x <= 100; x += 50) {
   if (x === 100) continue;
   for (let z = -130; z <= -50; z += 40) {
     const a = x + 25;
+    if (a === 25 && z === -50) continue;
     block(a, z, 34, 24, 0.23, 0xa7aab0);
     for (const s of [-1, 1]) {
       const b = a + s * 7.7,
@@ -356,23 +373,23 @@ export function batch(parent: T.Group) {
   }
 }
 
-// Three open stalls beside the garage.
+// Four open stalls beside the garage.
 const wood = 0x985230,
   trim = 0xf5dfaa;
-box(35, 0.018, -2, 23, 0.035, 21, 0xc49965);
-block(35, -12, 18, 0.4, 4, wood);
-for (const x of [26, 32, 38, 44]) {
+box(38, 0.018, -2, 28, 0.035, 21, 0xc49965);
+block(38, -12, 24, 0.4, 4, wood);
+for (const x of [26, 32, 38, 44, 50]) {
   block(x, -8, 0.22, 8, 1.54, wood);
   for (const z of [-12, -4]) block(x, z, 0.35, 0.35, 4.2, trim);
   for (const y of [0.4, 1.4]) box(x, y, -8, 0.27, 0.12, 8, trim);
 }
 for (const side of [-1, 1]) {
-  box(35, 4.88, -8 + side * 2.35, 19, 0.24, 5.25, 0x793329).rotation.x =
+  box(38, 4.88, -8 + side * 2.35, 25, 0.24, 5.25, 0x793329).rotation.x =
     side * 0.37;
-  box(35, 4, -8 + side * 4.8, 19, 0.24, 0.25, trim);
+  box(38, 4, -8 + side * 4.8, 25, 0.24, 0.25, trim);
 }
-sign(fixed, "REITSTALL", 35, 5.18, -3, 6, 1.18);
-for (const [i, name] of ["PFERD", "EINHORN", "ALIHORN"].entries()) {
+sign(fixed, "REITSTALL", 38, 5.18, -3, 6, 1.18);
+for (const [i, name] of ["PFERD", "EINHORN", "ALIHORN", "PEGASUS"].entries()) {
   const x = 29 + i * 6;
   sign(fixed, name, x, 3.55, -3.6, 3.7, 0.76);
   for (const side of [-1, 1]) {
@@ -383,7 +400,202 @@ for (const [i, name] of ["PFERD", "EINHORN", "ALIHORN"].entries()) {
 export function underRoof(x: number, z: number, r = 0) {
   return (
     (Math.abs(x) < 15 + r && Math.abs(z) < 12 + r) ||
-    (Math.abs(x - 35) < 9.6 + r && Math.abs(z + 8) < 5 + r)
+    (Math.abs(x - 38) < 12.6 + r && Math.abs(z + 8) < 5 + r)
   );
 }
+// The haunted house occupies the first city block east of the main avenue.
+function hauntedHouse() {
+  const x = 22,
+    z = -50,
+    slate = 0x323234,
+    brick = 0xf3ebdf;
+  box(25, 0.015, z, 34, 0.028, 24, 0x59644a);
+  block(x, z, 12.9, 8.2, 3.83, brick);
+  for (let row = 1; row < 20; row++)
+    box(x, row * 0.19, z + 4.106, 12.9, 0.012, 0.014, 0xc3bdb3);
+  for (const s of [-1, 1]) {
+    for (let i = 0; i < 20; i++)
+      box(x, 3.85 + 0.165 * i, z, 12.88, 0.17, 8.2 - i * 0.41, brick);
+    box(x, 5.38, z + s * 2.18, 13.55, 0.18, 5.59, slate).rotation.x = s * 0.65;
+    for (let j = 0; j < 37; j++)
+      box(
+        x - 6.55 + j * 0.363,
+        5.46,
+        z + s * 2.18,
+        0.052,
+        0.09,
+        5.61,
+        0x474442,
+      ).rotation.x = s * 0.65;
+  }
+  solids.push([x, z, 6.65, 4.35, 8.4]);
+  box(x - 3.6, 7.14, z - 1, 0.78, 1.42, 0.8, slate);
+  box(x - 3.6, 7.9, z - 1, 0.96, 0.15, 0.98, black);
+  for (const [offset, w] of [
+    [-4.28, 2.42],
+    [2.42, 0.83],
+    [4.37, 0.92],
+  ]) {
+    box(x + offset, 1.95, z + 4.16, w + 0.22, 1.84, 0.16, black);
+    box(x + offset, 1.95, z + 4.25, w, 1.64, 0.055, 0xba551d);
+    box(x + offset, 1.95, z + 4.3, 0.09, 1.69, 0.06, slate);
+    box(x + offset, 2.1, z + 4.3, w, 0.08, 0.06, slate);
+    box(x + offset, 1, z + 4.3, w + 0.35, 0.1, 0.4, white);
+  }
+  box(x - 0.9, 1.4, z + 4.22, 2.48, 2.76, 0.22, black);
+  box(x - 0.52, 1.28, z + 4.36, 1.02, 2.53, 0.1, 0x353c3e);
+  box(x - 0.52, 1.77, z + 4.44, 0.78, 1.25, 0.04, glass);
+  for (let i = 0; i < 3; i++)
+    box(
+      x - 0.9,
+      0.08 + i * 0.12,
+      z + 5.25 - i * 0.34,
+      3,
+      0.16 + i * 0.24,
+      0.44,
+      0xbfbeb6,
+    );
+  block(x + 9, z, 5, 8, 3.1, brick);
+  for (let j = 0; j < 14; j++)
+    box(x + 9, 0.12 + 0.193 * j, z + 4.12, 4.48, 0.174, 0.14, steel);
+  box(x + 9, 3.14, z, 5.25, 0.15, 8.5, slate);
+  sign(
+    fixed,
+    "GRUSELHAUS ALBERSDORF",
+    x + 1,
+    3.41,
+    z + 4.39,
+    9.2,
+    1.03,
+    0,
+    "#561416",
+  );
+  for (let i = 0; i < 8; i++) {
+    const a = x - 5.8 + i * 2.23,
+      b = z + 5.9 + (i % 2) * 0.48;
+    box(a, 0.31, b, 0.74, 0.62, 0.7, orange, stone);
+    box(a, 0.65, b, 0.1, 0.18, 0.1, wood);
+    for (const s of [-1, 1])
+      box(a + s * 0.105, 0.38, b + 0.311, 0.09, 0.11, 0.08, black).rotation.z =
+        s * 0.48;
+    box(a, 0.23, b + 0.312, 0.21, 0.05, 0.06, black);
+  }
+  for (const s of [-1, 1]) tree(25 + s * 14, -51);
+}
+hauntedHouse();
+// Helipad, open to the sky beside the garage.
+box(-29, 0.025, -5, 15, 0.05, 15, steel);
+for (let i = 0; i < 48; i++) {
+  const a = (i * pi) / 24;
+  box(
+    -29 + 6 * Math.cos(a),
+    0.067,
+    -5 + 6 * Math.sin(a),
+    0.3,
+    0.025,
+    0.78,
+    white,
+  ).rotation.y = -a;
+}
+for (const s of [-1, 1])
+  box(-29 + s * 1.6, 0.062, -5, 0.74, 0.025, 5, 0xffc535);
+box(-29, 0.063, -5, 3.6, 0.026, 0.72, 0xffc535);
+function fence(x: number, z: number, length: number, alongZ = false) {
+  const count = Math.ceil(length / 3);
+  for (let i = 0; i <= count; i++) {
+    const d = length * (i / count - 0.5);
+    box(x + (alongZ ? 0 : d), 0.7, z + (alongZ ? d : 0), 0.18, 1.4, 0.18, wood);
+  }
+  for (const y of [0.5, 1.09])
+    box(x, y, z, alongZ ? 0.12 : length, 0.17, alongZ ? length : 0.12, trim);
+  solids.push([
+    x,
+    z,
+    alongZ ? 0.1 : length / 2,
+    alongZ ? length / 2 : 0.1,
+    1.5,
+  ]);
+}
+for (const [x, z, width, depth] of [
+  [38, 31, 26, 32],
+  [72, 27, 26, 24],
+  [72, 58, 26, 24],
+]) {
+  const span = (width - 8) / 2;
+  for (const s of [-1, 1]) {
+    fence(x + (s * width) / 2, z, depth, true);
+    for (const t of [-1, 1])
+      fence(x + (s * (span + 8)) / 2, z + (t * depth) / 2, span);
+  }
+  if (x === 38) {
+    box(x, 0.02, z, width, 0.04, depth, 0xe6bb83);
+    sign(fixed, "REITPLATZ", x + 8, 1.55, 14.86, 5, 1, pi);
+    for (const s of [-1, 1])
+      for (let i = 0; i < 5; i++)
+        box(x + s * 8, 0.09, 25 + i * 2, 3, 0.14, 0.18, i % 2 ? white : orange);
+  } else {
+    for (let j = 0; j < 4; j++)
+      box(x + 9, 0.39, z + j * 1.4, 1.5, 0.78, 1.2, 0xdfa33c);
+    box(x - 9, 0.31, z, 1.36, 0.62, 3.25, wood);
+    box(x - 9, 0.64, z, 1.16, 0.05, 3, 0x54aacf);
+  }
+}
+sign(fixed, "TRUCKS  /  REITWEG", 20, 2, 23, 7, 1.16, pi);
+for (let z = 32; z < 121; z += 8) {
+  box(11, 0.7, z, 0.17, 1.4, 0.17, wood);
+  box(11, 1.18, z, 0.21, 0.22, 0.21, orange);
+}
+sign(fixed, "JAGDHÜTTE", 45, 2, 116, 6, 1.1, pi / 2);
+// Spruce forest with a clearing and a winding approach from the track.
+const fir = new T.ConeGeometry(0.5, 1, 9);
+for (let i = 0; i < 270; i++) {
+  const x = 55 + rand() * 58,
+    z = 80 + rand() * 72;
+  if (
+    Math.hypot(x - 88, z - 122) < 13 ||
+    Math.abs(z - forestPath(x)) < 6 ||
+    (x < 60 && z < 107)
+  )
+    continue;
+  const h = 5 + rand() * 7;
+  block(x, z, 0.49, 0.5, h * 0.65, 0x603620);
+  solids.push([x, z, 1.4, 1.4, h + 1]);
+  for (let j = 0; j < 3; j++)
+    box(
+      x,
+      h * (0.42 + 0.18 * j),
+      z,
+      4.8 - j,
+      h * 0.52,
+      4.8 - j,
+      [0x184434, 0x26583e, 0x38734b][j],
+      fir,
+    );
+}
+block(88, 125, 10, 7, 3.7, wood);
+for (let j = 0; j < 16; j++)
+  box(88, 0.13 + j * 0.23, 125, 10.26, 0.19, 7.22, j % 2 ? 0x754028 : 0x874624);
+for (const s of [-1, 1]) {
+  box(88, 4.57, 125 + s * 2.16, 11.5, 0.27, 5.04, 0x374733).rotation.x =
+    s * 0.49;
+  box(88 + s * 3, 2, 121.31, 1.74, 1.55, 0.24, trim);
+  box(88 + s * 3, 2, 121.16, 1.52, 1.31, 0.1, 0xffb042);
+  box(88 + s * 3, 2, 121.09, 0.1, 1.32, 0.08, wood);
+  box(88 + s * 3, 2, 121.09, 1.52, 0.1, 0.08, wood);
+}
+for (let j = 0; j < 12; j++)
+  box(88, 3.7 + j * 0.16, 125, 10, 0.16, 7 - j * 0.56, wood);
+solids.push([88, 125, 5.7, 4.5, 6.5]);
+box(88, 1.38, 121.26, 1.65, 2.76, 0.22, 0x402419);
+box(88.56, 1.26, 121.12, 0.12, 0.12, 0.14, 0xffce6d);
+box(88, 0.09, 120.66, 3, 0.18, 1.58, wood);
+box(91.4, 5.51, 125, 0.78, 2.17, 0.9, steel);
+sign(fixed, "JAGDHÜTTE", 88, 3, 121, 4.2, 0.78, pi, "#164937");
+
+sign(fixed, "JAGDHÜTTE", 45, 2, 116, 6, 1.1, -pi / 2);
+for (const [x, z] of [
+  [45, 116],
+  [20, 23],
+])
+  box(x, 1, z, 0.16, 2, 0.16, wood);
 batch(fixed);

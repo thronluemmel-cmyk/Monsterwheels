@@ -307,3 +307,42 @@ aside:empty,
     font-size: 10px;
   }
 }
+#magic {
+  position: fixed;
+  right: 16px;
+  bottom: 76px;
+  background: linear-gradient(115deg, #6632cf, #c51d89);
+  padding: 16px;
+  border: 2px solid #ffdc92;
+}
+#list[data-tab="2"] {
+  grid-template-rows: repeat(7, minmax(36px, 1fr));
+  overflow-y: auto;
+  min-height: 0;
+  touch-action: pan-y;
+}
+#list[data-tab="2"] * {
+  touch-action: pan-y;
+}
+#list[data-tab="3"] {
+  grid-template-columns: 1fr;
+  grid-template-rows: repeat(3, 1fr);
+}
+@media (max-width: 500px) {
+  #tabs {
+    padding: 0 4px;
+    gap: 2px;
+  }
+  #tabs button {
+    padding: 9px 5px;
+    font-size: clamp(9px, 2.7vw, 12px);
+  }
+  #cancel {
+    right: 4px;
+    padding: 8px;
+  }
+  #magic {
+    bottom: 28px;
+    max-width: 145px;
+  }
+}

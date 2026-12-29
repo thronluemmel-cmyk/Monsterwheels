@@ -1,3 +1,4 @@
+import { traffic, trail } from "./effects";
 import { showroom } from "./showroom";
 import * as T from "three";
 import {
@@ -9,7 +10,7 @@ import {
   followLight,
   pi,
 } from "./world";
-import { hero, walk, cars, horses, riderPose } from "./models";
+import { hero, walk, cars, mounts, riderPose } from "./models";
 const ui = (id: string) => document.getElementById(id)!;
 const renderer = new T.WebGLRenderer({ antialias: true }),
   canvas = renderer.domElement;
@@ -45,14 +46,22 @@ let dx = 0,
   vy = 0;
 type Car = (typeof cars)[number];
 let active: Car | undefined;
-let mount: (typeof horses)[number] | undefined;
-let flying = false;
+let mount: (typeof mounts)[number] | undefined;
+let flying = false,
+  magic = false;
+const isHeli = () => mount?.index === 4;
+function awaken() {
+  if (mount?.index === 1) magic = true;
+}
+ui("magic").onclick = awaken;
 function reset() {
+  magic = false;
+  trail(0);
   mount = undefined;
   flying = false;
   scene.add(hero);
   riderPose(false);
-  for (const h of horses) {
+  for (const h of mounts) {
     h.root.position.copy(h.home);
     h.root.rotation.y = h.yaw = 0;
     h.animate(0, 0, false);
@@ -72,7 +81,7 @@ function reset() {
 ui("reset").onclick = reset;
 ui("stable").onclick = () => {
   reset();
-  hero.position.set(35, 0.05, 5.5);
+  hero.position.set(38, 0.05, 6.7);
   heading = hero.rotation.y = pi;
   pitch = 0.29;
 };
@@ -80,7 +89,7 @@ reset();
 function free(x: number, z: number, r: number) {
   return (
     !blocked(x, z, r) &&
-    [...cars, ...horses].every(
+    [...cars, ...mounts].every(
       (c) =>
         c === active ||
         c === mount ||
@@ -95,7 +104,9 @@ function nearby() {
 }
 let warning = 0;
 function animal() {
-  return horses.find((h) => hero.position.distanceTo(h.root.position) < 3.15);
+  return mounts.find(
+    (h) => hero.position.distanceTo(h.root.position) < h.radius + 1.66,
+  );
 }
 function change() {
   if (mount) {
@@ -106,14 +117,17 @@ function change() {
     const p = mount.root.position;
     for (let i = 0; i < 16; i++) {
       const a = heading + pi / 2 + (i * pi) / 8,
-        x = p.x + 2.32 * Math.sin(a),
-        z = p.z + 2.32 * Math.cos(a);
+        x = p.x + (mount.radius + 0.83) * Math.sin(a),
+        z = p.z + (mount.radius + 0.83) * Math.cos(a);
       if (!free(x, z, 0.43) || Math.abs(ground(x, z) - p.y) > 1) continue;
       mount.animate(0, 0, false);
       scene.add(hero);
+      hero.visible = true;
       riderPose(false);
       hero.position.set(x, ground(x, z) + 0.05, z);
       hero.rotation.y = heading;
+      magic = false;
+      trail(0);
       mount = undefined;
       look = speed = warning = 0;
       return;
@@ -122,6 +136,7 @@ function change() {
     return;
   }
   if (!active && (mount = animal())) {
+    hero.visible = !isHeli();
     mount.root.add(hero);
     hero.position.set(0, 0.94, 0);
     hero.rotation.y = 0;
@@ -169,8 +184,8 @@ const menu = showroom(renderer, (choice) => {
   warning = 0;
   if ("index" in choice) {
     const i = choice.index;
-    horses[i].root.removeFromParent();
-    horses[i] = choice;
+    mounts[i].root.removeFromParent();
+    mounts[i] = choice;
     scene.add(choice.root);
   } else {
     const i = cars.includes(choice)
@@ -184,7 +199,8 @@ const menu = showroom(renderer, (choice) => {
   }
   reset();
   hero.position.copy(choice.home);
-  hero.position.z += "index" in choice ? 2.45 : choice.truck ? -3.3 : 3.3;
+  hero.position.z +=
+    "index" in choice ? choice.radius + 0.96 : choice.truck ? -3.3 : 3.3;
   change();
 });
 function openSelection() {
@@ -193,16 +209,18 @@ function openSelection() {
   drag = -1;
   const car = active || nearby();
   menu.show(
-    mount ||
-      (Math.abs(hero.position.x - 35) < 12 &&
-        Math.abs(hero.position.z + 3) < 12 &&
-        !active)
-      ? 2
-      : car
-        ? Number(car.truck)
-        : hero.position.z > 0
-          ? 1
-          : 0,
+    isHeli()
+      ? 3
+      : mount ||
+          (Math.abs(hero.position.x - 38) < 15 &&
+            Math.abs(hero.position.z + 3) < 12 &&
+            !active)
+        ? 2
+        : car
+          ? Number(car.truck)
+          : hero.position.z > 0
+            ? 1
+            : 0,
   );
 }
 ui("browse").onclick = openSelection;
@@ -218,6 +236,7 @@ window.onkeydown = (e) => {
   }
   if (e.code === "Space") e.preventDefault();
   if (!e.repeat && e.code === "KeyE") change();
+  if (e.code === "KeyG") awaken();
   if (e.code === "KeyR") reset();
   keys.add(e.code);
 };
@@ -287,7 +306,7 @@ function ride(dt: number, steer: number, drive: number) {
   if (!mount) return;
   const p = mount.root.position;
   const climb = key("Space") - key("KeyF");
-  if (mount.canFly && climb > 0 && !flying) {
+  if ((mount.canFly || magic) && climb > 0 && !flying) {
     if (underRoof(p.x, p.z, 0.65)) {
       warning = performance.now() + 1200;
     } else flying = true;
@@ -297,14 +316,15 @@ function ride(dt: number, steer: number, drive: number) {
     mount.yaw -=
       steer * dt * (flying ? 1.65 : 2.26);
   if (drag < 0) look *= Math.exp(-4 * dt);
-  const max = flying ? 23 : 11;
+  const max = isHeli() ? (flying ? 32 : 0) : flying ? 23 : 11;
+  if (isHeli() && !flying) drive = 0;
   speed = T.MathUtils.damp(speed, drive < 0 ? drive * 4 : drive * max, 6, dt);
   const x = p.x + Math.sin(heading) * speed * dt,
     z = p.z + Math.cos(heading) * speed * dt;
   function clear(a: number, b: number, y: number) {
     return (
-      !blocked(a, b, 1.55, y) &&
-      (!underRoof(a, b, 0.65) || y > 9.5) &&
+      !blocked(a, b, mount!.radius, y) &&
+      (!underRoof(a, b, isHeli() ? 3.72 : 0.65) || y > 9.5) &&
       (y > ground(a, b) + 3.5 || free(a, b, mount!.radius))
     );
   }
@@ -326,9 +346,11 @@ function ride(dt: number, steer: number, drive: number) {
       flying = false;
   }
   if (!flying) p.y = floor;
-  mount.animate(dt, Math.abs(speed) / max, flying);
+  mount.animate(dt, Math.abs(speed) / Math.max(1, max), flying);
+  trail(dt, magic && flying ? p : undefined, heading);
 }
 function update(dt: number) {
+  traffic(dt, (mount?.root || active?.root || hero).position);
   const steer = clamp(dx + key("KeyD") - key("KeyA"), -1, 1);
   const drive = clamp((active ? 0 : dy) + key("KeyW") - key("KeyS"), -1, 1);
   if (mount) {
@@ -410,7 +432,7 @@ function draw() {
     angle = heading + look;
   const target = p.clone();
   target.y += mount ? 1.85 : active ? (active.truck ? 1.55 : 1) : 1.23;
-  const far = mount ? 7 : active ? 8.6 : 4.7;
+  const far = isHeli() ? 11 : mount ? 7 : active ? 8.6 : 4.7;
   const dir = new T.Vector3(
     -Math.sin(angle),
     Math.tan(pitch),
@@ -430,13 +452,23 @@ function draw() {
   camera.lookAt(target);
   followLight(p);
   ui("zone").textContent =
-    Math.abs(p.x - 35) < 12 && Math.abs(p.z + 3) < 12
-      ? "Reitstall"
-      : Math.abs(p.z) < 13 && Math.abs(p.x) < 16
-        ? "Monster-Garage"
-        : p.z > 15
-          ? "Offroad"
-          : "City";
+    Math.abs(p.x - 25) < 18 && Math.abs(p.z + 50) < 17
+      ? "Gruselhaus Albersdorf"
+      : p.x > 53 && p.z > 78
+        ? "Hüttenwald"
+        : p.x > 58 && p.x < 86 && p.z > 14 && p.z < 71
+          ? "Koppeln"
+          : p.x > 24 && p.x < 52 && p.z > 14 && p.z < 48
+            ? "Reitplatz"
+            : Math.abs(p.x + 29) < 9 && Math.abs(p.z + 5) < 9
+              ? "Heliport"
+              : Math.abs(p.x - 38) < 15 && Math.abs(p.z + 3) < 12
+                ? "Reitstall"
+                : Math.abs(p.z) < 13 && Math.abs(p.x) < 16
+                  ? "Monster-Garage"
+                  : p.z > 15
+                    ? "Offroad"
+                    : "City";
   ui("speed").textContent = active
     ? active.name + "  ·  " + Math.round(Math.abs(speed) * 3.6) + " km/h"
     : "";
@@ -455,8 +487,10 @@ function draw() {
     action.textContent = mount
       ? flying
         ? "Flug · " + Math.round(p.y - ground(p.x, p.z)) + " m"
-        : "Absteigen"
-      : "Aufsteigen · " + horse.name;
+        : isHeli()
+          ? "Aussteigen"
+          : "Absteigen"
+      : (horse.index === 4 ? "Einsteigen · " : "Aufsteigen · ") + horse.name;
     if (mount && performance.now() < warning)
       action.textContent = flying
         ? "Freie Landefläche suchen"
@@ -467,12 +501,17 @@ function draw() {
   if (mount)
     ui("speed").textContent =
       mount.name + " · " + Math.round(Math.abs(speed) * 3.6) + " km/h";
-  ui("flight").hidden = !mount?.canFly;
+  ui("magic").hidden = mount?.index !== 1 || magic;
+  ui("flight").hidden = !mount?.canFly && !magic;
   document.querySelector("footer")!.textContent = mount
-    ? "WASD · Reiten   /   E · Absteigen" +
-      (mount.canFly
+    ? (isHeli()
+        ? "WASD · Fliegen   /   E · Aussteigen"
+        : "WASD · Reiten   /   E · Absteigen") +
+      (mount.canFly || magic
         ? "   /   Leertaste · Steigen   /   F · Sinken & landen"
-        : "")
+        : mount.index === 1
+          ? "   /   G · Zauber erwecken"
+          : "")
     : "WASD · Bewegen   /   Maus ziehen · Umsehen   /   E · Ein- & Aufsteigen   /   Leertaste · Handbremse";
   renderer.render(scene, camera);
 }

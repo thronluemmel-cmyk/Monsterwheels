@@ -1,4 +1,4 @@
-# Monster Wheels · 0.3
+# Monster Wheels · 0.4
 
 Freies 3D-Fahren im Browser. In der Garage stehen die Monstertrucks Titan und Vortex vor dem Offroad-Tor. Dreh dich zum City-Tor um, um den Neon-Renner Pulse oder das Muscle-Car Fury zu nehmen. Alle Fahrzeuge dürfen durch beide Tore.
 
@@ -28,14 +28,22 @@ Erster spielbarer Prototyp mit eigenen geometrischen Modellen, vereinfachter Fah
 
 ## Reitstall
 
-Über „↺ Reitstall“ startest du direkt vor den drei Boxen. Wie „↺ Garage“ setzt diese Taste alle Fahrzeuge und Tiere an ihre Startplätze zurück. Der Stall ist auch über den Platz neben der Garage erreichbar.
+Über „↺ Reitstall“ startest du direkt vor den vier Boxen. Wie „↺ Garage“ setzt diese Taste alle Fahrzeuge und Tiere an ihre Startplätze zurück. Der Stall ist auch über den Platz neben der Garage erreichbar.
 
-Geh zum Pferd, Einhorn oder Alihorn und drücke E oder tippe auf „Aufsteigen“. Mit W und S reitest du vor und zurück, mit A und D drehst du dich. Auf dem Touchscreen übernimmt der linke Stick beides. Halte zum Absteigen an und drücke erneut E oder tippe auf „Absteigen“.
+Geh zum Pferd, Einhorn, Pegasus oder Alihorn und drücke E oder tippe auf „Aufsteigen“. Mit W und S reitest du vor und zurück, mit A und D drehst du dich. Auf dem Touchscreen übernimmt der linke Stick beides. Halte zum Absteigen an und drücke erneut E oder tippe auf „Absteigen“.
 
-Das Alihorn kann im Freien starten. Halte die Leertaste oder „↑ Fliegen“ zum Steigen gedrückt. Lass los, um die Flughöhe zu halten. Halte F oder „↓ Landen“ über freiem Gelände gedrückt, bis die Hufe den Boden erreichen. Absteigen ist erst nach der Landung möglich.
+Pegasus und Alihorn können im Freien starten. Beim Einhorn erweckst du mit G oder „Zauber erwecken“ die Flugkraft für den aktuellen Ritt. Im Flug zieht das Einhorn eine Leuchtspur hinter sich her. Halte die Leertaste oder „↑ Fliegen“ zum Steigen gedrückt. Lass los, um die Flughöhe zu halten. Halte F oder „↓ Landen“ über freiem Gelände gedrückt, bis die Hufe den Boden erreichen. Absteigen ist erst nach der Landung möglich.
 
 ## Auswahl · Taste M
 
-„Auswahl“ öffnet während des Spiels die drei Kategorien Stadt, Monstertrucks und Reitstall mit je zehn Modellen. Die Liste zeigt bei Tieren auch die Art an. Ziehe am Modell, um es zu drehen. Mit ✕ oder Escape geht die aktuelle Fahrt weiter.
+„Auswahl“ öffnet während des Spiels die Kategorien Stadt (10), Monstertrucks (10), Reitstall (13) und Helis (3). Die Liste zeigt bei Tieren auch die Art an. Ziehe am Modell, um es zu drehen. Mit ✕ oder Escape geht die aktuelle Fahrt weiter.
 
-„Losfahren“ oder „Losreiten“ setzt alle Stellplätze zurück und startet direkt im gewählten Fahrzeug oder auf dem Tier. In der Spielwelt bleiben vier Fahrzeuge und drei Tiere gleichzeitig sichtbar. Du kannst jederzeit wechseln. Die Auswahl gilt für die laufende Sitzung.
+„Losfahren“, „Einsteigen“ oder „Losreiten“ setzt alle Stellplätze zurück und startet direkt im gewählten Fahrzeug oder auf dem Tier. In der Spielwelt bleiben vier Straßen- und Geländefahrzeuge, ein Hubschrauber und vier Tiere gleichzeitig sichtbar. Du kannst jederzeit wechseln. Die Auswahl gilt für die laufende Sitzung.
+
+## Flug und Ausflugsziele
+
+Wähle unter „Helis“ Lifeguard, Falke oder Seestern. Du sitzt direkt am Landeplatz neben der Monster-Garage im Cockpit. Zum Abheben die Leertaste oder „↑ Fliegen“ halten. Mit WASD oder dem Stick fliegen, mit F oder „↓ Landen“ auf einer freien Fläche landen und im Stand mit E aussteigen.
+
+- Vom City-Tor aus liegt das Gruselhaus Albersdorf im ersten Häuserblock links.
+- Vor den Boxen liegt der Sandplatz mit zwei Durchgängen. Daneben liegen zwei Koppeln. Der Weg auf der Seite der Garage führt direkt an der Sprungrampe vorbei. Drei Monstertrucks drehen automatisch ihre Runden.
+- Folge dem Reitweg am Ende der Geraden vom Kurs weg in den Nadelwald zur Jagdhütte. Beide Gebäude sind als Außenansichten angelegt. Es gibt noch keinen Wechsel in die anderen Spiele.
