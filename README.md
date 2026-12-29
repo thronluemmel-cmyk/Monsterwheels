@@ -1,4 +1,4 @@
-# Monster Wheels · 0.1
+# Monster Wheels · 0.2
 
 Freies 3D-Fahren im Browser. In der Garage stehen die Monstertrucks Titan und Vortex vor dem Offroad-Tor. Dreh dich zum City-Tor um, um den Neon-Renner Pulse oder das Muscle-Car Fury zu nehmen. Alle vier Fahrzeuge dürfen durch beide Tore.
 
@@ -25,3 +25,11 @@ Zum Aussteigen erst anhalten und seitlich Platz lassen. „Akku“ reduziert die
 ## Entwicklungsstand
 
 Erster spielbarer Prototyp mit eigenen geometrischen Modellen, vereinfachter Fahrphysik und Kollisionsradien. Die Stadt ist noch ohne Verkehr und die Grafik noch nicht fotorealistisch. WebGL 2 erforderlich.
+
+## Reitstall
+
+Über „↺ Reitstall“ startest du direkt vor den drei Boxen. Wie „↺ Garage“ setzt diese Taste alle Fahrzeuge und Tiere an ihre Startplätze zurück. Der Stall ist auch über den Platz neben der Garage erreichbar.
+
+Geh zum Pferd, Einhorn oder Alihorn und drücke E oder tippe auf „Aufsteigen“. Mit W und S reitest du vor und zurück, mit A und D drehst du dich. Auf dem Touchscreen übernimmt der linke Stick beides. Halte zum Absteigen an und drücke erneut E oder tippe auf „Absteigen“.
+
+Das Alihorn kann im Freien starten. Halte die Leertaste oder „↑ Fliegen“ zum Steigen gedrückt. Lass los, um die Flughöhe zu halten. Halte F oder „↓ Landen“ über freiem Gelände gedrückt, bis die Hufe den Boden erreichen. Absteigen ist erst nach der Landung möglich.

@@ -230,3 +230,148 @@ for (const obj of [hero, ...cars.map((c) => c.root)]) {
   m.position.y = obj === hero ? 0.022 : 0.08;
   obj.add(m);
 }
+
+export function riderPose(mounted: boolean) {
+  walk(0, 0);
+  for (const { arm, leg, knee, s } of limbs) {
+    leg.position.x = s * (mounted ? 0.31 : 0.145);
+    leg.rotation.z = mounted ? s * 0.38 : 0;
+    leg.rotation.x = mounted ? -0.75 : 0;
+    knee.rotation.x = mounted ? 1 : 0;
+    arm.rotation.x = mounted ? -0.84 : 0;
+  }
+}
+
+const oval = new T.SphereGeometry(0.5, 16, 12);
+const cone = new T.ConeGeometry(0.5, 1, 16);
+function horse(index: number, name: string, coat: number, mane: number) {
+  const root = group(scene, 29 + 6 * index, 0, -2.25),
+    body = group(root),
+    head = group(body, 0, 1.47, 0.53);
+  const gold = 0xf7b733,
+    hoof = 0x28222b,
+    leather = 0x5d301e;
+  const shape = (
+    g: T.Group,
+    x: number,
+    y: number,
+    z: number,
+    w: number,
+    h: number,
+    d: number,
+    c: number,
+  ) => part(g, x, y, z, w, h, d, c, oval);
+  shape(body, 0, 1.31, 0, 0.84, 0.83, 1.99, coat);
+  shape(body, 0, 1.35, -0.61, 0.85, 0.85, 0.91, coat);
+  shape(body, 0, 1.56, 0, 0.94, 0.46, 0.91, index === 0 ? 0x19545e : 0x783c94);
+  part(body, 0, 1.77, 0, 0.72, 0.15, 0.62, leather, round);
+  shape(head, 0, 0.33, 0.28, 0.52, 1.32, 0.66, coat).rotation.x = 0.49;
+  shape(head, 0, 0.85, 0.58, 0.47, 0.52, 0.67, coat);
+  shape(head, 0, 0.72, 0.84, 0.37, 0.38, 0.72, coat).rotation.x = 0.48;
+  shape(head, 0, 0.58, 1.1, 0.39, 0.33, 0.34, index ? 0xe9bfd7 : 0x542a20);
+  shape(head, 0, 0.64, 1, 0.415, 0.375, 0.095, leather).rotation.x = 0.4;
+  if (index)
+    part(head, 0, 1.28, 0.92, 0.17, 0.73, 0.17, gold, cone).rotation.x = 0.52;
+  for (let i = 0; i < 8; i++) {
+    const c = index ? [mane, 0x82e6f4, 0xffaacc][i % 3] : mane;
+    shape(
+      head,
+      0,
+      0.15 + i * 0.114,
+      -0.12 + i * 0.071,
+      0.29,
+      0.45,
+      0.21,
+      c,
+    ).rotation.x = 0.28;
+    shape(
+      body,
+      ((i % 3) - 1) * 0.063,
+      1.48 - i * 0.12,
+      -1 - i * 0.047,
+      0.23,
+      0.49,
+      0.25,
+      c,
+    ).rotation.x = 0.32;
+  }
+  const legs: { leg: T.Group; shin: T.Group; s: number; t: number }[] = [],
+    wings: { wing: T.Group; s: number }[] = [];
+  for (const s of [-1, 1]) {
+    part(head, s * 0.15, 1.17, 0.49, 0.15, 0.33, 0.15, coat, cone).rotation.z =
+      -s * 0.18;
+    shape(head, s * 0.207, 0.907, 0.74, 0.087, 0.11, 0.11, black);
+    shape(head, s * 0.113, 0.61, 1.231, 0.055, 0.06, 0.053, hoof);
+    for (const t of [-1, 1]) {
+      const leg = group(root, s * 0.245, 1.35, t * 0.615),
+        shin = group(leg, 0, -0.64, 0);
+      shape(leg, 0, -0.22, 0, 0.31, 0.89, t < 0 ? 0.46 : 0.34, coat);
+      shape(shin, 0, -0.28, 0, 0.155, 0.74, 0.18, coat);
+      shape(shin, 0, -0.49, 0, 0.17, 0.25, 0.19, white);
+      part(shin, 0, -0.615, 0.035, 0.194, 0.17, 0.26, hoof, round);
+      legs.push({ leg, shin, s, t });
+    }
+    if (index === 2) {
+      const wing = group(body, s * 0.35, 1.55, 0.28);
+      for (let i = 0; i < 10; i++) {
+        const feather = shape(
+          wing,
+          s * (0.42 + 0.157 * i),
+          0.03 * i,
+          -0.56 + i * 0.085,
+          0.44,
+          0.17,
+          1.55 - i * 0.045,
+          i % 2 ? 0x99defa : 0xf8f2ff,
+        );
+        feather.rotation.y = -s * (0.12 + i * 0.088);
+      }
+      shape(wing, s * 0.87, 0.17, 0.09, 1.8, 0.33, 0.64, mane).rotation.z =
+        s * 0.16;
+      batch(wing);
+      wings.push({ wing, s });
+    }
+  }
+  batch(head);
+  batch(body);
+  const shade = new T.Mesh(new T.PlaneGeometry(2.2, 3.2), shadow);
+  shade.rotation.x = -pi / 2;
+  shade.position.y = 0.065;
+  root.add(shade);
+  let cycle = 0;
+  function animate(dt: number, pace: number, flying: boolean) {
+    cycle += dt * (flying ? 6 : 3 + pace * 9);
+    shade.visible = !flying;
+    body.position.y = flying
+      ? 0.065 * Math.sin(cycle)
+      : 0.06 * pace * Math.abs(Math.sin(cycle));
+    head.rotation.x = 0.075 * Math.cos(cycle) * pace;
+    for (const { leg, shin, s, t } of legs) {
+      const step = Math.sin(cycle) * s * t;
+      leg.rotation.x = flying ? 0.4 : 0.52 * pace * step;
+      shin.rotation.x = flying
+        ? 0.62
+        : Math.max(0, Math.cos(cycle) * s * t) * pace * 0.67;
+    }
+    for (const { wing, s } of wings) {
+      wing.scale.x = flying ? 1 : 0.48;
+      wing.rotation.z = s * (flying ? 0.56 * Math.sin(cycle) : 0.3);
+      wing.rotation.y = s * (flying ? 0 : 1.26);
+    }
+  }
+  animate(0, 0, false);
+  return {
+    name,
+    root,
+    animate,
+    home: root.position.clone(),
+    yaw: 0,
+    radius: 1.49,
+    canFly: index === 2,
+  };
+}
+export const horses = [
+  horse(0, "Pferd", 0xa55429, 0x362022),
+  horse(1, "Einhorn", 0xfff6e8, 0xf167b0),
+  horse(2, "Alihorn", 0xd9eaff, 0x7761df),
+];

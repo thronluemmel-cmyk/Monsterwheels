@@ -153,3 +153,25 @@ aside:empty,
     flex-direction: column;
   }
 }
+#flight {
+  position: fixed;
+  right: 16px;
+  bottom: 72px;
+}
+#flight button {
+  padding: 18px 12px;
+  background: #23324be8;
+}
+#flight button:active {
+  background: #9856de;
+}
+@media (pointer: coarse), (max-width: 800px) {
+  #flight {
+    bottom: max(20px, env(safe-area-inset-bottom));
+  }
+  #flight button {
+    display: block;
+    width: 94px;
+    margin-top: 5px;
+  }
+}

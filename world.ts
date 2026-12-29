@@ -101,15 +101,16 @@ function block(
   c: number,
   y = 0,
 ) {
-  solids.push([x, z, w / 2, d / 2]);
+  solids.push([x, z, w / 2, d / 2, y + h + 1]);
   return part(fixed, x, y + h / 2, z, w, h, d, c);
 }
-export function blocked(x: number, z: number, r: number) {
+export function blocked(x: number, z: number, r: number, altitude = 0) {
   return (
     Math.abs(x) > 115 - r ||
     Math.abs(z) > 154 - r ||
     solids.some(
-      ([a, b, w, d]) =>
+      ([a, b, w, d, top = 10]) =>
+        altitude <= top &&
         Math.hypot(
           Math.max(0, Math.abs(a - x) - w),
           Math.max(0, Math.abs(b - z) - d),
@@ -192,6 +193,7 @@ for (let i = 0; i < 78; i++) {
 function tree(x: number, z: number) {
   const y = ground(x, z);
   block(x, z, 0.55, 0.55, 4, 0x65402d, y);
+  solids.push([x, z, 1.65, 1.65, y + 8]);
   for (let i = 0; i < 3; i++)
     box(
       x,
@@ -352,5 +354,36 @@ export function batch(parent: T.Group) {
     m.castShadow = m.receiveShadow = true;
     parent.add(m);
   }
+}
+
+// Three open stalls beside the garage.
+const wood = 0x985230,
+  trim = 0xf5dfaa;
+box(35, 0.018, -2, 23, 0.035, 21, 0xc49965);
+block(35, -12, 18, 0.4, 4, wood);
+for (const x of [26, 32, 38, 44]) {
+  block(x, -8, 0.22, 8, 1.54, wood);
+  for (const z of [-12, -4]) block(x, z, 0.35, 0.35, 4.2, trim);
+  for (const y of [0.4, 1.4]) box(x, y, -8, 0.27, 0.12, 8, trim);
+}
+for (const side of [-1, 1]) {
+  box(35, 4.88, -8 + side * 2.35, 19, 0.24, 5.25, 0x793329).rotation.x =
+    side * 0.37;
+  box(35, 4, -8 + side * 4.8, 19, 0.24, 0.25, trim);
+}
+sign(fixed, "REITSTALL", 35, 5.18, -3, 6, 1.18);
+for (const [i, name] of ["PFERD", "EINHORN", "ALIHORN"].entries()) {
+  const x = 29 + i * 6;
+  sign(fixed, name, x, 3.55, -3.6, 3.7, 0.76);
+  for (const side of [-1, 1]) {
+    box(x + side * 2.13, 0.36, -5, 1.1, 0.72, 1.4, 0xe5ac46);
+    box(x + side * 2.13, 0.375, -5, 0.14, 0.76, 1.42, wood);
+  }
+}
+export function underRoof(x: number, z: number, r = 0) {
+  return (
+    (Math.abs(x) < 15 + r && Math.abs(z) < 12 + r) ||
+    (Math.abs(x - 35) < 9.6 + r && Math.abs(z + 8) < 5 + r)
+  );
 }
 batch(fixed);
