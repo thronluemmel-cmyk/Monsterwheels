@@ -1,4 +1,6 @@
-# Monster Wheels · 0.6.1
+# Monster Wheels · 0.6.2
+
+Ab 0.6.2 wechseln die Musikstücke je nach Gebiet und beim Reiten. Der Tonknopf schaltet zwischen Musik mit Effekten, nur Effekten und Stille um. Straßenautos driften in schnellen Asphaltkurven mit hörbarem Quietschen und sichtbaren Reifenspuren.
 
 In Version 0.6.1 hat der See Buchten und Landzungen. Robben und Capybaras wechseln zwischen Ufer und Wasser. Haie schwimmen im See. Auf der Offroad-Bahn gibt es zusätzliche Felsfelder und durchfahrbare Matschpfützen mit Schlammspritzern.
 

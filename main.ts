@@ -1,3 +1,5 @@
+import { mix, startSound } from "./soundtrack";
+import { grip, slide, slip, printTracks } from "./drift";
 import { wildlife, spray } from "./wildlife";
 import { mudDepth, animateMud } from "./world";
 import { boat, moor, sail, waterFrame, dragonFrame } from "./adventure";
@@ -163,6 +165,7 @@ customize();
 ui("avatar").onsubmit = (e) => {
   e.preventDefault();
   customize();
+  startSound();
   observer.disconnect();
   start.hidden = true;
   resize();
@@ -203,6 +206,7 @@ function visit() {
   f.sandbox.add("allow-scripts", "allow-same-origin", "allow-pointer-lock");
   f.src = door.url;
   portal.hidden = false;
+  grip();
   portal.append(f);
   f.focus();
 }
@@ -424,6 +428,7 @@ function awaken() {
 }
 ui("magic").onclick = awaken;
 function reset() {
+  grip();
   boating = false;
   moor();
   workshop = false;
@@ -598,6 +603,7 @@ function change() {
         continue;
       hero.position.set(x, surface(new T.Vector3(x, p.y, z)) + 0.05, z);
       hero.visible = true;
+      grip();
       active = undefined;
       heading += look;
       look = 0;
@@ -942,8 +948,16 @@ function update(dt: number) {
     }
     heading = active.yaw;
     if (drag < 0) look *= Math.exp(-4 * dt);
-    x = Math.sin(heading) * speed * dt;
-    z = Math.cos(heading) * speed * dt;
+    const asphalt =
+      onRoad &&
+      !upstairs &&
+      !active.truck &&
+      p.z < -15 &&
+      p.x < 230 &&
+      !inRamp(p.x, p.z);
+    const motion = heading + slide(dt, steer, speed, asphalt);
+    x = Math.sin(motion) * speed * dt;
+    z = Math.cos(motion) * speed * dt;
     for (const w of active.wheels) w.rotation.x += (speed * dt) / active.r;
   } else {
     const moving = Math.min(1, Math.hypot(steer, drive)),
@@ -957,6 +971,10 @@ function update(dt: number) {
   const r = active?.radius ?? 0.39;
   const oldZ = p.z;
   moveAlongEdges(p, x, z, r);
+  if (active) {
+    if (contact || p.z >= -15 || p.x >= 230) grip();
+    else printTracks(p, heading, active.wheels);
+  }
   if (oldZ < -36 && inRamp(p.x, p.z)) upstairs = true;
   if (p.z < -36) upstairs = false;
   if (upstairs && p.x >= 4 && p.x <= 12) {
@@ -1249,6 +1267,18 @@ let last = performance.now();
 function frame(now: number) {
   let remaining = Math.min(0.1, (now - last) / 1000);
   last = now;
+  if (start.hidden) {
+    const p = (active?.root || mount?.root || hero).position;
+    const song =
+      mount && !isHeli()
+        ? "ride"
+        : p.z < 15
+          ? "city"
+          : p.x < 12 && p.z < 575
+            ? "metal"
+            : "ride";
+    mix(song, Math.abs(slip), menu.open || !portal.hidden || !!lift);
+  }
   if (!start.hidden && previewDirty) preview();
   if (!start.hidden || !portal.hidden) {
     requestAnimationFrame(frame);
