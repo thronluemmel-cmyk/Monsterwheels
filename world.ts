@@ -156,12 +156,8 @@ export function blocked(
     )
   );
 }
-export function outer(x: number, z: number) {
-  return Math.hypot(x + 104, z - clamp(z, 100, 472)) - 84;
-}
-export function track(x: number, z: number) {
-  return Math.hypot(x + 26, z - clamp(z, 48, 112)) - 26;
-}
+import { dirt } from "./courses";
+export const track = (x: number, z: number) => dirt.nearest(x, z);
 export const lake = { x: 140, z: 706, radius: Math.sqrt((172 * 450) / pi) };
 // Shared radial outline. Keep the sandy landing and jetty in sheltered water.
 export function coast(a: number) {
@@ -204,28 +200,17 @@ function lakePath(z: number) {
 }
 const pools = [
   [0, 36, 5.6, 7],
-  [1, 96, 6, 9],
-  [-29, 138, 8, 5],
-  [-52, 51, 5, 7],
-  [-26, 22, 6, 4],
-  ...[-188, -20].flatMap((x, i) =>
-    [174, 226, 304, 382, 460].map((z, j) => [
-      x + ((j % 3) - 1) * 2,
-      z + (i && j < 2 ? 14 : 0),
-      5 + (j % 2),
-      7 + (j % 3),
-    ]),
-  ),
-  [-104, 556, 8, 5],
-  [-164, 531, 6, 6],
-  [-44, 531, 6, 6],
-  [-176, 58, 5, 6],
+  [0, 96, 6, 9],
+  ...Array.from({ length: 18 }, (_, i) => {
+    const [x, z] = dirt.route(105 + (i * (dirt.lap - 160)) / 18);
+    return [x, z, 5 + (i % 2), 5 + (i % 3)];
+  }),
 ];
 function edge(a: number, x: number) {
   return 1 + 0.09 * Math.sin(3 * a + x) + 0.065 * Math.cos(7 * a - x);
 }
 export function mudDepth(x: number, z: number) {
-  if (x > 9 || x < -202 || z < 16 || z > 565) return 0;
+  if (x > 9 || x < -225 || z < 16 || z > 565) return 0;
   for (const [a, b, w, d] of pools) {
     if (Math.abs(x - a) > w * 1.2 || Math.abs(z - b) > d * 1.2) continue;
     const u = (x - a) / w,
@@ -255,31 +240,23 @@ function dryGround(x: number, z: number) {
       5 * Math.sin(0.14 * z + 0.08 * x);
     return rise * (39 + smooth(ridgeDistance(x, z), 5, 36) * (7 + crags));
   }
-  if (z > 156 && x > 0) return 0;
-  if (z > 265 && z < 460 && x < 0) {
-    const road = clamp(1 - Math.abs(outer(x, z)) / 12, 0, 1);
-    const rollers = 2.6 * (1 - Math.cos(((z - 265) * pi) / 19.5));
-    const blend =
+  if (z < 20 || z > 573 || x > 12 || x < -225) return 0;
+  const d = track(x, z);
+  if (d > 13) return 0;
+  const blend =
+    (1 - T.MathUtils.smoothstep(d, 6, 13)) * T.MathUtils.smoothstep(z, 20, 32);
+  const bank = blend * T.MathUtils.smoothstep(d, 4, 10) * 1.5;
+  if (z > 156 || x < -85) {
+    const rollers = 2.3 * (1 - Math.cos(((z - 265) * pi) / 19.5));
+    const u =
       T.MathUtils.smoothstep(z, 265, 280) *
       (1 - T.MathUtils.smoothstep(z, 445, 460));
     return (
-      road *
-      (rollers * blend + 3 * Math.sin(z * 0.09 + x * 0.035) ** 2 * (1 - blend))
+      bank +
+      blend *
+        (rollers * u + 2.6 * Math.sin(z * 0.09 + x * 0.035) ** 2 * (1 - u))
     );
   }
-  if (z > 156 || (x < -85 && z > 20))
-    return (
-      Math.max(0, 1 - Math.abs(outer(x, z)) / 12) *
-      Math.pow(Math.sin(z * 0.09 + x * 0.035), 2) *
-      3
-    );
-  if (z < 22) return 0;
-  const bank =
-    clamp((10 - track(x, z)) / 3, 0, 1) *
-    clamp((z - 22) / 10, 0, 1) *
-    clamp((Math.abs(x) - 10) / 9, 0, 1) *
-    clamp(Math.abs(z - 80) / 16 - 2, 0, 1) *
-    clamp((track(x, z) + 3) * 0.26, 0, 3);
   const jump =
     clamp((z - 54) / 13, 0, 1) *
     clamp((71 - z) / 4, 0, 1) *
@@ -289,7 +266,7 @@ function dryGround(x: number, z: number) {
     clamp((18 - Math.abs(x + 52)) / 9, 0, 1) *
     Math.max(0, 1 + Math.cos((z - 82) * 0.074)) *
     3.2;
-  return bank + jump + hill;
+  return bank + jump + hill * blend;
 }
 let seed = 42;
 function rand() {
@@ -318,7 +295,8 @@ function ridingPath(x: number, z: number) {
 // Separate tiles so distant terrain is culled on mobile.
 for (let tx = -240; tx < 460; tx += 120)
   for (let tz = -660; tz < 900; tz += 120) {
-    const detail = tz < 0 ? 8 : tz >= 540 ? 48 : 80;
+    const detail =
+      tz < -60 || (tz === -60 && tx >= 0) ? 8 : tz >= 540 ? 48 : 80;
     const terrain = new T.PlaneGeometry(120, 120, detail, detail)
         .rotateX(-pi / 2)
         .translate(tx + 60, 0, tz + 60),
@@ -327,7 +305,7 @@ for (let tx = -240; tx < 460; tx += 120)
     for (let i = 0; i < pos.count; i++) {
       const x = pos.getX(i),
         z = pos.getZ(i),
-        a = Math.min(Math.abs(track(x, z)), Math.abs(outer(x, z)));
+        a = track(x, z);
       pos.setY(i, ground(x, z));
       const color =
         z > 516 && shore(x, z) < (z < 580 && Math.abs(x - 140) < 80 ? 23 : 5)
@@ -395,7 +373,7 @@ function tree(x: number, z: number) {
 for (let i = 0; i < 220; i++) {
   const x = rand() * 224 - 112,
     z = 22 + rand() * 127;
-  if (Math.abs(outer(x, z)) < 10) continue;
+
   if (x > 9 && (z < 123 || x > 51 || Math.abs(x - 38) < 8)) continue;
   if (Math.abs(track(x, z)) < 11 || (Math.abs(x) < 13 && z < 58)) continue;
   if (i % 3 === 0) tree(x, z);
@@ -405,36 +383,25 @@ for (let i = 0; i < 220; i++) {
     box(x, ground(x, z), z, s, s * 0.58, s, 0x776b62, stone).rotation.y = i;
   }
 }
-for (const side of [-1, 1]) {
-  for (let z = 50; z < 112; z += 6) {
-    const x = side * 8.6;
-    bumps.push([x, z, 0.12, 0.12, 0.94, 1, 0]);
-    box(x, ground(x, z) + 0.45, z, 0.24, 0.9, 0.24, white);
-    box(x, ground(x, z) + 0.83, z, 0.28, 0.24, 0.28, orange);
-  }
-  for (let deg = 0; deg < 180; deg += 6) {
-    const a = (deg * pi) / 180,
-      x = -26 + 35 * Math.cos(a),
-      z = 80 + side * (32 + 35 * Math.sin(a));
-    if (side < 0 && Math.abs(x) < 15) continue;
+for (let i = 0; i < Math.floor(dirt.lap / 6); i++) {
+  for (const side of [-1, 1]) {
+    const [x, z, a] = dirt.route(i * 6, side * 9.3);
+    if ((z < 50 && x > -16) || track(x, z) < 7) continue;
+    const rail = i % 8 >= 5,
+      w = rail ? 0.55 : 0.26,
+      d = rail ? 4.7 : 0.26;
     box(
       x,
-      ground(x, z) + 0.45,
+      ground(x, z) + 0.49,
       z,
-      0.7,
-      0.9,
-      3.55,
-      deg % 12 ? orange : white,
-    ).rotation.y = -side * a;
-    bumps.push([
-      x,
-      z,
-      0.35,
-      1.78,
-      0.9,
-      Math.cos(-side * a),
-      Math.sin(-side * a),
-    ]);
+      w,
+      0.98,
+      d,
+      i % 2 ? white : orange,
+    ).rotation.y = a;
+    if (!rail)
+      box(x, ground(x, z) + 0.91, z, 0.29, 0.2, 0.29, i % 2 ? orange : white);
+    bumps.push([x, z, w / 2, d / 2, 1, Math.cos(a), Math.sin(a)]);
   }
 }
 sign(fixed, "AIR TIME", -10, 3, 51, 6, 1.2, pi);
@@ -449,6 +416,17 @@ for (let i = 0; i < 5; i++)
       0.45,
       white,
     ).rotation.set(-0.26, s * 0.45, 0, "XYZ");
+export const snacks = [
+  [-125, -90],
+  [125, -290],
+  [-75, -530],
+];
+const civic: [number, number, string, number, number][] = [
+  [-75, -210, "FEUERWEHR", 0xe74736, 10],
+  [75, -490, "POLIZEI", 0x1465ce, 13],
+  [125, -170, "STUDIO • MODE", 0xf747a8, 32],
+  [-25, -410, "DR. FUNKE", 0x7826bd, 43],
+];
 // Continue the city grid north, preserving its original junctions.
 for (let x = -200; x <= 200; x += 50) {
   for (let z = -646; z < -15; z += 6)
@@ -457,8 +435,11 @@ for (let x = -200; x <= 200; x += 50) {
   if (x === 200) continue;
   for (let z = -610; z <= -50; z += 40) {
     const a = x + 25;
-    if (Math.abs(a) === 25 && z === -50) continue;
-    if ((z === -50 && Math.abs(a) === 75) || (z === -90 && Math.abs(a) === 25))
+    if (
+      [...snacks, ...civic, [-25, -330], [25, -50]].some(
+        ([u, v]) => a === u && z === v,
+      )
+    )
       continue;
     // The curb follows the visible block, with a round instead of square corner.
     box(a, 0.115, z, 34, 0.23, 24, 0xa7aab0);
@@ -500,6 +481,60 @@ for (let z = -630; z < -15; z += 40)
   for (let x = -194; x < 200; x += 6)
     if (Math.abs(x % 50) > 6 && Math.abs(x % 50) < 44)
       box(x, 0.025, z, 3, 0.025, 0.18, white);
+// Eastbound access boulevard from the city, with a separate lane to the paddock.
+box(327, 0.015, -70, 254, 0.03, 20, 0x394251);
+box(444, 0.015, -202, 20, 0.03, 266, 0x394251);
+for (let x = 208; x < 432; x += 8) box(x, 0.047, -70, 4, 0.02, 0.23, white);
+for (let z = -83; z > -328; z -= 8) box(444, 0.047, z, 0.23, 0.02, 4, white);
+for (const side of [-1, 1]) {
+  box(318, 0.046, -70 + side * 9, 232, 0.02, 0.26, orange);
+  box(444 + side * 9, 0.046, -206, 0.24, 0.02, 254, orange);
+}
+for (const [x, z, yaw, label] of [
+  [0, -79, 0, "NORDRING  →"],
+  [190, -70, -pi / 2, "NORDRING  ↑"],
+  [452, -70, -pi / 2, "←  BOXENGASSE"],
+  [444, -313, 0, "BOXEN  ↑"],
+  [444, -92, pi, "CITY  →"],
+] as const) {
+  for (const side of [-1, 1])
+    box(
+      x + side * 7.6 * Math.cos(yaw),
+      3.7,
+      z - side * 7.6 * Math.sin(yaw),
+      0.25,
+      7.4,
+      0.25,
+      steel,
+    );
+  sign(fixed, label, x, 6.6, z, 15.6, 2.4, yaw, "#114677");
+}
+for (let x = 22; x < 435; x += 25) {
+  box(x, 0.052, -67, 3.8, 0.024, 0.24, 0x37edfc);
+  for (const side of [-1, 1])
+    box(
+      x + 1.24,
+      0.052,
+      -67 + side * 0.65,
+      1.96,
+      0.024,
+      0.28,
+      0x37edfc,
+    ).rotation.y = side * 0.75;
+}
+for (let z = -93; z > -415; z -= 22) {
+  box(443, 0.055, z, 0.24, 0.024, 3.8, 0x37edfc);
+  for (const side of [-1, 1])
+    box(
+      443 + side * 0.65,
+      0.055,
+      z - 1.24,
+      0.28,
+      0.024,
+      1.96,
+      0x37edfc,
+    ).rotation.y = side * 0.75;
+}
 // Drive-through workshop
 box(0, 0.02, 0, 30, 0.04, 24, 0x717c82);
 box(0, 8.2, 0, 30, 0.4, 24, steel);
@@ -1134,13 +1169,6 @@ for (const x of [56, 66]) {
     ).rotation.y = pi / 2;
   }
 }
-for (let i = 0; i < 60; i++) {
-  const a = (i * pi) / 30,
-    x = -104 + 96 * Math.cos(a),
-    z = (i < 30 ? 472 : 100) + 96 * Math.sin(a);
-  if (z > 38 && x < -18)
-    box(x, 0.7, z, 0.35, 1.4, 0.35, i % 2 ? white : orange);
-}
 for (let i = 0; i < 90; i++) {
   const x = 105 + rand() * 117,
     z = 17 + rand() * 58;
@@ -1152,12 +1180,22 @@ for (let i = 0; i < 4; i++) {
   block(x, -19, 0.3, 0.3, 4.5, wood);
   block(x - 3, -16, 0.25, 6, 1.5, wood);
 }
-block(-25, -51, 28, 14, 7, 0x252a26);
-box(-25, 6, -42, 29, 0.45, 5, black);
+block(-25, -331.0, 28, 14, 7, 0x252a26);
+box(-25, 6, -322.0, 29, 0.45, 5, black);
 for (let i = -14; i <= 14; i++)
-  box(-25 + i, 3.2, -43.9, 0.11, 6.4, 0.21, 0x424a40);
-for (const x of [-39, -28, -22, -11]) box(x, 3, -41, 0.5, 6, 0.5, steel);
-sign(fixed, "WKST   /   WÄCHTERKASTE", -25, 5.25, -40, 15, 1.4, 0, "#191f19");
+  box(-25 + i, 3.2, -323.9, 0.11, 6.4, 0.21, 0x424a40);
+for (const x of [-39, -28, -22, -11]) box(x, 3, -321.0, 0.5, 6, 0.5, steel);
+sign(
+  fixed,
+  "WKST   /   WÄCHTERKASTE",
+  -25,
+  5.25,
+  -320.0,
+  15,
+  1.4,
+  0,
+  "#191f19",
+);
 for (const [i, n] of [2, 3, 5, 1, 7, 8, 10].entries()) {
   const x = -37 + i * 4;
   const map = new T.TextureLoader().load("./" + n + ".webp");
@@ -1166,10 +1204,10 @@ for (const [i, n] of [2, 3, 5, 1, 7, 8, 10].entries()) {
     new T.PlaneGeometry(3.35, 3.35),
     new T.MeshBasicMaterial({ map, transparent: true }),
   );
-  panel.position.set(x, 2.52, -41.8);
+  panel.position.set(x, 2.52, -321.8);
   fixed.add(panel);
-  box(x, 0.52, -42, 3.6, 0.98, 2, steel);
-  box(x, 4.43, -42, 3.2, 0.08, 0.28, white);
+  box(x, 0.52, -322.0, 3.6, 0.98, 2, steel);
+  box(x, 4.43, -322.0, 3.2, 0.08, 0.28, white);
 }
 for (const x of [-33, -17]) {
   const pane = new T.Mesh(
@@ -1181,10 +1219,10 @@ for (const x of [-33, -17]) {
       depthWrite: false,
     }),
   );
-  pane.position.set(x, 2.3, -40.65);
+  pane.position.set(x, 2.3, -320.65);
   fixed.add(pane);
 }
-solids.push([-25, -42, 14, 1.5, 7]);
+solids.push([-25, -322.0, 14, 1.5, 7]);
 // Alternating trail markers, spruce slopes and rocky outcrops.
 for (let i = 0; i < 750; i++) {
   const x = 234 + rand() * 218,
@@ -1220,20 +1258,18 @@ marker(42, returnZ(42) + 5, "STALL →", pi / 2);
 marker(151, 244, "SEE ↑", pi);
 marker(420, 175, "GIPFELWEG", pi);
 
-for (let z = 160; z < 468; z += 10) {
-  for (const x of [-198, -10]) {
-    box(x, 0.8, z, 0.36, 1.6, 0.36, z % 20 ? orange : white);
-    box(x, 1.65, z, 0.42, 0.18, 0.42, steel);
-  }
-  if (z % 30 === 0)
-    for (let i = 0; i < 4; i++) tree(-140 + rand() * 75, z + rand() * 16);
+for (let i = 0; i < 130; i++) {
+  const x = -208 + rand() * 184,
+    z = 163 + rand() * 357;
+  if (track(x, z) > 15) tree(x, z);
 }
 for (let i = 0; i < 400; i++) {
   const a = rand() * 2 * pi,
     r = coast(a) + 8 + rand() * 38,
     x = 140 + r * Math.sin(a),
     z = 706 + r * Math.cos(a);
-  if (z > 893 || (z < 590 && Math.abs(x - 140) < 88)) continue;
+  if (track(x, z) < 13 || z > 893 || (z < 590 && Math.abs(x - 140) < 88))
+    continue;
   tree(x, z);
 }
 // Side ramp and rooftop display tiers
@@ -1260,7 +1296,7 @@ for (const side of [-1, 1]) {
   box(0, 20.5, side * 12.34, 26, 2.4, 0.28, black);
 }
 solids.push(
-  [-75, -38.5, 1.2, 2.4, 3],
+  [-75, -198.5, 1.2, 2.4, 3],
   [448, -429, 0.7, 1.4, 3],
   [455, -411, 0.55, 36, 5],
 );
@@ -1312,12 +1348,7 @@ for (let row = 0; row < 4; row++) {
 // Civic buildings and the fashion district.
 const pink = 0xf747a8,
   cyan = 0x26e6df;
-for (const [x, z, title, c, h] of [
-  [-75, -50, "FEUERWEHR", red, 10],
-  [75, -50, "POLIZEI", 0x1465ce, 13],
-  [25, -90, "STUDIO • MODE", pink, 32],
-  [-25, -90, "DR. FUNKE", 0x7826bd, 43],
-] as const) {
+for (const [x, z, title, c, h] of civic) {
   block(x, z, 27, 15, h, c);
   for (let j = 8; j < h; j += 3) {
     box(x, j, z, 27.34, 1.84, 15.4, glass);
@@ -1337,7 +1368,7 @@ for (const [x, z, title, c, h] of [
       );
   }
   sign(fixed, title, x, 6.5, z + 7.95, 21, 1.96);
-  if (x === 25) {
+  if (c === pink) {
     for (const s of [-1, 1]) {
       box(x + 8 * s, 3, z + 7.93, 2.3, 3.8, 0.26, pink);
       box(x + 8 * s, 4, z + 7.93, 4.1, 1.3, 0.28, pink);
@@ -1352,7 +1383,7 @@ for (const s of [-1, 1]) {
         new T.Vector3(
           -25 + s * (10 + 2 * Math.cos(i * 0.52)),
           6 + i,
-          -80 + 1.2 * Math.sin(i * 0.52),
+          -400 + 1.2 * Math.sin(i * 0.52),
         ),
     ),
   );
@@ -1362,8 +1393,8 @@ for (const s of [-1, 1]) {
       new T.MeshStandardMaterial({ color: cyan, emissive: 0x086464 }),
     ),
   );
-  box(-25 + 6 * s, 47, -90, 0.32, 10, 0.32, steel);
-  box(-25 + 6 * s, 52, -90, 2, 2, 2, cyan, stone);
+  box(-25 + 6 * s, 47, -410, 0.32, 10, 0.32, steel);
+  box(-25 + 6 * s, 52, -410, 2, 2, 2, cyan, stone);
 }
 const crawlers = [-1, 0, 1].map((side, i) => {
   const g = new T.Group();
@@ -1379,12 +1410,13 @@ const crawlers = [-1, 0, 1].map((side, i) => {
   }
   return { g, legs, side };
 });
-export const snacks = [
-  [-64, -19],
-  [21, 142],
-  [161, 519],
-];
 for (const [x, z] of snacks) {
+  box(x, 0.008, z, 34, 0.016, 24, 0x646e7a);
+  for (const side of [-1, 1]) {
+    tree(x + side * 13, z - 8);
+    for (let i = 0; i < 4; i++)
+      box(x + side * (6 + i * 3), 0.028, z + 5, 0.12, 0.02, 6, white);
+  }
   block(x, z, 8, 4, 3.65, 0xffa639);
   box(x, 2, z + 2.06, 6.9, 2.5, 0.18, steel);
   box(x, 1.24, z + 2.45, 7.6, 0.24, 1.2, white);
@@ -1496,7 +1528,11 @@ bubbles.frustumCulled = false;
 const mat4 = new T.Matrix4();
 export function animateTown(t: number, p: T.Vector3) {
   crawlers.forEach(({ g, legs, side }, i) => {
-    g.position.set(-25 + side * 6, 23 + 12 * Math.sin(t * 0.38 + i * 2), -80.1);
+    g.position.set(
+      -25 + side * 6,
+      23 + 12 * Math.sin(t * 0.38 + i * 2),
+      -400.1,
+    );
     legs.forEach((v, j) => (v.rotation.z = 0.51 * Math.sin(5 * t + j)));
   });
   pool.visible = Math.hypot(p.x - 120, p.z - 535) < 95;
@@ -1653,23 +1689,11 @@ function boulder(x: number, z: number, i: number) {
   m.rotation.y = i * 1.82;
   bumps.push([x, z, 0.35 * r, 0.32 * r, h, 1, 0]);
 }
-for (let i = 0; i < 132; i++) {
-  const x = i % 2 ? -20 : -188,
-    z = 150 + Math.floor(i / 2) * 5;
-  boulder(x + Math.sin(i * 2.14) * 6, z, i);
+for (let i = 0; i < 236; i++) {
+  const [x, z] = dirt.route((i * dirt.lap) / 236, 6 * Math.sin(i * 2.14));
+  if (Math.abs(x) < 8 && z < 82) continue;
+  boulder(x, z, i);
 }
-for (let i = 0; i < 50; i++) {
-  const a = (pi * i) / 49,
-    r = 84 + 6 * Math.sin(i * 2.2);
-  boulder(-104 + r * Math.cos(a), 472 + r * Math.sin(a), i);
-}
-for (let i = 0; i < 42; i++) {
-  const a = (i * pi) / 21,
-    r = 26 + 5 * Math.sin(i * 2.19);
-  boulder(-26 + r * Math.cos(a), (i < 21 ? 112 : 48) + r * Math.sin(a), i);
-}
-for (let i = 0; i < 12; i++)
-  boulder((i % 2 ? -52 : 0) + 4.5 * Math.sin(i * 2), 49 + i * 5, i);
 batch(fixed);
 
 function grid(rows: number[][]) {

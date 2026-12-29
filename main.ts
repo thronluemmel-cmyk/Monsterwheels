@@ -23,7 +23,6 @@ import {
   clamp,
   followLight,
   track,
-  outer,
   washEffects,
   pi,
 } from "./world";
@@ -200,16 +199,38 @@ function locationAction() {
     ui("submit").textContent = "Übernehmen & zurück";
   }
 }
-ui("places").onclick = () => {
+import { atlas } from "./atlas";
+function showMap(north: boolean) {
+  popup(north ? "Stadt & Nordring" : "Offroad & Bergsee");
+  option("Weiter", closePanel);
+  option(north ? "Süden" : "Norden", () => showMap(!north));
+  option("Schnellreise", destinations);
+  const p = (current()?.root || hero).position;
+  panel.insertAdjacentHTML(
+    "beforeend",
+    atlas(p, north) +
+      '<div class="guide">' +
+      (north
+        ? "Von der Garage Richtung Stadt. An der zweiten Kreuzung rechts abbiegen und den <b>türkisen Pfeilen</b> zur Boxengasse folgen."
+        : "Die orange Strecke beginnt hinter der Garage.") +
+      "</div>",
+  );
+  panel.scrollTop = 0;
+}
+ui("places").onclick = () =>
+  showMap((current()?.root || hero).position.z <= 15);
+function destinations() {
   popup("Schnellreise");
   for (const [name, x, z, a] of [
     ["🏁 Boxengasse", 442, -429, pi / 2],
-    ["✦ Mode & Haare", 25, -78, pi],
+    ["WKST", -25, -317, pi],
+    ["Gruselhaus", 23, -41, pi],
+    ["✦ Mode & Haare", 125, -158, pi],
     ["Aquarium", 120, 547, pi],
     ["See-Shop", 146, 537, pi],
-    ["Feuerwehr", -68, -34, pi],
-    ["Polizei", 75, -34, pi],
-    ["Labor", -25, -76, pi],
+    ["Feuerwehr", -68, -196, pi],
+    ["Polizei", 75, -476, pi],
+    ["Labor", -25, -396, pi],
     ["Garage · Rampe", -44, 7, pi / 2],
     ["Tribüne ansehen", 0, 72, pi],
     ...snacks.map(([x, z], i) => ["Imbiss " + (i + 1), x, z + 6, pi] as const),
@@ -218,8 +239,9 @@ ui("places").onclick = () => {
       travel(x, z, a);
       if (name === "Tribüne ansehen") pitch = -0.27;
     });
+  option("Zur Karte", () => showMap(true));
   option("Zurück", closePanel);
-};
+}
 ui("interact").onclick = locationAction;
 function hud(p: T.Vector3) {
   const stopped = Math.abs(speed) < 0.85 && !flying && !boating && !lift;
@@ -227,8 +249,8 @@ function hud(p: T.Vector3) {
   if (stopped && !race.phase) {
     if (snacks.some(([x, z]) => Math.hypot(p.x - x, p.z - z - 4) < 6))
       place = "Imbiss";
-    if (Math.hypot(p.x - 25, p.z + 79) < 7 && !mount) place = "Mode & Haare";
-    if (Math.hypot(p.x - 448, p.z + 429) < 7 && !active && !mount)
+    if (Math.hypot(p.x - 125, p.z + 159) < 7 && !mount) place = "Mode & Haare";
+    if (Math.hypot(p.x - 448, p.z + 429) < 9 && !active && !mount)
       place = "Boxencomputer";
   }
   const b = ui("interact");
@@ -244,7 +266,12 @@ function hud(p: T.Vector3) {
     ui("action").hidden = true;
     ui("zone").textContent = "Nordring";
   } else if (p.x > 230 && p.z < 0)
-    ui("zone").textContent = p.x > 436 ? "Boxengasse" : "Nordring";
+    ui("zone").textContent =
+      p.x > 436 && p.z < -318
+        ? "Boxengasse"
+        : p.z > -92 || p.x > 436
+          ? "Zufahrt Nordring"
+          : "Nordring";
   else if (Math.abs(p.x - 120) < 9 && Math.abs(p.z - 535) < 10)
     ui("zone").textContent = "Aquarium";
   else if (Math.abs(p.x - 146) < 5 && Math.abs(p.z - 529) < 5)
@@ -425,7 +452,7 @@ const doors = [
     z: 119,
     url: "https://thronluemmel-cmyk.github.io/revier-spiel/",
   },
-  { name: "WKST · Kollektion", x: -25, z: -39, url: "./shop.html" },
+  { name: "WKST · Kollektion", x: -25, z: -319, url: "./shop.html" },
 ];
 let door: (typeof doors)[number] | undefined;
 function visit() {
@@ -611,9 +638,7 @@ function condition(dt: number) {
   if (!flying || !isHeli()) {
     const mud =
       p.z > 15 &&
-      (Math.abs(track(p.x, p.z)) < 8 ||
-        Math.abs(outer(p.x, p.z)) < 8 ||
-        (Math.abs(p.x) < 9 && p.z < 55));
+      (Math.abs(track(p.x, p.z)) < 8 || (Math.abs(p.x) < 9 && p.z < 55));
     st.dirt = clean
       ? 0
       : Math.min(1, st.dirt + dist / (mud ? 520 : p.z > 15 ? 960 : 3800));
@@ -1299,7 +1324,6 @@ function update(dt: number) {
   const muddy =
     rider.z > 15 &&
     (Math.abs(track(rider.x, rider.z)) < 8 ||
-      Math.abs(outer(rider.x, rider.z)) < 8 ||
       (Math.abs(rider.x) < 9 && rider.z < 55));
   const distance =
     active || mount || boating

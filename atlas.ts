@@ -1,0 +1,56 @@
+import { formula, dirt } from "./courses";
+import { snacks, coast } from "./world";
+
+export function atlas(p: { x: number; z: number }, north: boolean) {
+  const line = (c: typeof formula) =>
+    c.samples
+      .filter((_, i) => !(i % 2))
+      .map((v) => v.x.toFixed(1) + "," + v.z.toFixed(1))
+      .join(" ");
+  function pin(
+    x: number,
+    z: number,
+    name: string,
+    color = "#ffbd51",
+    left = false,
+  ) {
+    return `<circle cx="${x}" cy="${z}" r="8" fill="${color}" stroke="#0a1a2a" stroke-width="3"/><text x="${x + (left ? -14 : 14)}" y="${z + 8}" text-anchor="${left ? "end" : "start"}">${name}</text>`;
+  }
+  let grid = "";
+  for (let x = -200; x <= 200; x += 50) grid += "M" + x + " -650V-15";
+  for (let z = -630; z < 0; z += 40) grid += "M-200 " + z + "H200";
+  const shore = Array.from({ length: 160 }, (_, i) => {
+    const a = (i * Math.PI) / 80;
+    return [140 + Math.sin(a) * coast(a), 706 + Math.cos(a) * coast(a)].join(
+      ",",
+    );
+  }).join(" ");
+  return `<svg class="atlas" role="img" aria-label="${north ? "Stadt und Nordring mit Zufahrt" : "Offroad, Wald und Bergsee"}" viewBox="-245 ${north ? "-670 730 731" : "-30 730 940"}">
+ <rect x="-230" y="-653" width="690" height="1553" fill="#204039" rx="14"/>
+ <rect x="-225" y="-650" width="450" height="666" fill="#20354b"/>
+ <path d="${grid}" stroke="#52657a" stroke-width="10"/>
+ <polygon points="${line(formula)}" stroke="#f4f4ea" stroke-width="17" stroke-linejoin="round" fill="none"/>
+ <polygon points="${line(formula)}" stroke="#ec6239" stroke-width="6" stroke-dasharray="14 12" fill="none"/>
+ <path d="M0 0V-70H444V-429" stroke="#22e8ee" stroke-width="10" stroke-linejoin="round" fill="none"/>
+ <path d="M122 -83l19 13 -19 13M431 -226l13 -19 13 19" fill="none" stroke="white" stroke-width="7"/>
+ <polygon points="${line(dirt)}" fill="none" stroke="#d8934a" stroke-width="17" stroke-linejoin="round"/>
+ <polygon points="${shore}" fill="#207fa7" stroke="#e9c895" stroke-width="7"/>
+ <g font-size="26" fill="white" font-weight="800" stroke="#102435" stroke-width="6" paint-order="stroke">
+ ${pin(0, 0, "Garage")}${
+   north
+     ? `
+ ${pin(444, -429, "Boxengasse", "#21eced", true)}
+ <text x="270" y="-624">Nordring</text>
+ ${pin(-25, -330, "WKST")}${pin(25, -50, "Gruselhaus")}
+ ${pin(-75, -210, "Feuerwehr")}${pin(75, -490, "Polizei")}
+ ${pin(125, -170, "Mode")}${pin(-25, -410, "Labor")}
+ ${snacks.map(([x, z], i) => pin(x, z, "Imbiss " + (i + 1), "#ff8238")).join("")}`
+     : `
+ ${pin(38, 25, "Reitstall")}${pin(88, 119, "REVIER")}
+ <text x="-210" y="586">Offroad</text><text x="55" y="328">Wald</text><text x="275" y="178">Berge</text>
+ ${pin(120, 535, "Aquarium", "#21eced", true)}${pin(146, 535, "See-Shop")}
+ <text x="89" y="714">Bergsee</text>`
+ }
+ </g>
+ <circle cx="${p.x}" cy="${p.z}" r="13" fill="#00a0ff" stroke="white" stroke-width="6"/></svg>`;
+}

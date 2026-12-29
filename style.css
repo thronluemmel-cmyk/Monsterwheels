@@ -1036,3 +1036,25 @@ aside {
 #updateNotice [hidden] {
   display: none;
 }
+.atlas {
+  display: block;
+  width: 100%;
+  height: min(45dvh, 445px);
+  margin: 7px auto;
+  touch-action: pan-y;
+}
+#panel .guide {
+  font-size: 14px;
+  line-height: 1.35;
+  color: #d4eefc;
+  margin: 8px auto;
+  touch-action: pan-y;
+}
+#panel .guide b {
+  display: inline;
+  color: #56def6;
+  background: none;
+}
+#panel .atlas * {
+  touch-action: pan-y;
+}

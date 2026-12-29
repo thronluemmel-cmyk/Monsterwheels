@@ -1,8 +1,10 @@
-# Monster Wheels · 0.7.1
+# Monster Wheels · 0.8.0
+
+Die Karte zeigt Stadt und Nordring im Norden sowie die Offroad-Bahn und den Bergsee im Süden. Am zweiten Abzweig von der Garage aus rechts den türkisen Pfeilen zur Boxengasse folgen. Im Kartenmenü bleibt die Schnellreise verfügbar. Alle drei Imbisse liegen jetzt in der Stadt. Beide Rennstrecken nutzen den Kurvenverlauf aus courses.ts für Darstellung und KI.
 
 Ab 0.7.1 sucht das Spiel automatisch nach neuen Versionen. Auf dem Startbildschirm lässt sich die Suche auch manuell anstoßen. „Update installieren“ startet das Spiel neu. Für jedes Release die Versionsnummer in package.json erhöhen und den neuen Build unter docs veröffentlichen.
 
-Über „Orte“ geht es zur Boxengasse. Am Computer einen von zehn Wagen wählen und allein oder gegen drei Gegner eine Runde fahren. Der rechte Radioknopf hält die Musikwahl beim Ortswechsel fest. Auf dem Touchscreen steuert der Stick auch Gas und Rückwärtsgang. Die Zufahrt zur Wäsche liegt jetzt seitlich am Heliport. Weitere Ziele sind das Aquarium, die Dachtribüne, die Imbisse und der Modeladen.
+Über „Karte“ und „Schnellreise“ geht es zur Boxengasse. Am Computer einen von zehn Wagen wählen und allein oder gegen drei Gegner eine Runde fahren. Der rechte Radioknopf hält die Musikwahl beim Ortswechsel fest. Auf dem Touchscreen steuert der Stick auch Gas und Rückwärtsgang. Die Zufahrt zur Wäsche liegt jetzt seitlich am Heliport. Weitere Ziele sind das Aquarium, die Dachtribüne, die Imbisse und der Modeladen.
 
 Ab 0.6.2 wechseln die Musikstücke je nach Gebiet und beim Reiten. Der Tonknopf schaltet zwischen Musik mit Effekten, nur Effekten und Stille um. Straßenautos driften in schnellen Asphaltkurven mit hörbarem Quietschen und sichtbaren Reifenspuren.
 

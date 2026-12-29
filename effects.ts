@@ -2,23 +2,8 @@ import * as T from "three";
 import { scene, ground, pi } from "./world";
 import { trackTruck } from "./models";
 const trucks = [0, 1, 2].map(trackTruck);
-const turn = 26 * pi,
-  lap = 128 + 2 * turn;
-function route(distance: number) {
-  let d = distance % lap;
-  if (d < 64) return [0, 48 + d, 0];
-  d -= 64;
-  if (d < turn)
-    return [-26 + 26 * Math.cos(d / 26), 112 + 26 * Math.sin(d / 26), -d / 26];
-  d -= turn;
-  if (d < 64) return [-52, 112 - d, -pi];
-  d -= 64;
-  return [
-    -26 - 26 * Math.cos(d / 26),
-    48 - 26 * Math.sin(d / 26),
-    -pi - d / 26,
-  ];
-}
+import { dirt } from "./courses";
+const { lap, route } = dirt;
 let distance = 0;
 export function traffic(
   dt: number,
@@ -42,7 +27,7 @@ export function traffic(
     x += Math.cos(yaw) * offset;
     z -= Math.sin(yaw) * offset;
     const flight =
-      yaw === 0 && z > 67
+      Math.abs(x) < 8 && Math.abs(yaw) < 0.35 && z > 67
         ? Math.max(0, 3.6 + 0.27 * (z - 67) - 0.034 * (z - 67) ** 2)
         : 0;
     const height = Math.max(ground(x, z), flight);
@@ -63,11 +48,17 @@ export function traffic(
     const slope =
       flight > 0
         ? 0.27 - 0.068 * (z - 67)
-        : (ground(x, z + 1) - ground(x, z - 1)) * 0.5 * Math.cos(yaw);
+        : (ground(x + Math.sin(yaw), z + Math.cos(yaw)) -
+            ground(x - Math.sin(yaw), z - Math.cos(yaw))) *
+          0.5;
     car.root.rotation.set(
       -Math.atan(slope),
       yaw,
-      x === 0 || x === -52 ? 0 : 0.1,
+      Math.atan(
+        (ground(x + Math.cos(yaw), z - Math.sin(yaw)) -
+          ground(x - Math.cos(yaw), z + Math.sin(yaw))) *
+          0.5,
+      ),
       "YXZ",
     );
     for (const w of car.wheels) w.rotation.x += (dt * 18) / car.r;
@@ -257,7 +248,7 @@ for (let i = 0; i < 24; i++) {
   }
   batch(g);
   if (i === 22) {
-    g.position.set(-75, 0, -38.5);
+    g.position.set(-75, 0, -198.5);
     continue;
   }
   const dir = i % 2 ? 1 : -1;

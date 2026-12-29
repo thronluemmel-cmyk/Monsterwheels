@@ -1,68 +1,73 @@
 import * as T from "three";
 import { scene, fixed, part, sign, pi, batch, clamp } from "./world";
-const R = 85,
-  L = 370,
-  arc = pi * R,
-  lap = L * 2 + arc * 2,
-  base = 170;
-function route(s: number, lane = 0) {
-  let d = (((s + base) % lap) + lap) % lap;
-  if (d < L) return [425 + lane, -520 + d, 0];
-  d -= L;
-  if (d < arc)
-    return [
-      340 + (R + lane) * Math.cos(d / R),
-      -150 + (R + lane) * Math.sin(d / R),
-      -d / R,
-    ];
-  d -= arc;
-  if (d < L) return [255 - lane, -150 - d, -pi];
-  d -= L;
-  return [
-    340 - (R + lane) * Math.cos(d / R),
-    -520 - (R + lane) * Math.sin(d / R),
-    -pi - d / R,
-  ];
-}
-function station(x: number, z: number) {
-  let s =
-    z > -150
-      ? L + R * Math.atan2(z + 150, x - 340)
-      : z < -520
-        ? 2 * L + arc + R * Math.atan2(-520 - z, 340 - x)
-        : x >= 340
-          ? z + 520
-          : L + arc - 150 - z;
-  return (s - base + lap) % lap;
-}
+import { formula } from "./courses";
+const { route, lap } = formula;
+const station = (x: number, z: number) => formula.nearest(x, z, true);
 const track = new T.Group();
 scene.add(track);
 const asphalt = 0x323944,
   red = 0xe53535,
   white = 0xf5f2e8,
   night = 0x132339;
-for (let i = 0; i < 320; i++) {
-  const s = (i * lap) / 320,
-    [x, z, a] = route(s);
-  part(track, x, 0.012, z, 25, 0.024, 4.7, asphalt).rotation.y = a;
+// Shared edges prevent gaps on the outside of tight bends.
+const segments = Math.ceil(lap / 3.5);
+const pavement: number[] = [];
+for (let i = 0; i < segments; i++) {
+  const s = (i * lap) / segments,
+    next = ((i + 1) * lap) / segments;
+  const [x, z] = route(s);
+  const [ax, az] = route(s, -12.6),
+    [bx, bz] = route(s, 12.6),
+    [cx, cz] = route(next, -12.6),
+    [dx, dz] = route(next, 12.6);
+  pavement.push(
+    ax,
+    0.026,
+    az,
+    cx,
+    0.026,
+    cz,
+    bx,
+    0.026,
+    bz,
+    bx,
+    0.026,
+    bz,
+    cx,
+    0.026,
+    cz,
+    dx,
+    0.026,
+    dz,
+  );
   for (const side of [-1, 1]) {
-    const [u, v] = route(s, side * 11);
-    part(track, u, 0.04, v, 1.3, 0.04, 4.55, i % 2 ? white : red).rotation.y =
-      a;
-    if (side > 0 && x > 420 && z > -460 && z < -320) continue;
-    const [b, c] = route(s, side * 13);
-    part(
-      track,
-      b,
-      0.51,
-      c,
-      0.48,
-      1,
-      4.72,
-      i % 6 === 0 ? red : night,
-    ).rotation.y = a;
+    for (const edge of [11, 13]) {
+      if (side === 1 && x > 420 && z > -460 && z < -316) continue;
+      const [u, v] = route(s, side * edge),
+        [b, c] = route(next, side * edge),
+        curb = edge === 11;
+      part(
+        track,
+        (u + b) / 2,
+        curb ? 0.048 : 0.52,
+        (v + c) / 2,
+        curb ? 1.4 : 0.48,
+        curb ? 0.042 : 1,
+        Math.hypot(u - b, v - c) + 0.14,
+        curb ? (i % 2 ? white : red) : i % 6 ? night : red,
+      ).rotation.y = Math.atan2(b - u, c - v);
+    }
   }
 }
+const road = new T.BufferGeometry();
+road.setAttribute("position", new T.Float32BufferAttribute(pavement, 3));
+road.computeVertexNormals();
+scene.add(
+  new T.Mesh(
+    road,
+    new T.MeshStandardMaterial({ color: asphalt, side: T.DoubleSide }),
+  ),
+);
 part(track, 443, 0.01, -390, 20, 0.02, 132, 0x646e7a);
 for (let j = 0; j < 20; j++)
   for (let k = 0; k < 2; k++)
@@ -266,13 +271,15 @@ export function lapStep(dt: number) {
     return;
   }
   for (const o of opponents) {
-    o.s += dt * o.pace;
+    const turn = route(o.s + 25)[2] - route(o.s)[2];
+    const pace = o.pace / (1 + 0.85 * Math.abs(Math.sin(turn / 2)));
+    o.s += dt * pace;
     o.offset *= Math.exp(-dt * 1.8);
     const [x, z, a] = route(o.s, o.lane + o.offset),
       v = o.car.root;
     v.position.set(x, 0, z);
     v.rotation.y = a;
-    o.car.wheels.forEach((w) => (w.rotation.x += (o.pace * dt) / 0.405));
+    o.car.wheels.forEach((w) => (w.rotation.x += (pace * dt) / 0.405));
     const side = (x - p.x) * Math.cos(a) - (z - p.z) * Math.sin(a),
       along = (x - p.x) * Math.sin(a) + (z - p.z) * Math.cos(a);
     if (Math.abs(along) < 4.6 && Math.abs(side) < 2.65) {
@@ -289,7 +296,7 @@ export function lapStep(dt: number) {
   }
 }
 export function inCircuit(x: number, z: number) {
-  return Math.abs(Math.hypot(x - 340, z - clamp(z, -520, -150)) - 85) < 11.2;
+  return formula.nearest(x, z) < 11.2;
 }
 export function timing() {
   const time = race.time.toFixed(3).replace(".", ",") + " s";
