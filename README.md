@@ -1,4 +1,6 @@
-# Monster Wheels · 0.8.0
+# Monster Wheels · 0.8.1
+
+Seit 0.8.1 steigt der Hunger auf jedem Untergrund mit einem Viertel der bisherigen Geschwindigkeit. Der Balken ist rein informativ. Essen am Imbiss ist freiwillig und setzt ihn zurück.
 
 Die Karte zeigt Stadt und Nordring im Norden sowie die Offroad-Bahn und den Bergsee im Süden. Am zweiten Abzweig von der Garage aus rechts den türkisen Pfeilen zur Boxengasse folgen. Im Kartenmenü bleibt die Schnellreise verfügbar. Alle drei Imbisse liegen jetzt in der Stadt. Beide Rennstrecken nutzen den Kurvenverlauf aus courses.ts für Darstellung und KI.
 

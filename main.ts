@@ -281,7 +281,7 @@ function hud(p: T.Vector3) {
   if (afloat()) ui("action").hidden = true;
   const n = Math.floor(hunger * 100);
   ui("food").textContent =
-    n === 100 ? "Hunger · zum Imbiss" : "Hunger " + n + " %";
+    "Hunger " + n + " %";
   ui("food").style.background =
     "linear-gradient(90deg,#bd5922 " + n + "%,#132331 " + n + "%)";
   if (emergency) ui("status").textContent = "Notlandung · zum Tierarzt";
@@ -1320,7 +1320,7 @@ function update(dt: number) {
   traffic(dt, (mount?.root || active?.root || hero).position, !!active, free);
   condition(dt);
   const steer = clamp(dx + key("KeyD") - key("KeyA"), -1, 1);
-  let drive = clamp(dy + key("KeyW") - key("KeyS"), -1, 1);
+  const drive = clamp(dy + key("KeyW") - key("KeyS"), -1, 1);
   const muddy =
     rider.z > 15 &&
     (Math.abs(track(rider.x, rider.z)) < 8 ||
@@ -1329,14 +1329,8 @@ function update(dt: number) {
     active || mount || boating
       ? Math.abs(speed)
       : Math.min(1, Math.hypot(steer, drive)) * 5.7;
-  hunger = Math.min(
-    1,
-    hunger + (distance * dt) / (muddy ? 520 : rider.z > 15 ? 960 : 3800),
-  );
-  if (hunger >= 1 && (active || mount || boating)) {
-    drive = clamp(drive, -0.25, 0.25);
-    speed = clamp(speed, -3, 4);
-  }
+  const hungerDistance = 4 * (muddy ? 520 : rider.z > 15 ? 960 : 3800);
+  hunger = Math.min(1, hunger + (distance * dt) / hungerDistance);
 
   if (boating) {
     if (drag < 0) look *= Math.exp(-4 * dt);
