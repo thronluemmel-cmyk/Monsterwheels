@@ -1,6 +1,6 @@
-# Monster Wheels · 0.14.4
+# Monster Wheels · 0.15.0
 
-0.14.4 zeigt Lina mit braunen Zöpfen und pinkem Overall unten links.
+0.15.0 bringt das Waschzelt und den Reparaturplatz an der Militärbasis. Emma trägt braune Zöpfe und einen pinken Overall.
 
 0.14.3 schließt die Lücke an der Offroadrampe und gleicht die Bodenhöhe an die Fahrbahn an.
 

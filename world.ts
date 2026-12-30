@@ -200,6 +200,7 @@ export function blocked(
           ) < r,
       )) ||
     (Math.abs(x+275)<r+.6 && Math.abs(z+270)<8+r && altitude>2.65 && altitude<8.5) ||
+    (Math.abs(x+350)<9+r && Math.abs(z+254)<7+r && altitude>1.3 && altitude<8.3) ||
     (Math.abs(x+417)<12+r && [-217,-245,-273].some(a=>Math.abs(z-a)<11+r) && altitude>3.1 && altitude<10.5) ||
     (x < bounds.west + r && (x < -505+r || z < -413+r || z > -128-r)) ||
     x > bounds.east - r ||
@@ -821,6 +822,7 @@ for (const [i, name] of ["PFERD", "EINHORN", "PEGASUS", "ALIHORN"].entries()) {
   }
 }
 export function underRoof(x: number, z: number, r = 0) {
+  if(Math.abs(x+350)<9+r && Math.abs(z+254)<7+r) return true;
   return (
     (Math.abs(x+417)<12+r && [-217,-245,-273].some(a=>Math.abs(z-a)<11+r)) ||
     (Math.abs(x+275)<1+r && Math.abs(z+270)<8+r) ||
@@ -1226,9 +1228,12 @@ const drops = new T.InstancedMesh(
 foam.frustumCulled = drops.frustumCulled = false;
 spray.add(foam, drops);
 const particle = new T.Object3D();
-export function washEffects(time: number, on: boolean) {
+export function washEffects(time: number, on: boolean, field=false) {
   spray.visible = on;
   if (!on) return;
+  spray.rotation.y=field?pi/2:0;
+  if(field) spray.position.set(-350,-8.4,-261.5);
+  else spray.position.set(0,0,0);
   brushes.forEach((g, i) => (g.rotation.y = (i ? 1 : -1) * time * 6));
   for (const group of [foam, drops]) {
     for (let i = 0; i < group.count; i++) {
@@ -2147,6 +2152,64 @@ function airfield() {
       for(const s of [-1,1])box(x+s*.91,1.13,z,.13,2.25,5.1,dark);
     }
   }
+  // Drive-through wash tent and field workshop, open at both ends.
+  for(const [x,wash] of [[-16,true],[-40,false]] as const){
+    const z=-75, trim=wash?0x2ad5ff:yellow;
+    box(x,.055,z,16,.035,20,0x444f52);
+    for(const s of [-1,1]){
+      box(x+s*4.4,.083,z,.19,.02,20,trim);
+      for(const end of [-1,1]){
+        box(x+s*7,3,z+end*9,.34,6,.34,dark);
+        solid(x+s*7,z+end*9,.34,.34,6);
+        for(let j=0;j<4;j++)box(x+s*7,.5+j*.55,z+end*9,.37,.24,.37,trim);
+      }
+      box(x,5.75,z+s*9,14.4,1.42,.3,dark);
+      sign(fixed,wash?"WASCHZELT":"REPARATUR",x,5.75,z+s*9.18,11,1.34,s<0?pi:0,wash?"#135474":"#744314");
+      box(x,4.97,z+s*9,12,.1,.28,trim);
+      if(wash){
+        box(x+s*7,2.95,z,.15,5.9,18,olive);
+        solid(x+s*7,z,.35,18,6);
+        box(x+s*3.6,7,z,7.65,.2,19,olive).rotation.z=-s*.29;
+        for(let k=-2;k<=2;k++)
+          box(x+s*3.6,7.1,z+k*4.55,7.66,.14,.16,0x36472d).rotation.z=-s*.29;
+        box(x+s*2.7,4.58,z,.17,.19,7,steel);
+        for(let k=-3;k<=3;k++)box(x+s*2.7,4.39,z+k,.29,.26,.23,trim);
+        box(x+s*3.9,.095,z,.5,.04,13,black);
+        for(let k=-15;k<=15;k++)box(x+s*3.9,.122,z+k*.4,.5,.03,.12,steel);
+        box(x+s*5.96,1.5,z-3,1.65,3,2.8,0x29748f);
+        solid(x+s*5.96,z-3,1.65,2.8,3);
+        for(const y of [.36,2.6])box(x+s*5.96,y,z-3,1.69,.2,2.86,steel);
+        const hose=new T.TorusGeometry(.8,.087,6,24).rotateY(pi/2);
+        for(let k=0;k<4;k++)box(x+s*(6.38-.16*k),1.6,z+3,1,1,1,0x169bd3,hose);
+        box(x+s*5.8,1.58,z+3.83,.16,1.68,.16,0x169bd3);
+        box(x+s*5.8,2.58,z+3.8,.26,.7,.25,black).rotation.x=.25;
+        box(x+s*5.8,2.92,z+3.92,.21,.23,.22,yellow);
+      }else{
+        box(x+s*5.6,2,z,.68,4,.72,orange);
+        box(x+s*4.8,.19,z,2.3,.28,.8,steel);
+        solid(x+s*5.6,z,.7,.8,4);
+        box(x+s*1.53,.1,z,1.15,.06,8,steel);
+        for(let k=-4;k<=4;k++)box(x+s*1.53,.14,z+k,1,.04,.16,yellow);
+        box(x+s*6.45,.88,z+4,1.6,1.76,4,0xb53529);
+        solid(x+s*6.45,z+4,1.6,4,3.8);
+        for(let k=0;k<4;k++)box(x+s*5.62,.38+k*.36,z+4,.08,.08,3.5,white);
+        box(x+s*6.45,1.82,z+4,1.8,.15,4.2,steel);
+        box(x+s*7,2.9,z+4,.2,2.15,4,dark);
+        // Spanners, hammer and screwdriver on the tool boards.
+        for(let k=0;k<4;k++){
+          const u=z+2.7+k*.86;
+          box(x+s*6.8,2.85,u,.14,1.04,.12,white);
+          if(k<2)for(const d of [-1,1])box(x+s*6.8,3.42,u+d*.15,.15,.38,.14,white).rotation.x=d*.52;
+          else if(k===2)box(x+s*6.8,3.43,u,.22,.28,.67,cement);
+          else box(x+s*6.8,2.47,u,.24,.57,.24,orange);
+        }
+        for(let k=0;k<3;k++)box(x+s*6.25,.33+k*.64,z-4,1,1,1,black,new T.TorusGeometry(.87,.31,7,20).rotateX(pi/2));
+        solid(x+s*6.25,z-4,2.3,2.3,2);
+      }
+    }
+  }
+  for(const [u,v,r] of [[0,0,3.5],[-2,3,1.6],[2,-3,1.9]])
+    box(-16+u,.088,-75+v,r,.015,r*.74,0x408fae,new T.CylinderGeometry(1,1,1,24));
   // Landing zone and marked runway
   const pad=new T.CylinderGeometry(10,10,.055,48);
   box(30,0,-61,1,2,1,dark,pad);

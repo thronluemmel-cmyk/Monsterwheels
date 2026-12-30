@@ -732,11 +732,11 @@ function leaveStation() {
   station = result = "";
   washing = false;
 }
-function service(root: T.Object3D, st: Condition, clean: boolean) {
+function service(root: T.Object3D, st: Condition, clean: boolean, field=false) {
   const car = !!active,
     truck = !!active?.truck;
   const key = clean ? "dirt" : "damage",
-    title = car
+    title = field ? (clean ? "Waschzelt" : "Reparaturplatz") : car
       ? clean
         ? "Waschhalle"
         : "Werkstatt"
@@ -811,6 +811,13 @@ function condition(dt: number) {
   }
   const dist = race.phase === "pit" ? 0 : Math.abs(speed) * dt;
   const at = (x: number) => Math.abs(p.x - x) < 2.78 && Math.abs(p.z) < 3.25;
+  if(active && Math.abs(p.x+350)<2.6 && p.y<1){
+    const wash=Math.abs(p.z+254)<3.15;
+    if(wash || Math.abs(p.z+230)<3.15){
+      service(obj.root,st,wash,true);
+      return;
+    }
+  }
   const clean = active ? upstairs && !workshop && at(-7.5) : !flying && at(56);
   const fix = active
     ? workshop && !roof && at(-8)
@@ -840,7 +847,7 @@ function indicators() {
   const obj = current();
   const st = obj ? states.get(obj.root) : undefined;
   ui("meters").hidden = !st;
-  washEffects(performance.now() / 1000, !!active && washing);
+  washEffects(performance.now() / 1000, !!active && washing, station==="Waschzelt");
   if (!st || !obj) {
     ui("status").textContent = "";
     return;
@@ -2029,7 +2036,7 @@ const presets = [
   ["Ben",0,0,"#633824",0,"#e7352e","driver0"],
   ["Noah",0,3,"#e1a553",1,"#008dae","driver1"],
   ["Finn",0,6,"#342133",2,"#f78a12","driver2"],
-  ["Lina",1,2,"#a05a2e",2,"#ff00c8","lina"],
+  ["Emma",1,2,"#a05a2e",2,"#ff00c8","lina"],
   ["Mia",1,13,"#f4bd63",3,"#00ac81","driver4"],
   ["Zoe",1,10,"#281c28",11,"#f23485","driver5"],
 ] as const;
