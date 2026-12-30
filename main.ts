@@ -2026,12 +2026,12 @@ async function prepareStart(){
   }
 }
 const presets = [
-  ["Ben",0,0,"#633824",0,"#e7352e"],
-  ["Noah",0,3,"#e1a553",1,"#008dae"],
-  ["Finn",0,6,"#342133",2,"#f78a12"],
-  ["Lina",1,2,"#73331c",8,"#a84ce3"],
-  ["Mia",1,13,"#f4bd63",3,"#00ac81"],
-  ["Zoe",1,10,"#281c28",11,"#f23485"],
+  ["Ben",0,0,"#633824",0,"#e7352e","driver0"],
+  ["Noah",0,3,"#e1a553",1,"#008dae","driver1"],
+  ["Finn",0,6,"#342133",2,"#f78a12","driver2"],
+  ["Lina",1,2,"#a05a2e",2,"#ff00c8","lina"],
+  ["Mia",1,13,"#f4bd63",3,"#00ac81","driver4"],
+  ["Zoe",1,10,"#281c28",11,"#f23485","driver5"],
 ] as const;
 function preset(i:number){
   const [,girl,hair,tone,suit,paint]=presets[i];
@@ -2042,10 +2042,10 @@ function preset(i:number){
   (ui("paint") as HTMLInputElement).value=paint;
   customize();
 }
-presets.forEach(([name,girl,,,,paint],i)=>{
+presets.forEach(([name,girl,,,,paint,photo],i)=>{
   const button=document.createElement("button"), card=new Image();
   card.alt="";
-  card.src="./driver"+i+".webp";
+  card.src="./"+photo+".webp";
   button.type="button";
   button.style.setProperty("--team",paint);
   button.setAttribute("aria-label",name+(girl?" · Mädchen":" · Junge"));
