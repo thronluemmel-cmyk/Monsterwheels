@@ -1175,3 +1175,8 @@ aside {
 .job>*:not(canvas){grid-column:2}
 #panel .job button{padding:7px}
 }
+#avatar .shopChoice {display:grid;grid-template-columns:repeat(auto-fit,minmax(41px,1fr));gap:5px}
+#avatar .shopChoice button {min-height:42px;touch-action:pan-y}
+#avatar .shopChoice svg {height:35px;margin:auto}
+#loading:not([hidden]){position:fixed;inset:0;z-index:100;display:grid;place-content:center;justify-items:center;gap:14px;background:#101925;color:white;font-weight:800}#loading progress{accent-color:#ff7522}
+#avatar .shopChoice button{grid-column:auto}

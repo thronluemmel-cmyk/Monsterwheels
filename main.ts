@@ -1,3 +1,4 @@
+import {brakeForce,dirtGain,clock,helmets,autoIcon,handIcon} from "./controls";
 import { camping } from "./camp";
 import { audience } from "./grandstand";
 import { roam } from "./nature";
@@ -41,9 +42,10 @@ const camera = new T.PerspectiveCamera(62, 1, 0.06, 360);
 let quality = 0;
 function resize() {
   camera.aspect = innerWidth / innerHeight;
-  camera.updateProjectionMatrix();
   const high =
     quality === 2 || (quality === 0 && !matchMedia("(pointer:coarse)").matches);
+  camera.far=high ? 360 : 260;
+  camera.updateProjectionMatrix();
   renderer.shadowMap.type = T.PCFSoftShadowMap;
   renderer.shadowMap.enabled = high;
   renderer.setPixelRatio(Math.min(devicePixelRatio, high ? 1.6 : 1));
@@ -75,7 +77,7 @@ let flying = false,
 const isHeli = () => mount?.index === 4;
 import { life } from "./effects";
 import { bump, part } from "./world";
-import { dress, fleet } from "./models";
+import { dress, fleet, showGallery } from "./models";
 import {
   race,
   grid,
@@ -169,8 +171,8 @@ function pit() {
     heading = 0;
     pitch = 0.28;
   }
-  option("Zeitrennen · 1 Runde", () => begin(false));
-  option("Gegen 3 Fahrer · 3 Runden", () => begin(true));
+  option(clock, () => begin(false)).setAttribute("aria-label","Zeitrennen · 1 Runde");
+  option(helmets, () => begin(true)).setAttribute("aria-label","Gegen 3 Fahrer · 3 Runden");
   option("Zurück", closePanel);
 }
 function eat() {
@@ -221,6 +223,7 @@ function locationAction() {
   if (place === "Boxencomputer") pit();
   if (place === "Mode & Haare") {
     editing = true;
+    if (!document.querySelector(".shopChoice")) visualOptions(true);
     keys.clear();
     clearPad();
     start.hidden = false;
@@ -241,7 +244,7 @@ function showMap(north: boolean) {
     atlas(p, north) +
       '<div class="guide">' +
       (north
-        ? "Von der Garage Richtung Stadt. An der zweiten Kreuzung rechts abbiegen und den <b>türkisen Pfeilen</b> zur Boxengasse folgen."
+        ? "Von der Garage Richtung Stadt. An der zweiten Kreuzung rechts abbiegen und am Ende der Zufahrt links zur Boxengasse fahren."
         : "Die orange Strecke beginnt hinter der Garage.") +
       "</div>",
   );
@@ -324,16 +327,45 @@ function hud(p: T.Vector3) {
     "linear-gradient(90deg,#bd5922 " + n + "%,#132331 " + n + "%)";
   if (emergency) ui("status").textContent = "Notlandung · zum Tierarzt";
 }
-function visualOptions() {
+const salon=[
+  ["Dutt","M9 19Q20 0 39 19ZM16 8a8 7 0 1 0 16 0a8 7 0 1 0-16 0"],
+  ["Pferdeschwanz","M7 20Q8 1 26 6Q42 3 44 43L37 39L34 16Z"],
+  ["Lockenkopf","M6 22Q0 6 13 9Q13 0 24 5Q38 0 37 10Q51 10 41 23L24 15Z"],
+  ["Irokesenschnitt","M10 19L19 12L19 2H29L29 12L38 19Z"],
+  ["Seitenzopf","M10 17Q18 0 36 10L45 23L39 29L46 36L40 46L34 35L37 24L28 14Z"],
+  ["Seitenscheitel","M6 25Q6 1 33 5L42 18L32 10Q22 25 6 25"],
+  ["Doppeldutt","M6 20Q24 1 42 20ZM2 9a8 8 0 1 0 16 0a8 8 0 1 0-16 0M30 9a8 8 0 1 0 16 0a8 8 0 1 0-16 0"],
+  ["Bob","M5 36L7 14Q23 -5 41 14L43 36H35V17H13V36Z"],
+  ["Wilder Kamm","M8 20L2 7L13 12L12 3L22 11L24 0L29 10L38 3L36 12L46 8L39 20Z"],
+  ["Wellen","M3 43Q14 32 6 23Q3 0 24 5Q49 4 41 25Q35 33 45 44L33 41V16H15V43Z"]
+];
+const boutique=[
+  ["Bikerjacke","M16 11V40M32 11V40M24 13V40"],
+  ["Tennistunika","M15 10L24 19L33 10M13 38H35"],
+  ["Warnweste","M17 11V30M31 11V30M13 32H35"],
+  ["Space-Rüstung","M24 16L32 24L24 32L16 24ZM6 14H16M33 14H42"],
+  ["Safari-Jacke","M15 20H21V25H15ZM27 20H33V25H27ZM14 10H34"],
+  ["Rallyetrikot","M19 11V40M29 11V40M14 34H34"],
+  ["Werkzeuggurt","M17 12V24H31V12M15 24H33V35H15Z"],
+  ["Sakko","M16 10L24 25L32 10M24 12V19"],
+  ["Glockenkleid","M14 28H34L40 42H8Z"],
+  ["Fliegerjacke","M14 17L24 23L34 17M16 9H32"]
+];
+function visualOptions(shop=false) {
   for (const id of ["hair", "suit"]) {
     const sel = ui(id) as HTMLSelectElement,
       box = document.createElement("div");
-    box.className = "tiles";
+    if(shop){
+      for(const [name] of id==="hair"?salon:boutique)sel.add(new Option(name));
+      sel.parentElement!.nextElementSibling?.remove();
+    }
+    box.className = shop?"tiles shopChoice":"tiles";
     sel.parentElement!.after(box);
     Array.from(sel.options).forEach((o, i) => {
       const b = document.createElement("button");
       b.type = "button";
       b.title = o.text;
+      b.setAttribute("aria-label",o.text);
       const hair = [
         '<path d="M7 22Q7 3 23 5Q39 5 39 22ZM18 21H47V25H18Z"/>',
         '<path d="M8 46V19Q8 2 24 2Q41 2 41 19V46H34V18L17 13V46Z"/>',
@@ -343,14 +375,14 @@ function visualOptions() {
       const art =
         id === "hair"
           ? '<ellipse fill="#ebb187" cx="24" cy="24" rx="13" ry="16"/><path stroke="#30231a" stroke-width="3" d="M18 23v3M30 23v3"/><g fill="#703b21">' +
-            hair[i] +
+            (hair[i]??'<path d="'+salon[i-4][1]+'"/>') +
             "</g>"
           : '<path fill="#42a6df" d="M17 7L4 13V32H11L14 22V42H34V22L37 32H44V13L31 7Q24 14 17 7Z"/>' +
             [
               '<path stroke="white" stroke-width="4" d="M19 11V41M28 11V41"/>',
               '<ellipse cx="24" cy="9" rx="11" ry="8" fill="#16406e"/><path fill="#113258" d="M19 26H29L33 35H15Z"/>',
               '<path fill="#122f57" d="M14 9H19V18H29V9H34V44H25V35H23V44H14Z"/>',
-            ][i];
+            ].concat(boutique.map(([,path])=>'<path stroke="#ffdf80" stroke-width="3.5" fill="none" d="'+path+'"/>'))[i];
       b.innerHTML = '<svg viewBox="0 0 48 48">' + art + "</svg>";
       b.onclick = () => {
         sel.selectedIndex = i;
@@ -464,6 +496,10 @@ ui("avatar").onsubmit = (e) => {
   customize();
   startSound();
   observer.disconnect();
+  if(!editing && !prepared) {
+    ui("loading").hidden=false;
+    loadingFrame=true;
+  }
   editing = false;
   start.hidden = true;
   resize();
@@ -526,7 +562,7 @@ window.addEventListener("message", (e) => {
     back();
 });
 // A layer transition is only possible through the foot of the ramp.
-let upstairs = false,
+let roof = false, upstairs = false,
   workshop = false,
   washing = false,
   contact = false;
@@ -538,6 +574,9 @@ function inRamp(x: number, z: number) {
 }
 function surface(p: T.Vector3) {
   if (!upstairs) return ground(p.x, p.z);
+  if (roof) return 19.8;
+  if (workshop && Math.abs(p.x)<=4 && Math.abs(p.z)<=4.5)
+    return 14+(p.z+4.5)*5.8/9;
   if (workshop) return 14;
   if (p.x >= 4 && p.x <= 12 && Math.abs(p.z) <= 4.5)
     return 8.4 + ((4.5 - p.z) * 5.6) / 9;
@@ -547,7 +586,14 @@ function serviceAllowed(p: T.Vector3, x: number, z: number, r: number) {
   const margin = r + 0.13;
   const inLane = Math.abs(z - 7) <= 4 - margin;
   if (upstairs) {
-    if (workshop && z < -12 + margin) return false;
+    // A separate opening leads from the north side of the workshop to the roof.
+    if (workshop && Math.abs(x)<4+margin && Math.abs(z)<4.5+margin) {
+      if (Math.hypot(Math.abs(Math.abs(x)-4),Math.max(0,Math.abs(z)-4.5))<margin)
+        return false;
+      if (roof && z<4.5+margin && (p.z<4.5 || Math.abs(x)>4-margin)) return false;
+      if (!roof && p.z>4.5 && z<4.5+margin) return false;
+    }
+    if (roof) return Math.abs(x)<=11.3-margin && Math.abs(z)<=11.9-margin;
     if (z < -12 + margin) return false;
     if (x < -15 + margin) return !workshop && inLane;
     // The upper landing is on the north side, the lower one on the south.
@@ -567,7 +613,7 @@ function serviceAllowed(p: T.Vector3, x: number, z: number, r: number) {
     }
     if (workshop && x < -12.8 + r) return false;
     for (const sign of [-1, 1]) {
-      const cx = (workshop ? -5 : -7.5) + 3.1 * sign;
+      const cx = (workshop ? -8 : -7.5) + 3.1 * sign;
       if (Math.hypot(x - cx, Math.abs(z) - (workshop ? 0 : 3)) < r + 0.25)
         return false;
     }
@@ -584,6 +630,7 @@ function serviceAllowed(p: T.Vector3, x: number, z: number, r: number) {
   const headroom = r < 0.6 ? 2.16 : mount ? 3.1 : active?.truck ? 3.55 : 2.05;
   return rampHeight(x - r) >= headroom + 0.36;
 }
+const parked = new Set<Car>();
 const racks = cars.map((car, i) => {
   const rack = new T.Group();
   scene.add(rack);
@@ -674,12 +721,12 @@ function service(root: T.Object3D, st: Condition, clean: boolean) {
       " % " +
       (clean ? "Schmutz" : car ? "Defekt" : "Krankheit"),
   );
-  option("Automatisch", () => {
+  option(autoIcon+" Automatisch", () => {
     st[key] = 0;
     refresh();
     closePanel();
   });
-  option("Selber machen", () => {
+  option(handIcon(clean,car)+" Selber machen", () => {
     if (!st[key]) {
       refresh();
       closePanel();
@@ -723,7 +770,7 @@ function condition(dt: number) {
   const at = (x: number) => Math.abs(p.x - x) < 2.78 && Math.abs(p.z) < 3.25;
   const clean = active ? upstairs && !workshop && at(-7.5) : !flying && at(56);
   const fix = active
-    ? workshop && at(-5)
+    ? workshop && !roof && at(-8)
     : boating
       ? nearPier() && Math.abs(speed) < 1
       : isHeli()
@@ -741,7 +788,7 @@ function condition(dt: number) {
       (Math.abs(track(p.x, p.z)) < 8 || (Math.abs(p.x) < 9 && p.z < 55));
     st.dirt = clean
       ? 0
-      : Math.min(1, st.dirt + dist / (mud ? 520 : p.z > 15 ? 960 : 3800));
+      : Math.min(1, st.dirt + dirtGain(dist, !!mount && mount.index > 0 && !isHeli(), flying, mud, p.z > 15));
     st.damage = fix ? 0 : Math.min(1, st.damage + dist / 25000);
   }
   if (mount && !flying && st.damage >= 1) speed = clamp(speed, -3, 6);
@@ -785,7 +832,7 @@ function awaken() {
   if (mount?.index === 1) magic = true;
 }
 ui("magic").onclick = awaken;
-function reset() {
+function reset(returnCars = false) {
   leaveStation();
   clearCall();
   endRace();
@@ -795,7 +842,7 @@ function reset() {
   grip();
   boating = false;
   moor();
-  workshop = false;
+  roof = workshop = false;
   washing = false;
   upstairs = false;
   contact = false;
@@ -815,7 +862,11 @@ function reset() {
     h.root.rotation.y = h.yaw = 0;
     h.animate(0, 0, false);
   }
-  for (const car of [...cars, ...extras]) {
+  if (returnCars) {
+    for (const car of parked) car.root.removeFromParent();
+    parked.clear();
+  }
+  if (returnCars) for (const car of [...cars, ...extras]) {
     car.root.position.copy(car.home);
     car.yaw = car.truck || extras.includes(car) ? 0 : pi;
     car.root.rotation.set(0, car.yaw, 0, "YXZ");
@@ -827,7 +878,7 @@ function reset() {
   speed = vy = heading = look = 0;
   pitch = 0.21;
 }
-ui("reset").onclick = reset;
+ui("reset").onclick = () => reset(!race.phase);
 ui("lake").onclick = () => {
   reset();
   hero.position.set(140, 0.4, 558);
@@ -847,7 +898,7 @@ function free(x: number, z: number, r: number, onHoof = false) {
     serviceAllowed(p, x, z, r) &&
     (race.phase !== "go" || inCircuit(x, z)) &&
     !blocked(x, z, r, upstairs ? 12 : y, !!active?.truck, onHoof, reef()) &&
-    [...cars, ...extras, ...mounts].every(
+    [...cars, ...extras, ...parked, ...mounts].every(
       (c) =>
         c === active ||
         c === mount ||
@@ -861,7 +912,7 @@ function free(x: number, z: number, r: number, onHoof = false) {
   );
 }
 function nearby() {
-  return [...cars, ...extras].find(
+  return [...cars, ...extras, ...parked].find(
     (c) => hero.position.distanceTo(c.root.position) < c.radius + 1.6,
   );
 }
@@ -941,6 +992,7 @@ function change() {
     active = nearby();
     if (!active) return;
     const seat = active.root.position;
+    roof = seat.y >= 19.79 && Math.abs(seat.x)<=15 && Math.abs(seat.z)<=12;
     workshop =
       seat.y >= 13.99 && Math.abs(seat.x) < 15 && Math.abs(seat.z) <= 12;
     upstairs =
@@ -996,12 +1048,19 @@ const menu = showroom(renderer, (choice) => {
       : choice.truck
         ? 0
         : 2;
-    cars[i].root.removeFromParent();
+    const previous=cars[i];
+    if(previous!==choice && previous.root.position.distanceTo(previous.home)>5.5)
+      parked.add(previous);
+    else previous.root.removeFromParent();
+    parked.delete(choice);
     cars[i] = choice;
     scene.add(choice.root);
   }
   reset();
   if (!("index" in choice)) {
+    choice.root.position.copy(choice.home);
+    choice.yaw = choice.truck ? 0 : pi;
+    choice.root.rotation.set(0,choice.yaw,0,"YXZ");
     deliver(choice);
     return;
   }
@@ -1059,7 +1118,7 @@ window.onkeydown = (e) => {
   if (e.code === "Space") e.preventDefault();
   if (!e.repeat && e.code === "KeyE") change();
   if (e.code === "KeyG") awaken();
-  if (e.code === "KeyR") reset();
+  if (e.code === "KeyR") reset(!race.phase);
   keys.add(e.code);
 };
 window.onkeyup = (e) => keys.delete(e.code);
@@ -1469,13 +1528,7 @@ function update(dt: number) {
           upstairs ? 9 : Infinity,
           active.max * (p.z > 15 && !active.truck ? 0.61 : 1),
         ) * factor;
-      const brake = key("Space")
-        ? 24
-        : drive * speed < 0
-          ? 17
-          : drive === 0
-            ? 5
-            : 0;
+      const brake = brakeForce(speed, drive, !!key("Space"));
       if (brake)
         speed = Math.sign(speed) * Math.max(0, Math.abs(speed) - brake * dt);
       else speed += drive * dt * (active.truck ? 10 : 13);
@@ -1538,7 +1591,11 @@ function update(dt: number) {
   }
   if (oldX < -39 && inRamp(p.x, p.z)) upstairs = true;
   if (p.x < -39) upstairs = false;
-  if (upstairs && p.x >= 4 && p.x <= 12) {
+  if (workshop && Math.abs(p.x)<=4) {
+    if (!roof && oldZ<=4.5 && p.z>4.5) roof=true;
+    else if (roof && oldZ>4.5 && p.z<=4.5) roof=false;
+  }
+  if (upstairs && !roof && p.x >= 4 && p.x <= 12) {
     if (!workshop && oldZ >= -4.5 && p.z < -4.5) workshop = true;
     else if (workshop && oldZ < -4.5 && p.z >= -4.5) workshop = false;
   }
@@ -1576,7 +1633,8 @@ function update(dt: number) {
     Math.atan2(ground(p.x + a, p.z + b) - ground(p.x - a, p.z - b), 2);
   const internal =
     upstairs && !workshop && Math.abs(p.x - 8) <= 4 && Math.abs(p.z) <= 4.5;
-  const incline = internal ? Math.atan(5.6 / 9) : 0;
+  const incline = internal ? Math.atan(5.6 / 9) :
+    workshop && !roof && Math.abs(p.x)<=4 && Math.abs(p.z)<=4.5 ? -Math.atan(5.8/9) : 0;
   const west = upstairs && inRamp(p.x, p.z) ? 0.337 : 0;
   const rot = active.root.rotation;
   rot.y = heading;
@@ -1647,7 +1705,7 @@ function draw() {
   const dir = new T.Vector3(
     -Math.sin(angle),
     (rescueView ? Math.max(0.56, Math.tan(pitch)) : Math.tan(pitch)) +
-      (upstairs && !workshop && Math.abs(p.x - 8) < 4 && Math.abs(p.z) < 5
+      (workshop && !roof && Math.abs(p.x)<4 && Math.abs(p.z)<5 ? Math.max(0,-Math.cos(angle)*.55) : upstairs && !workshop && Math.abs(p.x - 8) < 4 && Math.abs(p.z) < 5
         ? Math.max(0, Math.cos(angle) * 0.55)
         : 0),
     -Math.cos(angle),
@@ -1657,14 +1715,14 @@ function draw() {
     const q = target.clone().addScaledVector(dir, i);
     if (
       (upstairs &&
-        (q.y > 19.12 ||
+        (!roof && ((q.y > 19.12 && !(workshop && Math.abs(q.x)<4 && (Math.abs(q.z)<4.5 || p.y>17))) ||
           (!workshop &&
             q.y > 13.45 &&
             !(Math.abs(q.x - 8) < 4 && Math.abs(q.z) < 4.5) &&
             p.y < 11) ||
           (Math.abs(q.x - 8) < 4 &&
             Math.abs(q.z) < 4.5 &&
-            q.y < 8.6 + ((4.5 - q.z) * 5.6) / 9))) ||
+            q.y < 8.6 + ((4.5 - q.z) * 5.6) / 9)))) ||
       (!upstairs &&
         inRamp(q.x, q.z) &&
         Math.abs(q.y - rampHeight(q.x) + 0.16) < 0.36) ||
@@ -1712,6 +1770,7 @@ function draw() {
   ui("visit").textContent = door ? "E · " + door.name : "";
   followLight(p);
   const time = performance.now() * 0.001;
+  showGallery(p);
   animateTown(time, p);
   waterFrame(
     time,
@@ -1737,7 +1796,7 @@ function draw() {
         ? "Stadtpark"
         : p.x > 230 && p.z > 15 && p.z < 460
           ? "Bergpass"
-          : workshop
+          : roof ? "3. OG · Autoausstellung" : workshop
             ? "2. OG · Werkstatt"
             : upstairs
               ? Math.abs(p.x - 8) < 4 && Math.abs(p.z) <= 4.5
@@ -1760,7 +1819,7 @@ function draw() {
                           : Math.abs(p.x - 38) < 15 && Math.abs(p.z + 3) < 12
                             ? "Reitstall"
                             : Math.abs(p.z) < 13 && Math.abs(p.x) < 16
-                              ? "Monster-Garage"
+                              ? "Ultimative Garage"
                               : p.z > 15
                                 ? "Offroad"
                                 : "City";
@@ -1846,9 +1905,56 @@ function draw() {
   renderer.render(scene, camera);
   model.visible = visible;
 }
-reset();
+reset(true);
+let prepared=false;
+let loadingFrame=false;
+const nextFrame=()=>new Promise<void>(resolve=>requestAnimationFrame(()=>resolve()));
+async function prepareStart(){
+  await nextFrame(); await nextFrame();
+  if(start.hidden || editing)return;
+  const view=camera.clone();
+  view.position.set(0,2.6,-5.7);
+  view.lookAt(0,1.25,0);
+  view.updateMatrixWorld();
+  // Prepare only materials in the initial view. A scratch scene references
+  // meshes without reparenting them or changing gameplay state.
+  const origin=hero.position;
+  dragonFrame(0,origin);
+  animateTown(0,origin);
+  wildlife(0,origin);
+  camping(0,origin);
+  audience(0,origin);
+  roam(0,0,origin);
+  scene.updateMatrixWorld();
+  const frustum=new T.Frustum().setFromProjectionMatrix(
+    new T.Matrix4().multiplyMatrices(view.projectionMatrix,view.matrixWorldInverse)
+  );
+  const initial=new T.Scene();
+  scene.traverseVisible(obj=>{
+    if(obj instanceof T.Mesh && frustum.intersectsObject(obj))initial.children.push(obj);
+  });
+  await renderer.compileAsync(initial,view,scene);
+  await nextFrame();
+  if(start.hidden || editing)return;
+  // Use the same framebuffer and colour space as play so programs are reusable.
+  const viewport=renderer.getViewport(new T.Vector4());
+  try{
+    renderer.setViewport(0,0,128,80);
+    renderer.render(scene,view);
+    prepared=true;
+  }finally{
+    renderer.setViewport(viewport);
+  }
+}
+prepareStart().catch(()=>{ /* The regular draw path remains available. */ });
 let last = performance.now();
 function frame(now: number) {
+  if(loadingFrame){
+    loadingFrame=false;
+    last=now;
+    requestAnimationFrame(frame);
+    return;
+  }
   let remaining = Math.min(0.1, (now - last) / 1000);
   last = now;
   if (start.hidden || editing) {
@@ -1908,6 +2014,7 @@ function frame(now: number) {
     flying || upstairs || afloat(),
   );
   draw();
+  if(!ui("loading").hidden) ui("loading").hidden=true;
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);

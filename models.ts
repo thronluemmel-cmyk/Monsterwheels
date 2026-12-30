@@ -71,6 +71,7 @@ function vehicle(
     h = truck ? 1.49 : 0.53;
   root.rotation.order = "YXZ";
   root.rotation.y = yaw;
+  const lacquer=new T.MeshStandardMaterial({color,roughness:.24,metalness:.31});
   const paint = (
     x: number,
     y: number,
@@ -79,7 +80,11 @@ function vehicle(
     b: number,
     l: number,
     c = color,
-  ) => part(body, x, h + y, z, w, b, l, c, round);
+  ) => {
+    const m=part(body,x,h+y,z,w,b,l,c,round);
+    if(c===color)m.material=lacquer;
+    return m;
+  };
   for (const s of [-1, 1]) {
     paint(s * 1.14, 0.47, 0.86, 0.27, 0.15, 0.25, chrome);
     paint(s * 1.14, 0.47, 0.735, 0.216, 0.12, 0.04, glass);
@@ -660,6 +665,7 @@ export function horse(
   const gold = 0xf7b733,
     hoof = 0x28222b,
     leather = 0x5d301e;
+  const coatMat = new T.MeshStandardMaterial({color:coat,roughness:.84,metalness:0});
   const shape = (
     g: T.Group,
     x: number,
@@ -669,7 +675,11 @@ export function horse(
     h: number,
     d: number,
     c: number,
-  ) => part(g, x, y, z, w, h, d, c, oval);
+  ) => {
+    const m=part(g,x,y,z,w,h,d,c,oval);
+    if(c===coat)m.material=coatMat;
+    return m;
+  };
   shape(body, 0, 1.31, 0, 0.84, 0.83, 1.99, coat);
   shape(body, 0, 1.35, -0.61, 0.85, 0.85, 0.91, coat);
   shape(body, 0, 1.56, 0, 0.94, 0.46, 0.91, second);
@@ -1022,6 +1032,8 @@ export function dress(
   color: number,
   outfit: number,
 ) {
+  styles.forEach((g,i)=>g.visible=style===4+i);
+  looks.forEach((g,i)=>g.visible=outfit===3+i);
   cloth.forEach((c) => c.setHex(color));
   locks.forEach((c) => c.setHex(hair));
   pants.forEach((c) => c.setHex(outfit === 2 ? color : 0x273c55));
@@ -1097,3 +1109,96 @@ for (const car of [engine, patrol]) {
     (lamp as T.Mesh).material = new T.MeshBasicMaterial({ color: 0x203aaf });
   }
 }
+
+// Bake the display fleet into shared, coloured instances. These are not playable cars.
+const gallery=group(scene);
+const instances=new Map<T.BufferGeometry,Array<[T.Matrix4,T.Color]>>();
+const bevel=new RoundedBoxGeometry(1,1,1,1,.13);
+function exhibit(i:number,x:number,y:number,z:number,yaw:number,scale:number){
+  const root=fleet[i].root;
+  root.updateMatrixWorld(true);
+  const base=new T.Matrix4().makeRotationY(yaw).scale(new T.Vector3(scale,scale,scale))
+    .setPosition(x,y,z).multiply(root.matrixWorld.clone().invert());
+  root.traverseVisible(m=>{
+    if(!(m instanceof T.Mesh)||m.material.map||!m.material.color)return;
+    const geo=m.geometry===round?bevel:m.geometry;
+    if(!instances.has(geo))instances.set(geo,[]);
+    const transform=base.clone().multiply(m.matrixWorld);
+    for(let k=0;k<(m instanceof T.InstancedMesh?m.count:1);k++){
+      const local=new T.Matrix4();
+      if(m instanceof T.InstancedMesh)m.getMatrixAt(k,local);
+      instances.get(geo)!.push([transform.clone().multiply(local),m.material.color]);
+    }
+  });
+}
+let slot=0;
+for(const side of [-1,1]){
+  for(let n=-2;n<=2;n++){
+    exhibit([2,4,0,9,6,5,7,1,8,11][slot++],side*13.35,20.23,n*4.65,-side*1.35,.68);
+    exhibit(15+n+(side>0?5:0),n*4.5,20.25,side*13.5,side>0?pi:0,.56);
+    exhibit([3,24,10,25,26][n+2],n*4.5,22.7,side*16.65,(side>0?pi:0)+.25,.56);
+  }
+}
+const enamelPaint=new T.MeshStandardMaterial({roughness:.29,metalness:.28});
+for(const [geo,list] of instances){
+  const m=new T.InstancedMesh(geo,enamelPaint,list.length);
+  list.forEach(([matrix,color],i)=>{m.setMatrixAt(i,matrix);m.setColorAt(i,color)});
+  gallery.add(m);
+}
+instances.clear();
+export function showGallery(p:T.Vector3){
+  gallery.visible=p.y>8 && Math.hypot(p.x,p.z)<100;
+}
+gallery.visible=false;
+
+// Extra cuts are only selectable at the fashion shop.
+const styles=Array.from({length:10},()=>group(torso));
+const looks=Array.from({length:10},()=>group(torso));
+function curl(i:number,x:number,y:number,z:number,w:number,h:number,d:number,tilt=0){
+  const m=part(styles[i],x,y,z,w,h,d,black,oval);
+  locks.push(tintable(m));m.rotation.z=tilt;
+}
+curl(0,0,1.22,-.09,.36,.33,.36);
+curl(1,0,1.09,-.29,.21,.23,.22);
+curl(1,0,.81,-.32,.19,.59,.19,-.22);
+for(let j=0;j<7;j++){
+  const a=j*pi/6;
+  curl(2,.258*Math.cos(a),.97+.19*Math.sin(a),.01,.22,.21,.49);
+  curl(3,0,1.15,-.21+j*.07,.134,.21+.08*Math.sin(a),.14);
+  curl(4,.26+.058*Math.sin(j*2),1-j*.081,.05,.15,.16,.17);
+}
+curl(5,-.05,1.06,.165,.54,.2,.24,.31);
+for(const s of [-1,1]){
+  curl(6,s*.23,1.145,-.05,.26,.27,.25);
+  curl(7,s*.231,.869,0,.143,.54,.44);
+  for(let k=0;k<4;k++)curl(8,s*(.055+.06*k),1.10,.08,.113,.28-k*.026,.37,-s*.145*k);
+  for(let k=0;k<5;k++)curl(9,s*(.225+.032*Math.sin(2*k)),.96-.098*k,-.045,.168,.22,.33);
+}
+function garment(i:number,x:number,y:number,z:number,w:number,h:number,d:number,c?:number,angle=0){
+  const m=part(looks[i],x,y,z,w,h,d,c??white,round);
+  if(c===undefined)cloth.push(tintable(m));
+  m.rotation.z=angle;
+}
+for(let i=0;i<10;i++)garment(i,0,.343,0,.548,.645,.362);
+for(const s of [-1,1]){
+  garment(0,s*.188,.38,.187,.12,.58,.04,black);
+  garment(1,s*.112,.56,.206,.07,.29,.042,white,-s*.9);
+  garment(2,s*.185,.445,.203,.13,.43,.048,0xffcb22);
+  garment(3,s*.263,.563,0,.245,.21,.448,steel,-s*.28);
+  garment(4,s*.15,.36,.197,.16,.17,.04,0x936337);
+  garment(5,s*.16,.28,.198,.085,.61,.038,white);
+  garment(6,s*.13,.5,.195,.11,.44,.037,black);
+  garment(7,s*.13,.53,.2,.10,.41,.035,0x182439,-s*.54);
+  garment(8,s*.218,.06,.02,.22,.39,.39,undefined,s*.26);
+  garment(9,s*.16,.48,.2,.27,.12,.05,orange,s*.48);
+}
+garment(0,0,.36,.21,.034,.6,.03,chrome);
+garment(1,0,.035,0,.59,.21,.392);
+garment(2,0,.22,.211,.56,.09,.04,white);
+garment(3,0,.4,.195,.27,.28,.055,0x3cddee,.785);
+garment(4,0,.649,0,.63,.128,.47,0xd6442b);
+garment(5,0,.14,.22,.557,.085,.03,black);
+garment(6,0,.253,.22,.42,.31,.045,0x263953);
+garment(7,0,.56,.224,.082,.23,.04,0xff3434);
+garment(8,0,.203,0,.579,.088,.4,0xffcf48);
+garment(9,0,.685,0,.6,.096,.43,0x193449);

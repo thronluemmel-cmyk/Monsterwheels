@@ -7,10 +7,10 @@ export function daylight(scene: T.Scene) {
   const g = canvas.getContext("2d")!,
     sky = g.createLinearGradient(0, 0, 0, 512);
   for (const [h, c] of [
-    [0, "#2764b1"],
+    [0, "#2452a2"],
     [0.28, "#54a5ea"],
     [0.46, "#a4d5fa"],
-    [0.5, "#f8eaca"],
+    [0.5, "#ffdfad"],
     [0.54, "#a2b095"],
     [1, "#485746"],
   ] as const)
@@ -43,7 +43,7 @@ export function daylight(scene: T.Scene) {
   env.mapping = T.EquirectangularReflectionMapping;
   env.colorSpace = T.SRGBColorSpace;
   scene.background = scene.environment = env;
-  scene.environmentIntensity = 0.52;
+  scene.environmentIntensity = 0.64;
 }
 export function terrainFinish() {
   const bytes = new Uint8Array(256 * 256);

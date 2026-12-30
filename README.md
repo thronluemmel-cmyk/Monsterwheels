@@ -1,4 +1,6 @@
-# Monster Wheels · 0.11.0
+# Monster Wheels · 0.12.0
+
+0.12.0 erweitert die Ultimative Garage um die Auffahrt zur Dachausstellung. Im Modeladen gibt es zehn zusätzliche Frisuren und zehn Kleidungsstücke. Rennwahl und Pflege haben Symbole. Beim Bremsen den Stick nach hinten ziehen. Die Leertaste bremst auf dem PC. Geparkte Autos bleiben bei Ladenbesuchen und Rennen erhalten. Das Labor von Dr. Funke, Beleuchtung, Wasser und Materialien wurden überarbeitet. Flugtiere verschmutzen langsamer und der Startbereich wird während der Figurenwahl vorbereitet.
 
 Ab 0.11.0 spritzen Reifen und Hufe Matsch und wirbeln auf trockenen Wegen Staub auf. Autos rauchen ab 80 % Schaden. Zehn Schmutzstufen erscheinen direkt am Modell. In Waschhalle, Werkstatt, am Pflegeplatz und beim Tierarzt wählt ihr zwischen Automatik und Handarbeit. Mit Finger oder Maus wischen oder markierte Stellen antippen. Die Grafik wurde in der ganzen Welt verfeinert.
 

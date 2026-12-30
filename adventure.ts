@@ -13,9 +13,9 @@ const water = new T.Mesh(
   surface,
   new T.ShaderMaterial({
     uniforms: { time: { value: 0 } },
-    vertexShader: `varying vec2 p;varying float radius;
- void main(){radius=length(uv-.5)*2.;p=position.xz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-    fragmentShader: `varying vec2 p;varying float radius;uniform float time;
+    vertexShader: `varying vec2 p;varying float radius;varying vec3 eye;
+ void main(){radius=length(uv-.5)*2.;p=position.xz;eye=cameraPosition-(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+    fragmentShader: `varying vec2 p;varying float radius;varying vec3 eye;uniform float time;
  void main(){
  float ripple=.8*sin(p.x*.27+p.y*.41+time)+.52*cos(p.y*.54-time);
  float waves=sin(3.1*p.y+ripple+sin(p.x*.8+time)+time*1.6)+sin(4.3*p.y-.41*p.x-time-1.6*ripple)+sin(1.7*p.x+.7*p.y+time*.43);
@@ -28,6 +28,11 @@ const water = new T.Mesh(
  c+=vec3(.13,.21,.18)*smoothstep(.86,1.,radius)*smoothstep(.35,1.,foam);
  c+=vec3(.018,.049,.075)*sin(p.x*.095+p.y*.06+ripple*.27);
  c+=.4*smoothstep(.989,1.,radius+waves*.002);
+ vec3 normalWave=normalize(vec3(.048*ripple,1.,.026*waves));
+ vec3 viewDir=normalize(eye);
+ float fresnel=pow(1.-clamp(dot(viewDir,normalWave),0.,1.),4.);
+ c=mix(c,vec3(.45,.76,.98),.47*fresnel);
+ c+=vec3(.96,.81,.56)*pow(max(0.,dot(reflect(-viewDir,normalWave),normalize(vec3(-.6,.88,.44)))),140.);
  gl_FragColor=vec4(c,1.);
  #include <colorspace_fragment>
  }`,
@@ -148,21 +153,21 @@ const emerald = 0x008349,
   dark = 0x073834;
 const path = new T.CatmullRomCurve3(
   [
-    [-17, 3, 14],
-    [-18, 14, -5],
-    [-15, 14, -15],
-    [0, 13, -16],
-    [17, 14, -13],
-    [18, 15, 5],
-    [14, 16, 15],
-    [0, 16.9, 16],
-    [-16, 18, 14],
-    [-18, 20, -2],
-    [-13, 22, -14],
-    [4, 23, -14],
-    [13, 24, -6],
-    [11, 25, 7],
-    [4, 26, 13],
+    [-11, 3, -16],
+    [-17, 7, -15],
+    [-19, 13, -5],
+    [-19, 15, 8],
+    [-15, 16, 16],
+    [0, 15, 20],
+    [17, 15, 16],
+    [19, 16, 1],
+    [19, 22, -16],
+    [0, 25, -23],
+    [-18, 24, -20],
+    [-20, 22, -4],
+    [-19, 22, 12],
+    [-13, 23, 19],
+    [-6, 24, 20],
     [0, 25, 17],
   ].map(
     (a, i) =>

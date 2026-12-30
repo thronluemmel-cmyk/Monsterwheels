@@ -6,8 +6,8 @@ export const scene = new T.Scene(),
 daylight(scene);
 const finish = terrainFinish();
 scene.fog = new T.FogExp2(0xd3e6ee, 0.0062);
-scene.add(fixed, new T.HemisphereLight(0xeef8ff, 0xb19a91, 1.42));
-const sun = new T.DirectionalLight(0xffebcb, 2.68);
+scene.add(fixed, new T.HemisphereLight(0xe3f4ff, 0xc49983, 1.35));
+const sun = new T.DirectionalLight(0xffedcf, 2.85);
 sun.position.set(-45, 70, 35);
 scene.add(sun, sun.target);
 sun.castShadow = true;
@@ -21,6 +21,7 @@ Object.assign(sun.shadow.camera, {
 });
 sun.shadow.mapSize.set(2048, 2048);
 sun.shadow.normalBias = 0.035;
+sun.shadow.radius=2;
 export function followLight(p: T.Vector3) {
   sun.target.position.copy(p);
   sun.position.copy(p).add(new T.Vector3(-45, 70, 35));
@@ -86,7 +87,10 @@ export function part(
           .replace(
             "#include <opaque_fragment>",
             `float edge = 1.0-max(0.,dot(normal,normalize(vViewPosition)));
-        outgoingLight += vec3(.064,.091,.115)*edge*edge*edge;
+        float rim = edge*edge*edge;
+        float skyFacing = smoothstep(-.4,.75,(vec4(normal,0.) * viewMatrix).y);
+        outgoingLight *= mix(vec3(.86,.87,.94),vec3(1.05,1.03,1.),skyFacing);
+        outgoingLight += mix(vec3(.045,.065,.09),vec3(.16,.2,.26),skyFacing)*rim;
         #include <opaque_fragment>`,
           );
     };
@@ -674,8 +678,6 @@ for (const side of [-1, 1]) {
   box(444 + side * 9, 0.046, -206, 0.24, 0.02, 254, orange);
 }
 for (const [x, z, yaw, label] of [
-  [0, -79, 0, "NORDRING  →"],
-  [190, -70, -pi / 2, "NORDRING  ↑"],
   [452, -70, -pi / 2, "←  BOXENGASSE"],
   [444, -313, 0, "BOXEN  ↑"],
   [444, -92, pi, "CITY  →"],
@@ -691,32 +693,6 @@ for (const [x, z, yaw, label] of [
       steel,
     );
   sign(fixed, label, x, 6.6, z, 15.6, 2.4, yaw, "#114677");
-}
-for (let x = 22; x < 435; x += 25) {
-  box(x, 0.052, -67, 3.8, 0.024, 0.24, 0x37edfc);
-  for (const side of [-1, 1])
-    box(
-      x + 1.24,
-      0.052,
-      -67 + side * 0.65,
-      1.96,
-      0.024,
-      0.28,
-      0x37edfc,
-    ).rotation.y = side * 0.75;
-}
-for (let z = -93; z > -415; z -= 22) {
-  box(443, 0.055, z, 0.24, 0.024, 3.8, 0x37edfc);
-  for (const side of [-1, 1])
-    box(
-      443 + side * 0.65,
-      0.055,
-      z - 1.24,
-      0.28,
-      0.024,
-      1.96,
-      0x37edfc,
-    ).rotation.y = side * 0.75;
 }
 // Drive-through workshop
 box(0, 0.02, 0, 30, 0.04, 24, 0x717c82);
@@ -1093,7 +1069,7 @@ for (const s of [-1, 1]) {
     box(s * 15, y, 0, 0.25, 0.32, 24, orange);
   for (const z of [-7, 0, 7])
     for (const x of [-9, -2, 9]) {
-      box(x, 19.32, z, 5, 0.09, 0.36, white);
+      if(z || x!==-2) box(x, 19.32, z, 5, 0.09, 0.36, white);
       if (x < 0 || z !== 0) box(x, 13.57, z, 5, 0.09, 0.36, white);
     }
   box(0, 14.53, s * 11.9, 30, 1.06, 0.22, steel);
@@ -1111,7 +1087,21 @@ for (const s of [-1, 1]) {
     s < 0 ? pi : 0,
   );
 }
-box(0, 19.6, 0, 30.5, 0.4, 24.5, steel);
+// Workshop to sky deck, clear span between the two guard rails.
+for(const side of [-1,1]){
+  box(side*9.625,19.6,0,11.25,.4,24.5,steel);
+  box(0,19.6,side*8.375,8,.4,7.75,steel);
+  box(side*4,17.42,0,.14,.83,Math.hypot(9,5.8),orange).rotation.x=-Math.atan2(5.8,9);
+  box(side*4,20.23,0,.16,.86,9,steel);
+  box(side*4,20.7,0,.2,.1,9,aqua);
+}
+box(0,16.71,0,8,.32,Math.hypot(9,5.8),0x52667c).rotation.x=-Math.atan2(5.8,9);
+box(0,20.25,-4.5,8,.9,.16,orange);
+sign(fixed,"↑  AUTO-SHOW",0,18.55,-4.68,7,1.1,pi);
+for(let z=-3;z<=3;z+=2) for(const side of [-1,1]){
+  const m=box(.65*side,16.94+z*5.8/9,z,1.6,.035,.23,0xffd034);
+  m.rotation.set(-Math.atan2(5.8,9),side*.46,0);
+}
 box(13.45, 13.83, 0, 3.1, 0.34, 9, steel);
 box(8, 11.04, 0, 8, 0.32, Math.hypot(run, rise), 0x637886).rotation.x =
   inclination;
@@ -1224,16 +1214,16 @@ export function washEffects(time: number, on: boolean) {
 }
 // Recessed drive-on lift and tool board.
 for (const s of [-1, 1]) {
-  const x = -5 + s * 3.1;
+  const x = -8 + s * 3.1;
   box(x, 16, 0, 0.52, 4, 0.72, orange);
   box(x, 14.24, 0, 1, 0.48, 1.22, steel);
   box(x, 15.7, 0.39, 0.27, 0.54, 0.11, black);
   box(x, 15.79, 0.46, 0.12, 0.12, 0.06, 0x55ff82);
-  box(-5 + s * 1.4, 14.08, 0, 1.12, 0.16, 6.4, 0xe8522a);
+  box(-8 + s * 1.4, 14.08, 0, 1.12, 0.16, 6.4, 0xe8522a);
   for (let k = -3; k <= 3; k++)
-    box(-5 + s * 1.4, 14.17, k, 0.92, 0.035, 0.16, 0x343b44);
-  box(-5, 18.27, s * 2.4, 6.6, 0.94, 0.18, steel);
-  sign(fixed, "HEBEBÜHNE", -5, 18.27, 2.52 * s, 6, 0.84, s < 0 ? pi : 0);
+    box(-8 + s * 1.4, 14.17, k, 0.92, 0.035, 0.16, 0x343b44);
+  box(-8, 18.27, s * 2.4, 6.6, 0.94, 0.18, steel);
+  sign(fixed, "HEBEBÜHNE", -8, 18.27, 2.52 * s, 6, 0.84, s < 0 ? pi : 0);
 }
 box(-13.65, 14.75, 0, 1.5, 1.5, 10, red);
 box(-13.65, 15.56, 0, 1.8, 0.16, 10.4, 0xc0cbd2);
@@ -1470,19 +1460,32 @@ for (const z of [3, 11]) {
       Math.atan(0.35);
 }
 box(-27, 4.04, 7, 25.44, 0.32, 8, steel).rotation.z = Math.atan(0.35);
-sign(fixed, "WÄSCHE ↑", -38, 3, 7, 7, 1, -pi / 2);
-for (const side of [-1, 1]) {
-  sign(
-    fixed,
-    "ULTIMATIVE GARAGE",
-    0,
-    20.55,
-    side * 12.55,
-    24,
-    2.1,
-    side === 1 ? 0 : pi,
-  );
-  box(0, 20.5, side * 12.34, 26, 2.4, 0.28, black);
+sign(fixed, "WÄSCHE ↑", -38, 5.7, 7, 7, 1, -pi / 2);
+// Layered enamel badge with swept flame tips on both approaches.
+const badgeCanvas=document.createElement("canvas");
+badgeCanvas.width=2048; badgeCanvas.height=320;
+const gBadge=badgeCanvas.getContext("2d")!;
+gBadge.lineJoin="round";
+const crest=new Path2D("M 25 40 Q240 130 390 42 L2000 24 L1890 255 L455 302 Q300 302 68 189 L304 210 Q167 177 25 40 Z");
+gBadge.lineWidth=25; gBadge.strokeStyle="#13182f";gBadge.stroke(crest);
+gBadge.fillStyle="#ce2535";gBadge.fill(crest);
+gBadge.lineWidth=9;gBadge.strokeStyle="#ff9f20";gBadge.stroke(crest);
+gBadge.fillStyle="#ffbf23";
+gBadge.fill(new Path2D("M140 90 Q290 160 500 81 L390 153 L460 240 L188 154 L324 174Z"));
+gBadge.transform(1,-.018,-.22,1,0,0);
+gBadge.font="1000 193px Arial, sans-serif";gBadge.textAlign="center";
+const gold=gBadge.createLinearGradient(0,100,0,255);
+gold.addColorStop(0,"#fffde3");gold.addColorStop(.51,"#fff19c");gold.addColorStop(.52,"#ffbf1e");gold.addColorStop(1,"#ff832a");
+for(let j=12;j>=0;j-=3){
+  gBadge.lineWidth=19;gBadge.strokeStyle="#351740";gBadge.strokeText("ULTIMATIVE GARAGE",1194,245+j,1420);
+  gBadge.fillStyle=j?"#8b2c33":gold;gBadge.fillText("ULTIMATIVE GARAGE",1194,245+j,1420);
+}
+const enamel=new T.CanvasTexture(badgeCanvas);
+enamel.colorSpace=T.SRGBColorSpace;enamel.anisotropy=4;
+for(const side of [-1,1]){
+  const plate=new T.Mesh(new T.PlaneGeometry(29,4.35),new T.MeshBasicMaterial({map:enamel,alphaTest:.35}));
+  plate.position.set(0,20.4,side*18.87);plate.rotation.y=side>0?0:pi;fixed.add(plate);
+  box(0,20.4,side*18.4,22,2.3,.46,steel);
 }
 solids.push(
   [-75, -198.5, 1.2, 2.4, 3],
@@ -1490,50 +1493,15 @@ solids.push(
   [448, -429, 0.7, 1.4, 3],
   [455, -411, 0.55, 36, 5],
 );
-const tire = new T.CylinderGeometry(0.5, 0.5, 1, 14).rotateZ(pi / 2);
-for (let row = 0; row < 4; row++) {
-  const z = 8.8 - row * 5.7,
-    y = 21.7 + row * 2.7;
-  box(0, (y + 19.8) / 2, z, 29, y - 19.8, 5.7, steel);
-  box(0, y - 0.18, z + 2.86, 29, 0.26, 0.06, orange);
-  for (let j = 0; j < 7; j++) {
-    const x = (j - 3) * 4,
-      c = [0xe63232, 0xfcac22, 0x14dfac, 0x9b50fb, 0x1593ee, 0xfd467b, white][
-        (row * 3 + j) % 7
-      ],
-      big = (row + j) % 2,
-      d = big ? 1.52 : 0.86;
-    box(x, y + d, z, 2.18, 0.69, 4.55, c);
-    box(x, y + d + 0.62, z - 0.2, 1.88, 0.75, 2.21, glass);
-    box(x, y + d + 1, z - 0.2, 1.95, 0.14, 2.31, c);
-    box(x, y + d + 0.37, z + 1.6, 0.41, 0.06, 1.19, white);
-    box(x, y + d + 0.53, z - 2, 2.46, 0.17, 0.4, black);
-    for (const side of [-1, 1]) {
-      box(x + side * 0.74, y + d, z + 2.29, 0.49, 0.21, 0.08, white);
-      for (const end of [-1, 1]) {
-        box(
-          x + side * 1.12,
-          y + d / 2,
-          z + end * 1.45,
-          0.64,
-          d,
-          d,
-          black,
-          tire,
-        );
-        box(
-          x + side * 1.46,
-          y + d / 2,
-          z + end * 1.45,
-          0.08,
-          d * 0.5,
-          d * 0.5,
-          orange,
-          tire,
-        );
-      }
-    }
+// Perimeter plinths leave a central turning bay and the ramp clear.
+for(const side of [-1,1]){
+  box(0,19.6,side*13.7,30.5,.4,2.9,steel);
+  for(const [depth,h] of [[13.52,20.25],[16.65,22.7]]){
+    box(0,(h+19.36)/2,side*depth,23,h-19.36,3.2,black);
+    box(0,h-.09,side*(depth-1.62),23,.15,.06,aqua);
   }
+  box(side*13.34,20,0,4,.45,24,black);
+  box(side*11.32,20.12,0,.06,.18,24,orange);
 }
 // Civic buildings and the fashion district.
 const pink = 0xf747a8,
@@ -1586,20 +1554,81 @@ for (const s of [-1, 1]) {
   box(-25 + 6 * s, 47, -410, 0.32, 10, 0.32, steel);
   box(-25 + 6 * s, 52, -410, 2, 2, 2, cyan, stone);
 }
-const crawlers = [-1, 0, 1].map((side, i) => {
-  const g = new T.Group();
-  scene.add(g);
-  const c = [0xff8a15, 0x3bd981, pink][i];
-  part(g, 0, 0, 0, 3.2, 3, 2.8, c, stone);
-  const legs = [];
-  for (const s of [-1, 1]) {
-    part(g, 0.59 * s, 0.47, 1.21, 0.86, 0.88, 0.42, white, stone);
-    part(g, 0.59 * s, 0.47, 1.46, 0.38, 0.55, 0.3, black, stone);
-    for (let j = -1; j <= 1; j++)
-      legs.push(part(g, s * 1.88, j * 0.82, 0, 2.45, 0.38, 0.48, c));
-  }
-  return { g, legs, side };
+const lab=new T.Group();
+scene.add(lab);
+const sphere=new T.SphereGeometry(.5,16,12);
+function ball(g:T.Object3D,x:number,y:number,z:number,w:number,h:number,d:number,c:number){
+  return part(g,x,y,z,w,h,d,c,sphere);
+}
+function atLab(x:number,y:number,z:number,parent=lab){
+  const g=new T.Group(); parent.add(g);g.position.set(x,y,z);return g;
+}
+const statue=atLab(-25,48,-406);
+statue.rotation.x=.32;
+ball(statue,0,0,0,10,10,8,0xffbc82);
+ball(statue,0,-1,4,2,1.45,1.36,0xf89759);
+ball(statue,0,-2.16,3.55,3.55,1.12,.51,black);
+ball(statue,0,-2,3.78,2.77,.5,.21,white);
+part(statue,0,.62,3.8,2,.61,.8,steel);
+const gorilla=atLab(-25,18,-400);
+const fur=0x433561,skin=0x917394;
+ball(gorilla,0,0,0,4.2,4.6,2.6,fur);
+ball(gorilla,0,-.17,1,3.1,3.1,1.2,skin);
+ball(gorilla,0,1.85,.54,3.18,3.25,2.64,fur);
+ball(gorilla,0,1.42,1.82,2.33,1.43,1.14,skin);
+const arms:T.Group[]=[];
+const spider=atLab(-32,18,-400);
+ball(spider,0,-.62,0,3.25,3,2.7,0xf47816);
+ball(spider,0,.69,.28,2.4,2.34,2.6,0xffb538);
+const legs:T.Group[]=[];
+const snake=atLab(-18,20,-400);
+const links=Array.from({length:23},(_,j)=>{
+  const g=atLab(0,-j*.49,0,snake);
+  const w=j===0?2.36:1.55-j*.058;
+  ball(g,0,0,0,w,j===0?2.12:.96,w,j%4?0x13ba82:0xb9ed38);
+  return g;
 });
+for(const side of [-1,1]){
+  const eye=side*2.15;
+  ball(statue,eye,.65,3.66,4.72,4.32,1.57,steel);
+  ball(statue,eye,.65,4.15,3.92,3.47,1.04,cyan);
+  ball(statue,eye-.55,1.38,4.59,1.46,.56,.25,white).rotation.z=.62;
+  for(let k=0;k<5;k++)part(statue,side*(.66+k*1.14),4.31-k*.49,0,2.7,6,3.7,white,new T.ConeGeometry(.5,1,7)).rotation.z=-side*(.11+.28*k);
+  ball(gorilla,side*1.5,2,.49,.79,.93,.6,skin);
+  ball(gorilla,side*.62,2.32,1.71,.76,.72,.44,white);
+  ball(gorilla,side*.56,2.31,1.91,.37,.45,.18,black);
+  ball(gorilla,side*.33,1.53,2.35,.27,.19,.12,black);
+  ball(gorilla,side*.96,-2,0,1.48,1.88,1.68,fur);
+  ball(gorilla,side*1.13,-2.83,.21,1.55,.88,1.52,skin);
+  const arm=atLab(side*1.45,.78,0,gorilla);
+  arms.push(arm);
+  ball(arm,side*.66,.63,0,1.96,2.76,1.83,fur).rotation.z=-side*.59;
+  ball(arm,side*1.32,2.04,-.35,1.42,2.26,1.53,fur);
+  ball(arm,side*1.32,3.35,-.65,1.45,1.48,1.39,skin);
+  for(const g of [spider,links[0]]){
+    ball(g,side*.54,.53,1.16,.94,1,.65,white);
+    ball(g,side*.51,.51,1.46,.45,.53,.27,black);
+  }
+  for(let j=0;j<4;j++){
+    const leg=atLab(side,1-j*.77,0,spider);legs.push(leg);
+    part(leg,side*.74,.33,0,1.72,.28,.31,black).rotation.z=side*.42;
+    part(leg,side*1.82,.31,-.18,1.19,.28,.35,0xfe922c).rotation.z=-side*.57;
+  }
+}
+batch(statue);
+function climb(t:number,p:T.Vector3){
+  lab.visible=Math.hypot(p.x+25,p.z+410)<230;
+  if(!lab.visible)return;
+  spider.position.y=24+11*Math.sin(t*.38);
+  legs.forEach((g,j)=>g.rotation.z=.31*Math.sin(t*5+j*2));
+  gorilla.position.y=24+12*Math.sin(t*.29+2)+.18*Math.cos(6*t);
+  arms.forEach((arm,j)=>arm.rotation.z=(j?1:-1)*.48+.65*Math.sin(3*t));
+  snake.position.y=30+9*Math.sin(t*.37+4);
+  links.forEach((g,j)=>{
+    g.position.x=1.08*Math.sin(2.4*t-j*.38);
+    g.rotation.z=-.52*Math.cos(2.4*t-j*.38);
+  });
+}
 for (const [x, z] of snacks) {
   box(x, 0.008, z, 34, 0.016, 24, 0x646e7a);
   for (const side of [-1, 1]) {
@@ -1717,14 +1746,7 @@ pool.add(bubbles);
 bubbles.frustumCulled = false;
 const mat4 = new T.Matrix4();
 export function animateTown(t: number, p: T.Vector3) {
-  crawlers.forEach(({ g, legs, side }, i) => {
-    g.position.set(
-      -25 + side * 6,
-      23 + 12 * Math.sin(t * 0.38 + i * 2),
-      -400.1,
-    );
-    legs.forEach((v, j) => (v.rotation.z = 0.51 * Math.sin(5 * t + j)));
-  });
+  climb(t,p);
   pool.visible = Math.hypot(p.x - 120, p.z - 535) < 95;
   if (!pool.visible) return;
   fish.forEach((g, j) => {
