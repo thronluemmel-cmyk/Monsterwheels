@@ -1671,7 +1671,9 @@ function update(dt: number) {
   }
   let floor = surface(p);
   if (!active) {
-    p.y = dock(p.x, p.z) ? 0.4 : floor + 0.05;
+    // Feet stay at the surface of mud, while tyres can sink into it.
+    const mud = mudDepth(p.x,p.z);
+    p.y = dock(p.x, p.z) ? 0.4 : floor + 0.05 + mud;
     return;
   }
   const heights = active.wheels.map((w) => {

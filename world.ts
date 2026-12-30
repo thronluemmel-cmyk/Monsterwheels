@@ -301,8 +301,26 @@ export function mudDepth(x: number, z: number) {
   }
   return 0;
 }
+function terrainHeight(x:number,z:number) {
+  return dryGround(x,z) - mudDepth(x,z);
+}
+// Reuse the rendered offroad vertices. PlaneGeometry splits each quad
+// along the diagonal from bottom left to top right.
+const dirtTiles = new Map<number,T.BufferAttribute | T.InterleavedBufferAttribute>();
 export function ground(x: number, z: number) {
-  return dryGround(x, z) - mudDepth(x, z);
+  if (x >= -240 && x < 120 && z >= 15 && z < 580) {
+    const col = Math.floor(x/120), row = Math.floor((z+60)/120);
+    const pos = dirtTiles.get(row*4+col);
+    if(pos) {
+      const u=(x-col*120)/1.5, v=(z+60-row*120)/1.5;
+      const i=Math.min(79,Math.floor(u)), j=Math.min(79,Math.floor(v));
+      const a=u-i, b=v-j, k=j*81+i;
+      const right=pos.getY(k+1), bottom=pos.getY(k+81);
+      return a+b<=1 ? (1-a-b)*pos.getY(k)+a*right+b*bottom
+        : (a+b-1)*pos.getY(k+82)+(1-a)*bottom+(1-b)*right;
+    }
+  }
+  return terrainHeight(x,z);
 }
 function dryGround(x: number, z: number) {
   if (x > 230 && z > 15 && z < 460) {
@@ -369,8 +387,11 @@ export function ridingPath(x: number, z: number) {
 // Separate tiles so distant terrain is culled on mobile.
 for (let tx = -240; tx < 460; tx += 120)
   for (let tz = -660; tz < 900; tz += 120) {
-    const detail =
+    const originalDetail =
       tz < -60 || (tz === -60 && tx >= 0) ? 8 : tz >= 540 ? 48 : 80;
+    // Keep both sides of the launch ramp and the lakeside bend at the same resolution.
+    const offroad = tx<=0 && tz>=-60 && tz<=540;
+    const detail = offroad ? 80 : originalDetail;
     const terrain = new T.PlaneGeometry(120, 120, detail, detail)
         .rotateX(-pi / 2)
         .translate(tx + 60, 0, tz + 60),
@@ -380,7 +401,7 @@ for (let tx = -240; tx < 460; tx += 120)
       const x = pos.getX(i),
         z = pos.getZ(i),
         a = track(x, z);
-      pos.setY(i, ground(x, z));
+      pos.setY(i, terrainHeight(x, z));
       const color =
         z > 516 && shore(x, z) < (z < 580 && Math.abs(x - 140) < 80 ? 23 : 5)
           ? 0xf2d092
@@ -397,13 +418,14 @@ for (let tx = -240; tx < 460; tx += 120)
                     ? 0x704831
                     : 0xa77650
                   : 0x829454;
-      rand(); // Keep the placement of existing scenery stable.
+      if(i < (originalDetail+1)**2) rand(); // Keep the placement of existing scenery stable.
       colors.push(
         ...new T.Color(color)
           .multiplyScalar(0.96 + 0.08 * Math.sin(x * 12.98 + z * 2.675))
           .toArray(),
       );
     }
+    if(offroad) dirtTiles.set(((tz+60)/120)*4+tx/120,pos);
     terrain.setAttribute("color", new T.Float32BufferAttribute(colors, 3));
     terrain.computeVertexNormals();
     const land = new T.Mesh(terrain, finish);

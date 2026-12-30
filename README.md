@@ -1,4 +1,6 @@
-# Monster Wheels · 0.14.2
+# Monster Wheels · 0.14.3
+
+0.14.3 schließt die Lücke an der Offroadrampe und gleicht die Bodenhöhe an die Fahrbahn an.
 
 0.14.2 verhindert Zoomgesten im Spiel und vergrößert die Vollbildtaste.
 
