@@ -35,6 +35,19 @@ export function daylight(scene: T.Scene) {
     }
   }
   g.globalAlpha = 1;
+  // Backlit cloud ribbons are baked into the panorama once at startup.
+  for(let n=0;n<16;n++){
+    const x=(n*317)%950+28, y=140+((n*43)%84);
+    const light=g.createLinearGradient(0,y-9,0,y+7);
+    light.addColorStop(0,"#fff8ed94");
+    light.addColorStop(1,"#dae3ff00");
+    g.fillStyle=light;
+    for(let i=0;i<6;i++){
+      g.beginPath();
+      g.ellipse(x+i*7,y-Math.sin(i*.8)*3,12+i,4+Math.sin(i)*2,0,0,Math.PI*2);
+      g.fill();
+    }
+  }
   const sun = g.createRadialGradient(108, 112, 3, 108, 112, 80);
   sun.addColorStop(0, "#fffffa");
   sun.addColorStop(0.14, "#fffde6");
@@ -64,7 +77,7 @@ export function daylight(scene: T.Scene) {
   env.mapping = T.EquirectangularReflectionMapping;
   env.colorSpace = T.SRGBColorSpace;
   scene.background = scene.environment = env;
-  scene.environmentIntensity = 0.64;
+  scene.environmentIntensity = 0.72;
 }
 export function terrainFinish() {
   const bytes = new Uint8Array(256 * 256);
@@ -110,7 +123,12 @@ export function terrainFinish() {
  diffuseColor.rgb*=.88+.12*smoothstep(.15,1.5,bands);
  diffuseColor.rgb*=1.-.085*(1.-smoothstep(.04,.31,wheelPath))*(.85+patches*.3);
  diffuseColor.rgb+=vec3(.012,.015,.019)*smoothstep(.12,.47,detail);
- } else if(land.y>21.)diffuseColor.rgb*=1.+.06*sin(land.y*3.+patches*4.);
+ } else {
+   float moss=smoothstep(.02,.2,diffuseColor.g-diffuseColor.r);
+   diffuseColor.rgb*=1.+patches*vec3(.11,.28,.09)*moss;
+   diffuseColor.rgb+=vec3(.043,.029,.012)*smoothstep(.3,.48,detail)*(1.-moss);
+   if(land.y>21.)diffuseColor.rgb*=1.+.06*sin(land.y*3.+patches*4.);
+ }
  `,
       );
   };

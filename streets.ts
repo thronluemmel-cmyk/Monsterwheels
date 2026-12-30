@@ -68,6 +68,8 @@ type Agent = {
   leg: ReturnType<typeof segment>;
   dist: number;
   offset: number;
+  yielding: boolean;
+  passed: boolean;
   delay: number;
   clean: number;
   brush: T.Group[];
@@ -148,6 +150,8 @@ export function register(g: Agent["g"], light: Agent["light"], i: number) {
     dist: 5 + (i % 13),
     pace: index >= 0 ? 7 : i === 23 ? 16 : 9 + (i % 5),
     offset: 0,
+    yielding: false,
+    passed: false,
     delay: 0,
     clean: 0,
   });
@@ -159,11 +163,26 @@ export function city(
   p: T.Vector3,
   driving: boolean,
   free: (x: number, z: number, r: number) => boolean,
+  sirenYaw?: number,
 ) {
   time += dt;
   let hit = false;
+  const emergency=driving && sirenYaw!==undefined && p.y<2.8;
+  const fx=Math.sin(sirenYaw??0), fz=Math.cos(sirenYaw??0);
   for (const m of drivers) {
     let l = m.leg;
+    const ax=m.g.position.x-p.x, az=m.g.position.z-p.z;
+    const ahead=ax*fx+az*fz, sideGap=Math.abs(ax*fz-az*fx);
+    // Keep intersections clear. Cross traffic waits before the junction,
+    // vehicles already crossing finish their turn before pulling over.
+    const parallel=Math.abs(l.dir.x*fx+l.dir.y*fz)>.72;
+    if(!emergency || sideGap>24 || ahead>12) m.passed=false;
+    else if(m.yielding && ahead< -10) m.passed=true;
+    const alert=emergency && !m.passed && ahead> -4 && ahead<64 && sideGap<(parallel?10:21);
+    const straight=m.c-m.b===m.b-m.a;
+    const crossing=m.dist>l.road && !straight;
+    const stop=alert && !crossing && (parallel || sideGap>8);
+    m.yielding=stop || (m.yielding && emergency && !m.passed && ahead> -10 && ahead<68 && sideGap<22 && !crossing);
     const entering = m.dist >= l.road - 0.35 && m.dist <= l.road;
     const wait = drivers.some(
       (o) =>
@@ -177,7 +196,8 @@ export function city(
               (o.a === m.b && o.b === m.c && o.dist < 7)))),
     );
     m.delay = Math.max(0, m.delay - dt);
-    if (!wait && !m.delay)
+    const follow=m.passed && parallel && sideGap<5 && ahead<0 && ahead> -9;
+    if (!wait && !m.delay && !m.yielding && !follow)
       m.dist +=
         dt *
         (m.dist >= l.road && m.c - m.b !== m.b - m.a
@@ -205,7 +225,9 @@ export function city(
     }
     const s = tangent.x,
       c = tangent.y;
-    m.offset *= Math.exp(-dt * 2);
+    const shoulder=m.yielding ? (m.index>=0?-2.8:-3.45) : 0;
+    const lateral=shoulder-m.offset;
+    m.offset=T.MathUtils.damp(m.offset,shoulder,m.yielding?5:2,dt);
     const dx = p.x - pos.x - c * m.offset,
       dz = p.z - pos.y + s * m.offset,
       across = dx * c - dz * s,
@@ -227,7 +249,7 @@ export function city(
         p.x = x;
         p.z = z;
       }
-      m.offset = T.MathUtils.clamp(m.offset - u * (ok ? 0.55 : 1), -2.6, 2.6);
+      m.offset = T.MathUtils.clamp(m.offset - u * (ok ? 0.55 : 1), m.yielding?-3.6:-2.6, 2.6);
       m.dist = T.MathUtils.clamp(
         m.dist - v * (ok ? 0.55 : 1),
         0,
@@ -237,7 +259,7 @@ export function city(
       hit = true;
     }
     m.g.position.set(pos.x + c * m.offset, 0, pos.y - s * m.offset);
-    m.g.rotation.y = Math.atan2(s, c) - m.offset * 0.065;
+    m.g.rotation.y = Math.atan2(s, c) + lateral * 0.065;
     if (m.index >= 0) {
       m.brush.forEach((v, j) => (v.rotation.y += dt * (j ? 11 : -11)));
       if ((m.clean -= dt) <= 0) {

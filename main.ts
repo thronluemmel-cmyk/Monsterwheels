@@ -1,3 +1,4 @@
+import {deckAt, fitsDeck, type Deck} from "./world";
 import {beginSlide, endSlide, sliding, nearMouth, slideStep, slideCamera} from "./adventure";
 import {brakeForce,dirtGain,clock,helmets,autoIcon,handIcon} from "./controls";
 import { camping } from "./camp";
@@ -5,7 +6,7 @@ import { audience } from "./grandstand";
 import { roam } from "./nature";
 import { play } from "./arcade";
 import { engine, patrol, extras, armyHeli } from "./models";
-import { dispatch, clearCall, stepCall, respond } from "./rescue";
+import { sirenActive, dispatch, clearCall, stepCall, respond } from "./rescue";
 import "./updates";
 import { mix, startSound } from "./soundtrack";
 import { grip, slide, slip, printTracks } from "./drift";
@@ -326,7 +327,7 @@ ui("interact").onclick = locationAction;
 function hud(p: T.Vector3) {
   const stopped = Math.abs(speed) < 0.85 && !flying && !boating && !lift;
   place = "";
-  if (stopped && !race.phase) {
+  if (stopped && !race.phase && !landed) {
     if (!active && !mount && !boating) {
       if (Math.abs(p.x - 83) < 6.9 && Math.abs(p.z + 170) < 8.7)
         place = "Spielhalle";
@@ -605,6 +606,7 @@ window.addEventListener("message", (e) => {
     back();
 });
 // A layer transition is only possible through the foot of the ramp.
+let landed:Deck|undefined;
 let roof = false, upstairs = false,
   workshop = false,
   washing = false,
@@ -616,6 +618,7 @@ function inRamp(x: number, z: number) {
   return x >= -39 && x < -15 && z >= 3 && z <= 11;
 }
 function surface(p: T.Vector3) {
+  if(landed)return landed.y;
   if (!upstairs) return ground(p.x, p.z);
   if (roof) return 19.8;
   if (workshop && Math.abs(p.x)<=4 && Math.abs(p.z)<=4.5)
@@ -626,6 +629,7 @@ function surface(p: T.Vector3) {
   return rampHeight(p.x);
 }
 function serviceAllowed(p: T.Vector3, x: number, z: number, r: number) {
+  if(landed)return fitsDeck(landed,x,z,r+.1);
   const margin = r + 0.13;
   const inLane = Math.abs(z - 7) <= 4 - margin;
   if (upstairs) {
@@ -883,6 +887,7 @@ function awaken() {
 }
 ui("magic").onclick = awaken;
 function reset(returnCars = false) {
+  landed=undefined;
   endSlide(mount?.root);
   leaveStation();
   clearCall();
@@ -1009,7 +1014,7 @@ function change() {
       const a = heading + pi / 2 + (i * pi) / 8,
         x = p.x + (mount.radius + 0.83) * Math.sin(a),
         z = p.z + (mount.radius + 0.83) * Math.cos(a);
-      if (!free(x, z, 0.43) || Math.abs(ground(x, z) - p.y) > 1) continue;
+      if (!free(x, z, 0.43) || Math.abs((landed?.y ?? ground(x, z)) - p.y) > 1) continue;
       mount.animate(0, 0, false);
       scene.add(hero);
       hero.visible = true;
@@ -1359,11 +1364,12 @@ function ride(dt: number, steer: number, drive: number) {
       mount.animate(dt, 0, false);
       return;
     }
-    if (underRoof(p.x, p.z, 0.65)) {
+    if (!landed && underRoof(p.x, p.z, 0.65)) {
       warning = performance.now() + 1200;
     } else {
+      landed=undefined;
       flying = true;
-      upstairs = false;
+      upstairs = workshop = roof = false;
     }
   }
   heading =
@@ -1386,7 +1392,7 @@ function ride(dt: number, steer: number, drive: number) {
       ) &&
       !blocked(a, b, mount!.radius, y) &&
       (!underRoof(a, b, isHeli() ? 3.72 : 0.65) ||
-        y > (Math.abs(a) < 19 ? 38 : 9.5)) &&
+        y >= (Math.abs(a) < 19 && Math.abs(b)<16 ? 19.8 : 9.5)) &&
       ((inRamp(a, b) && y >= rampHeight(a) - 0.001) ||
         y > ground(a, b) + 3.5 ||
         free(a, b, mount!.radius))
@@ -1421,12 +1427,30 @@ function ride(dt: number, steer: number, drive: number) {
   const ramp = inRamp(p.x, p.z),
     top = rampHeight(p.x);
   const above = ramp && p.y >= top - 0.001;
-  const floor = flying ? (above ? top : ground(p.x, p.z)) : surface(p);
+  const deck=flying && isHeli()?deckAt(p.x,p.z):undefined;
+  const overDeck=deck && p.y>=deck.y-.001;
+  const floor=overDeck ? deck.y : flying ? (above ? top : ground(p.x,p.z)) : surface(p);
   if (flying) {
     let y = clamp(p.y + climb * 10 * dt, floor, 100);
     if (ramp && !above && y + 3.45 > top) {
       y = p.y;
       if (climb > 0) impact();
+    }
+    if(deck && overDeck && y<=deck.y+.001 && climb<=0){
+      const safe=fitsDeck(deck,p.x,p.z,deck.garage?3.2:3.35) &&
+        [...cars,...extras,...parked,...mounts].every(v=>v===mount ||
+          v.root.position.distanceTo(p)>mount!.radius+v.radius);
+      if(safe){
+        landed=deck;
+        p.y=deck.y;
+        flying=upstairs=workshop=roof=false;
+        speed=vy=warning=0;
+        clearPad();
+        mount.animate(dt,0,false);
+        return;
+      }
+      warning=performance.now()+900;
+      y=Math.max(deck.y+.22,p.y);
     }
     if (y >= p.y || clear(p.x, p.z, y)) p.y = y;
     else if (climb < 0) {
@@ -1436,7 +1460,7 @@ function ride(dt: number, steer: number, drive: number) {
     if (
       p.y <= floor + 0.001 &&
       climb <= 0 &&
-      !underRoof(p.x, p.z, 0.65) &&
+      !overDeck && !underRoof(p.x, p.z, 0.65) &&
       ((above && Math.abs(p.z - 7) <= 4 - mount.radius) ||
         (!above && free(p.x, p.z, mount.radius, !isHeli())))
     ) {
@@ -1531,7 +1555,7 @@ function update(dt: number) {
   if (separated > 0.18) impactLock = false;
   hitNow = false;
   const rider = (mount?.root || active?.root || hero).position;
-  if (city(dt, rider, !!active && !upstairs, free)) {
+  if (city(dt, rider, !!active && !upstairs, free, sirenActive(active) ? heading : undefined)) {
     if (Math.abs(speed) > 2) impact();
     else hitNow = true;
     speed *= 0.965;
@@ -1666,6 +1690,7 @@ function update(dt: number) {
     if (contact || p.z >= -15 || p.x >= 230) grip();
     else printTracks(p, heading, active.wheels);
   }
+  if(landed && !active){p.y=landed.y+.05;return;}
   if (oldX < -39 && inRamp(p.x, p.z)) upstairs = true;
   if (p.x < -39) upstairs = false;
   if (workshop && Math.abs(p.x)<=4) {
@@ -1842,7 +1867,7 @@ function draw() {
     );
   }
   door =
-    flying || lift
+    landed || flying || lift
       ? undefined
       : doors.find((d) => Math.hypot(p.x - d.x, p.z - d.z) < 9);
   ui("visit").hidden = !door;
@@ -1974,6 +1999,7 @@ function draw() {
       "WASD · Boot steuern   /   Leertaste · Bremsen   /   E · Am Steg ein- und aussteigen";
   }
   hud(p);
+  if(landed) ui("zone").textContent=landed.garage?"Garagendach":"Hochhausdach";
   if (Math.hypot(p.x - 13, p.z - 316) < 17)
     ui("zone").textContent = "Pfadfinderlager";
   if (place === "Spielhalle" || place === "Leitstelle")

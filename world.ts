@@ -5,9 +5,9 @@ export const scene = new T.Scene(),
   fixed = new T.Group();
 daylight(scene);
 const finish = terrainFinish();
-scene.fog = new T.FogExp2(0xd3e6ee, 0.0062);
-scene.add(fixed, new T.HemisphereLight(0xe6f4ff, 0xd3a78a, 1.42));
-const sun = new T.DirectionalLight(0xffedcf, 2.77);
+scene.fog = new T.FogExp2(0xd3e6ee, 0.00565);
+scene.add(fixed, new T.HemisphereLight(0xe5f2ff, 0xe9ba91, 1.33));
+const sun = new T.DirectionalLight(0xffeed9, 2.95);
 sun.position.set(-45, 70, 35);
 scene.add(sun, sun.target);
 sun.castShadow = true;
@@ -86,7 +86,7 @@ export function part(
           )
           .replace(
             "#include <opaque_fragment>",
-            `float edge = 1.0-max(0.,dot(normal,normalize(vViewPosition)));
+            `float edge = 1.0-clamp(dot(normal,normalize(vViewPosition)),0.,1.);
         float rim = edge*edge*edge;
         float skyFacing = smoothstep(-.4,.75,(vec4(normal,0.) * viewMatrix).y);
         outgoingLight *= mix(vec3(.86,.87,.94),vec3(1.05,1.03,1.),skyFacing);
@@ -94,6 +94,10 @@ export function part(
         vec3 worldN = (vec4(normal,0.) * viewMatrix).xyz;
         float bounce = max(0.,dot(worldN,vec3(.75,.28,-.6)));
         outgoingLight += vec3(.08,.125,.19)*bounce*bounce*(.25+edge*edge)*(1.-roughnessFactor*.65);
+        // Warm highlights on sun-facing edges, cool ambient fill on shadow sides.
+        float keyLight = max(0.,dot(worldN,vec3(-.5,.78,.39)));
+        outgoingLight += vec3(.23,.135,.052)*keyLight*edge*edge*(1.-roughnessFactor*.55);
+        outgoingLight *= mix(vec3(.94,.965,1.02),vec3(1.02,1.01,1.),keyLight);
         #include <opaque_fragment>`,
           );
     };
@@ -199,6 +203,8 @@ export function blocked(
             Math.max(0, Math.abs((x - a) * s + (z - b) * c) - d),
           ) < r,
       )) ||
+    (z > -426 && z < -394 && altitude>42 && altitude<55 &&
+      (Math.hypot(x+25,z+406)<5.2+r || Math.hypot(Math.abs(x+25)-6,z+410)<.9+r)) ||
     (Math.abs(x+275)<r+.6 && Math.abs(z+270)<8+r && altitude>2.65 && altitude<8.5) ||
     (Math.abs(x+350)<9+r && Math.abs(z+254)<7+r && altitude>1.3 && altitude<8.3) ||
     (Math.abs(x+417)<12+r && [-217,-245,-273].some(a=>Math.abs(z-a)<11+r) && altitude>3.1 && altitude<10.5) ||
@@ -513,6 +519,53 @@ for (let i = 0; i < 5; i++)
       0.45,
       white,
     ).rotation.set(-0.26, s * 0.45, 0, "XYZ");
+export type Deck = {x:number,z:number,y:number,w:number,d:number,garage:boolean};
+export const garageDeck:Deck={x:0,z:0,y:19.8,w:11.3,d:11.9,garage:true};
+const decks=new Map<number,Deck[]>();
+const deckKey=(x:number,z:number)=>Math.floor(x/32)*128+Math.floor(z/32);
+function registerDeck(deck:Deck){
+  const {x,z,w,d}=deck;
+  for(let i=Math.floor((x-w)/32);i<=Math.floor((x+w)/32);i++)
+    for(let j=Math.floor((z-d)/32);j<=Math.floor((z+d)/32);j++){
+      const key=i*128+j;
+      if(!decks.has(key))decks.set(key,[]);
+      decks.get(key)!.push(deck);
+    }
+}
+registerDeck(garageDeck);
+export function deckAt(x:number,z:number){
+  return decks.get(deckKey(x,z))?.find(a=>Math.abs(x-a.x)<=a.w&&Math.abs(z-a.z)<=a.d);
+}
+export function fitsDeck(a:Deck,x:number,z:number,r:number) {
+  if(Math.abs(x-a.x)>a.w-r || Math.abs(z-a.z)>a.d-r)return false;
+  if(a.garage && Math.abs(x)<4.1+r && Math.abs(z)<4.6+r)return false;
+  if(a.x===-25 && a.z===-410){
+    if(Math.hypot(x+25,z+406)<5.2+r)return false;
+    if(Math.hypot(Math.abs(x+25)-6,z+410)<.9+r)return false;
+  }
+  return true;
+}
+function towerDeck(x:number,z:number,h:number,w=6.5,d=8.5){
+  const y=h+1.04;
+  registerDeck({x,z,y,w,d,garage:false});
+  box(x,h+.52,z,w*2,1.04,d*2,steel);
+  const line=0xffc15c;
+  for(const s of [-1,1]){
+    box(x+s*(w-.2),y+.015,z,.14,.026,d*2,line);
+    box(x,y+.015,z+s*(d-.2),w*2,.026,.14,line);
+    box(x+s*(w-.08),y+.21,z,.16,.42,d*2,steel);
+    box(x,y+.21,z+s*(d-.08),w*2,.42,.16,steel);
+  }
+  if(x===-25&&z===-410) helipad(x-10,y,z-3.3);
+  else helipad(x,y,z);
+}
+const padRing=new T.TorusGeometry(2.84,.086,5,32).rotateX(pi/2);
+function helipad(x:number,y:number,z:number){
+  box(x,y+.033,z,1,.28,1,white,padRing);
+  for(const s of [-1,1])box(x+s,y+.027,z,.47,.04,3.43,white);
+  box(x,y+.027,z,2,.04,.47,white);
+}
+
 export const snacks = [
   [-125, -90],
   [125, -290],
@@ -546,7 +599,7 @@ for (let x = -200; x <= 200; x += 50) {
         other = arcade ? 67 : -17;
       block(other, z, 13, 17, 17, 0x546887);
       for (let j = 2; j < 17; j += 3) box(other, j, z, 13.2, 1.5, 17.2, glass);
-      box(other, 17.3, z, 9, 0.6, 11, steel);
+      towerDeck(other,z,17);
       const neon = arcade ? 0xff299a : 0xff4333,
         blue = 0x27dbff;
       box(x, 0.02, z, 15, 0.04, 19, 0x20304a);
@@ -661,7 +714,7 @@ for (let x = -200; x <= 200; x += 50) {
         h,
         [0xc08b68, 0x92a6b0, 0x647688, 0xd3c5a6][Math.floor(rand() * 4)],
       );
-      box(b, h + 0.4, z, 8, 0.8, 10, steel);
+      towerDeck(b,z,h);
       box(b, h, z, 13.43, 0.44, 17.42, 0xe1e0cf);
       for (const front of [-1, 1]) {
         box(b, 1.52, z + front * 8.74, 4.7, 3.04, 0.2, steel);
@@ -683,6 +736,8 @@ for (let x = -200; x <= 200; x += 50) {
         box(b + s * 6.58, h / 2, z + j, 0.16, h, 0.14, steel);
       for (let y = 2; y < h; y += 3) {
         box(b, y, z, 13.12, 1.65, 17.1, glass);
+        // Thin reflective lintels emphasise the floor divisions.
+        box(b,y+.84,z,13.2,.09,17.22,0xaccada);
       }
       for (let j = -5; j <= 5; j += 2.5)
         box(b + j, h / 2, z, 0.24, h, 17.3, 0xcacacc);
@@ -1130,6 +1185,8 @@ for (const s of [-1, 1]) {
     s < 0 ? pi : 0,
   );
 }
+helipad(-7.65,19.8,0);
+helipad(7.65,19.8,0);
 // Workshop to sky deck, clear span between the two guard rails.
 for(const side of [-1,1]){
   box(side*9.625,19.6,0,11.25,.4,24.5,steel);
@@ -1554,6 +1611,7 @@ const pink = 0xf747a8,
   cyan = 0x26e6df;
 for (const [x, z, title, c, h] of civic) {
   block(x, z, 27, 15, h, c);
+  towerDeck(x,z,h,13.5,7.5);
   for (let j = 8; j < h; j += 3) {
     box(x, j, z, 27.34, 1.84, 15.4, glass);
     box(x, j + 0.96, z, 27.6, 0.15, 15.55, x === -25 ? cyan : white);

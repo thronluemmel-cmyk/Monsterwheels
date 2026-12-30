@@ -242,3 +242,7 @@ export function stepCall(
     status.textContent = "Einsatz geschafft!";
   }
 }
+
+export function sirenActive(car:typeof patrol|undefined) {
+  return sound && (car===engine || car===patrol);
+}

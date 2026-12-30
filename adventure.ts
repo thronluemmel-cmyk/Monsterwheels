@@ -31,7 +31,9 @@ const water = new T.Mesh(
  vec3 normalWave=normalize(vec3(.048*ripple,1.,.026*waves));
  vec3 viewDir=normalize(eye);
  float fresnel=pow(1.-clamp(dot(viewDir,normalWave),0.,1.),4.);
- c=mix(c,vec3(.45,.76,.98),.47*fresnel);
+ float skyBand=smoothstep(-.55,.65,ripple*.63+waves*.19);
+ c=mix(c,mix(vec3(.29,.57,.88),vec3(.84,.92,1.),skyBand),.58*fresnel);
+ c+=vec3(.9,.95,1.)*.23*smoothstep(2.42,2.95,glint)*smoothstep(.24,.91,rim);
  c+=vec3(.96,.81,.56)*pow(max(0.,dot(reflect(-viewDir,normalWave),normalize(vec3(-.6,.88,.44)))),140.);
  gl_FragColor=vec4(c,1.);
  #include <colorspace_fragment>

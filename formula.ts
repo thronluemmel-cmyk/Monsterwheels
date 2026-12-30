@@ -328,8 +328,38 @@ export function lapStep(dt: number) {
 function celebrate() {
   const el = document.createElement("div");
   el.id = "celebrate";
-  el.setAttribute("aria-hidden", "true");
-  el.innerHTML = '<div class="flag"><span></span></div>';
+  el.setAttribute("role", "status");
+  el.innerHTML = `<div class="flag"><span></span></div>
+  <svg class="champion" viewBox="0 0 420 340" role="img" aria-label="Siegerpokal für Platz eins">
+    <defs>
+      <linearGradient id="cupGold"><stop stop-color="#b64705"/><stop offset=".14" stop-color="#ffbc0c"/><stop offset=".31" stop-color="#fff5a2"/><stop offset=".48" stop-color="#ffcb22"/><stop offset=".75" stop-color="#e87900"/><stop offset=".92" stop-color="#ffdb39"/><stop offset="1" stop-color="#9b3c05"/></linearGradient>
+      <linearGradient id="cupFire" x2="0" y2="1"><stop stop-color="#ff2932"/><stop offset=".58" stop-color="#ff7d00"/><stop offset="1" stop-color="#ffe63f"/></linearGradient>
+      <linearGradient id="rubber"><stop stop-color="#080c1a"/><stop offset=".4" stop-color="#485166"/><stop offset=".8" stop-color="#161931"/><stop offset="1" stop-color="#080d18"/></linearGradient>
+      <g id="wing">
+        <path d="M139 175Q73 167 57 112L74 121Q61 87 13 39Q75 49 94 87L83 43Q149 88 139 175Z" fill="url(#cupFire)" stroke="#521230" stroke-width="6"/>
+        <path d="M131 155Q91 150 86 120L101 128L70 78Q98 95 108 112L106 89Q131 111 131 155Z" fill="#fff276"/>
+        <path d="M126 91Q45 61 113 139L151 162" fill="none" stroke="url(#cupGold)" stroke-width="13"/>
+      </g>
+      <path id="glint" fill="#fff" d="M0 -22L4 -4L22 0L4 4L0 22L-4 4L-22 0L-4 -4Z"/>
+    </defs>
+    <use href="#wing"/><use href="#wing" transform="translate(420) scale(-1 1)"/>
+    <g fill="url(#cupGold)" stroke="#692407" stroke-width="5" stroke-linejoin="round">
+      <path d="M190 179H230Q219 231 264 244V257H156V244Q201 231 190 179Z"/>
+      <path d="M111 49H309Q299 186 210 206Q121 186 111 49Z"/>
+      <rect x="101" y="36" width="218" height="23" rx="10"/>
+      <rect x="181" y="199" width="58" height="14" rx="6"/>
+      <rect x="142" y="246" width="136" height="16" rx="6"/>
+      <path d="M137 70Q145 141 183 166" stroke="#fffbc5" stroke-width="7" fill="none"/>
+      <circle cx="210" cy="122" r="52" fill="#1e2544" stroke="#fded89"/>
+      <path d="M179 106L207 83H235L223 145H237L233 161H177L180 145H196L204 109L188 119Z" stroke="#fc9014" stroke-width="2"/>
+    </g>
+    <rect x="119" y="260" width="182" height="57" rx="20" fill="url(#rubber)" stroke="#090b15" stroke-width="6"/>
+    <path d="M131 274H289M131 302H289" stroke="#080819" stroke-width="11" stroke-dasharray="14 6"/>
+    <rect x="146" y="269" width="128" height="38" rx="6" fill="url(#cupGold)"/>
+    <text x="210" y="296" text-anchor="middle" fill="#381627" font-size="24" font-weight="1000" font-style="italic">SIEGER</text>
+    <use href="#glint" x="143" y="42"/><use href="#glint" x="275" y="144"/><use href="#glint" x="167" y="246"/>
+  </svg>`;
+
   for (let i = 0; i < 145; i++) {
     const c = document.createElement("i");
     c.style.cssText =

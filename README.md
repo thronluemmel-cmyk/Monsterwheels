@@ -1,4 +1,6 @@
-# Monster Wheels · 0.15.0
+# Monster Wheels · 0.16.0
+
+0.16.0 ergänzt freie Fahrt bei Martinshorn, begehbare Hochhausdächer mit H-Markierungen, einen Siegerpokal und verfeinerte Grafik. Auf dem Garagendach liegen die Landeplätze links und rechts der Rampe.
 
 0.15.0 bringt das Waschzelt und den Reparaturplatz an der Militärbasis. Emma trägt braune Zöpfe und einen pinken Overall.
 
