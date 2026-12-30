@@ -248,7 +248,14 @@ dragon.add(head);
 scale(head, 0, 0, 0, 3.8, 3.35, 3.9, emerald);
 scale(head, 0, 0.13, 3, 3, 1.45, 3.24, 0x22db47);
 scale(head, 0, -1.23, 2.7, 2.8, 0.72, 2.8, dark);
-scale(head, 0, -2.25, 2.75, 2.8, 0.66, 3, lime);
+const jaw=new T.Group();
+jaw.position.set(0,-1.62,0);
+head.add(jaw);
+scale(jaw,0,-.63,2.75,2.8,.66,3,lime);
+scale(jaw,0,-.24,2.92,2.29,.34,2.56,0xa82255);
+for(const s of [-1,1]) for(let i=0;i<4;i++)
+  scale(jaw,s*(2.22-i*.17),.06,2.1+i*.84,.23,.95,.23,white,spike);
+batch(jaw);
 for (const s of [-1, 1]) {
   scale(head, s * 2.78, 1.28, 1.9, 1.13, 0.91, 1.1, dark);
   scale(head, s * 2.79, 1.29, 2.32, 0.97, 0.68, 1, lime);
@@ -291,6 +298,8 @@ dragon.add(glow);
 export function dragonFrame(t: number, p: T.Vector3) {
   dragon.visible = p.lengthSq() < 240 * 240;
   glow.visible = p.lengthSq() < 65 * 65;
+  if(slideTime>=0)return;
+  jaw.rotation.x=0;
   head.rotation.x = 0.39 + 0.045 * Math.sin(t * 1.3);
   head.rotation.y = 0.18 * Math.sin(t * 0.72);
   neon.emissiveIntensity = 1.6 + 0.37 * Math.sin(t * 2);
@@ -323,3 +332,100 @@ dragon.add(
     }),
   ),
 );
+
+// A helicopter-only ride along the same arc-length curve as the dragon.
+const bite = new T.Vector3(0,31.9,22.4);
+const entrance = new T.Vector3();
+const landing = new T.Vector3();
+const spark = new T.Group();
+scene.add(spark);
+const glowRing = new T.MeshBasicMaterial({color:0xbaff43,transparent:true,opacity:.8,depthWrite:false});
+for(let i=0;i<2;i++){
+  const hoop=new T.Mesh(new T.TorusGeometry(1.82,.043,6,40),glowRing);
+  hoop.rotation.x=i*Math.PI/2;
+  spark.add(hoop);
+}
+spark.visible=false;
+let slideTime=-1;
+const smooth=T.MathUtils.smoothstep;
+export function nearMouth(p:T.Vector3){
+  return p.distanceToSquared(bite)<5.4**2 || p.distanceToSquared(head.position)<5.2**2;
+}
+export function endSlide(root?:T.Object3D){
+  if(slideTime>=0 && root){
+    root.scale.setScalar(1);
+    root.rotation.z=0;
+  }
+  slideTime=-1;
+  spark.visible=false;
+  jaw.rotation.x=0;
+}
+export function sliding(){return slideTime>=0}
+export function beginSlide(p:T.Vector3,exit:T.Vector3){
+  slideTime=0;
+  entrance.copy(p);
+  landing.copy(exit);
+}
+function channel(u:number){
+  const pos=path.getPointAt(u);
+  const side=new T.Vector3(pos.x,0,pos.z).normalize();
+  return pos.addScaledVector(side,2.85*smooth(u,0,.24)).add(new T.Vector3(0,.27,0));
+}
+export function slideStep(dt:number,root:T.Object3D){
+  const t=slideTime+=dt, p=root.position;
+  head.rotation.y=0;
+  head.rotation.x=.39-.18*smooth(t,0,.38)+.18*smooth(t,.72,1.05);
+  jaw.rotation.x=1.04*(smooth(t,0,.32)-smooth(t,.63,.89));
+  glow.visible=true;
+  neon.emissiveIntensity=1.9+.36*Math.sin(6*t);
+  const size=1-.78*smooth(t,0,.69)+.78*smooth(t,8.48,9.52);
+  root.scale.setScalar(size);
+  const target=new T.Vector3();
+  if(t<.68){
+    p.lerpVectors(entrance,bite,smooth(t,0,.68));
+    target.copy(head.position);
+  }else if(t<1.17){
+    p.lerpVectors(bite,channel(1),smooth(t,.68,1.17));
+    target.copy(channel(.99));
+  }else if(t<8.48){
+    const f=(t-1.17)/7.31;
+    const u=1-f*(.52+.48*f);
+    p.copy(channel(u));
+    target.copy(channel(Math.max(0,u-.012)));
+  }else{
+    const f=smooth(t,8.48,9.52);
+    p.lerpVectors(channel(0),landing,f);
+    p.y+=1.55*Math.sin(f*Math.PI);
+    target.copy(landing);
+  }
+  const yaw=Math.atan2(target.x-p.x,target.z-p.z);
+  const turn=yaw-root.rotation.y;
+  root.rotation.y+=Math.atan2(Math.sin(turn),Math.cos(turn))*(1-Math.exp(-dt*12));
+  root.rotation.z=.16*Math.sin(3*t)*smooth(t,1,1.6)*(1-smooth(t,8.18,8.65));
+  spark.visible=t>.86 && t<9.5;
+  spark.position.copy(p);spark.position.y+=size*1.35;
+  spark.rotation.set(t*1.7,t*2,0);
+  glowRing.opacity=.76*(1-smooth(t,8.65,9.48));
+  if(t>=9.52){
+    p.copy(landing);
+    root.rotation.set(0,Math.PI,0);
+    endSlide(root);
+    return true;
+  }
+  return false;
+}
+export function slideCamera(camera:T.Camera,p:T.Vector3){
+  const t=slideTime;
+  const offset=new T.Vector3(p.x,0,p.z).normalize();
+  const far=1-smooth(t,.9,1.72);
+  offset.multiplyScalar(10+4*far);
+  offset.x+=7*far;
+  offset.y=5.8+3*smooth(t,7.6,8.8);
+  const dest=p.clone().add(offset);
+  dest.lerp(landing.clone().add(new T.Vector3(0,5,11)),smooth(t,8.65,9.52));
+  camera.position.copy(dest);
+  const aim=p.clone();
+  aim.y+=.75;
+  aim.lerp(head.position,.48*far);
+  camera.lookAt(aim);
+}

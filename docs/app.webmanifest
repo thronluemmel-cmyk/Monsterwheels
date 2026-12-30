@@ -1,1 +1,2 @@
-{"name":"Monster Wheels","short_name":"Monster Wheels","start_url":"./","display":"fullscreen","background_color":"#101925","theme_color":"#101925","icons":[{"src":"mw192.png","sizes":"192x192","type":"image/png"},{"src":"mw512.png","sizes":"512x512","type":"image/png"},{"src":"mask.png","sizes":"512x512","type":"image/png","purpose":"maskable"}]}
+{"name":"Monster Wheels","short_name":"Monster Wheels","start_url":"./","display":"fullscreen","background_color":"#101925","theme_color":"#101925","icons":[{"src":"mw192.png?v=0130","sizes":"192x192","type":"image/png"},{"src":"mw512.png?v=0130","sizes":"512x512","type":"image/png"},{"src":"mask.png?v=0130","sizes":"512x512","type":"image/png","purpose":"maskable"}]}
+

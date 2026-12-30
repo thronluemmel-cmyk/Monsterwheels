@@ -12,7 +12,8 @@ export function daylight(scene: T.Scene) {
     [0.415, "#90cdf8"],
     [0.475, "#cce4f6"],
     [0.5, "#ffdfad"],
-    [0.54, "#a2b095"],
+    [0.54, "#d3e6ee"],
+    [0.72, "#bed0ce"],
     [1, "#485746"],
   ] as const)
     sky.addColorStop(h, c);
@@ -42,6 +43,23 @@ export function daylight(scene: T.Scene) {
   sun.addColorStop(1, "#ffffef00");
   g.fillStyle = sun;
   g.fillRect(28, 32, 160, 160);
+  // Paint seamless hills into the static sky so distant scenery costs no draw calls.
+  for (let layer = 0; layer < 3; layer++) {
+    const haze = g.createLinearGradient(0, 226 + layer * 10, 0, 274);
+    haze.addColorStop(0, ["#9bb2cb", "#8daaba", "#739698"][layer]);
+    haze.addColorStop(1, "#d3e6ee");
+    g.fillStyle = haze;
+    g.beginPath();
+    g.moveTo(0, 276);
+    for (let x = 0; x <= 1024; x++) {
+      const t = x * Math.PI / 512 + layer * 2.3;
+      const ridge = 6 * Math.sin(6*t) + 3 * Math.cos(13*t)
+        + 2 * Math.sin(32*t) + Math.cos(55*t);
+      g.lineTo(x, 243 + layer * 9 + ridge * (1 - layer * .26));
+    }
+    g.lineTo(1024, 276);
+    g.fill();
+  }
   const env = new T.CanvasTexture(canvas);
   env.mapping = T.EquirectangularReflectionMapping;
   env.colorSpace = T.SRGBColorSpace;

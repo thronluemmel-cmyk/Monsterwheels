@@ -6,8 +6,8 @@ export const scene = new T.Scene(),
 daylight(scene);
 const finish = terrainFinish();
 scene.fog = new T.FogExp2(0xd3e6ee, 0.0062);
-scene.add(fixed, new T.HemisphereLight(0xe3f4ff, 0xc49983, 1.35));
-const sun = new T.DirectionalLight(0xffedcf, 2.85);
+scene.add(fixed, new T.HemisphereLight(0xe6f4ff, 0xd3a78a, 1.42));
+const sun = new T.DirectionalLight(0xffedcf, 2.77);
 sun.position.set(-45, 70, 35);
 scene.add(sun, sun.target);
 sun.castShadow = true;
@@ -91,6 +91,9 @@ export function part(
         float skyFacing = smoothstep(-.4,.75,(vec4(normal,0.) * viewMatrix).y);
         outgoingLight *= mix(vec3(.86,.87,.94),vec3(1.05,1.03,1.),skyFacing);
         outgoingLight += mix(vec3(.045,.065,.09),vec3(.16,.2,.26),skyFacing)*rim;
+        vec3 worldN = (vec4(normal,0.) * viewMatrix).xyz;
+        float bounce = max(0.,dot(worldN,vec3(.75,.28,-.6)));
+        outgoingLight += vec3(.08,.125,.19)*bounce*bounce*(.25+edge*edge)*(1.-roughnessFactor*.65);
         #include <opaque_fragment>`,
           );
     };
@@ -101,6 +104,16 @@ export function part(
   m.castShadow = m.receiveShadow = true;
   parent.add(m);
   return m;
+}
+const wordmark=new T.TextureLoader().load("./monster-wheels.webp");
+wordmark.colorSpace=T.SRGBColorSpace;
+wordmark.anisotropy=4;
+const ink=new T.MeshBasicMaterial({map:wordmark,alphaTest:.32});
+export function brand(parent:T.Group,x:number,y:number,z:number,width:number,yaw=0) {
+  const panel=new T.Mesh(new T.PlaneGeometry(width,width/2),ink);
+  panel.position.set(x,y,z);
+  panel.rotation.y=yaw;
+  parent.add(panel);
 }
 export function sign(
   parent: T.Object3D,
@@ -186,7 +199,9 @@ export function blocked(
             Math.max(0, Math.abs((x - a) * s + (z - b) * c) - d),
           ) < r,
       )) ||
-    x < bounds.west + r ||
+    (Math.abs(x+275)<r+.6 && Math.abs(z+270)<8+r && altitude>2.65 && altitude<8.5) ||
+    (Math.abs(x+417)<12+r && [-217,-245,-273].some(a=>Math.abs(z-a)<11+r) && altitude>3.1 && altitude<10.5) ||
+    (x < bounds.west + r && (x < -505+r || z < -413+r || z > -128-r)) ||
     x > bounds.east - r ||
     z < bounds.north + r ||
     z > bounds.south - r ||
@@ -700,7 +715,7 @@ box(0, 8.2, 0, 30, 0.4, 24, steel);
 for (const s of [-1, 1]) {
   block(15 * s, 0, 0.4, 24, 8, steel);
   box(14.75 * s, 1.4, 0, 0.12, 0.55, 24, orange);
-  sign(fixed, "MONSTER WHEELS", 14.6 * s, 5, 0, 15, 2.3, (-s * pi) / 2);
+  brand(fixed,14.12*s,5.25,0,8.75,(-s*pi)/2);
   for (let z = -10; z <= 10; z += 5) {
     box(14.5 * s, 4, z, 0.6, 8, 0.5, 0x556173);
     box(0, 7.8, z, 30, 0.45, 0.4, black);
@@ -785,6 +800,8 @@ for (const [i, name] of ["PFERD", "EINHORN", "PEGASUS", "ALIHORN"].entries()) {
 }
 export function underRoof(x: number, z: number, r = 0) {
   return (
+    (Math.abs(x+417)<12+r && [-217,-245,-273].some(a=>Math.abs(z-a)<11+r)) ||
+    (Math.abs(x+275)<1+r && Math.abs(z+270)<8+r) ||
     (Math.abs(x - 83) < 7.5 + r && Math.abs(z + 170) < 9.5 + r) ||
     (Math.abs(x + 33) < 7.5 + r && Math.abs(z + 210) < 9.5 + r) ||
     (Math.abs(x) < 15 + r && Math.abs(z) < 12 + r) ||
@@ -1024,12 +1041,14 @@ function barrier(x: number, z: number, length: number, vertical: boolean) {
 }
 for (const x of [bounds.west, bounds.east]) {
   for (let z = bounds.north; z < bounds.south; z += 5)
-    barrier(x, z + 2.5, 5, true);
+    barrier(x === bounds.west && z>=-413 && z< -128 ? -505 : x, z + 2.5, 5, true);
 }
 for (const z of [bounds.north, bounds.south]) {
   for (let x = bounds.west; x < bounds.east; x += 5)
     barrier(x + 2.5, z, 5, false);
 }
+for(const z of [-413,-128])
+  for(let x=-505;x<bounds.west;x+=5) barrier(x+2.5,z,5,false);
 function deckRail(x: number, z: number, len: number, alongZ = false) {
   for (let d = -len / 2; d <= len / 2; d += 2)
     box(
@@ -2017,6 +2036,124 @@ for (const [x, z, w, d, h] of [
   [331, -623, 22, 4, 11],
 ])
   solids.push([x, z, w, d, h]);
+// West airfield. Build in local coordinates with the main gate at (0,0).
+// The approach follows the city street west across the former perimeter.
+box(-373,-.12,-270.5,266,.24,285,0x829454);
+box(-240,.022,-270,80,.035,18,0x424e56);
+for(const side of [-1,1])box(-240,.054,-270+side*8,80,.018,.17,white);
+for(let x=-208;x>=-265;x-=8)box(x,.055,-270,4,.02,.22,white);
+
+function airfield() {
+  const first=fixed.children.length;
+  const olive=0x516547, dark=0x283739, cement=0x91998f, yellow=0xffc539;
+
+  box(0,.01,-100,210,.02,200,0x728151);
+  box(0,.027,-48,18,.024,168,0x424e56);
+  box(-25,.028,-73,82,.03,115,0x798188);
+  box(17,.028,-62,80,.031,46,0x798188);
+  const solid=(x:number,z:number,w:number,d:number,h:number)=>solids.push([z-275,-270-x,d/2,w/2,h]);
+  function fence(x:number,z:number,length:number,side=false){
+    solid(x,z,side?.36:length,side?length:.36,3.8);
+    const count=Math.ceil(length/5);
+    for(let i=0;i<=count;i++){
+      const v=length*(i/count-.5);
+      box(x+(side?0:v),1.85,z+(side?v:0),.21,3.7,.21,dark);
+    }
+    for(let i=0;i<10;i++) box(x,.31+i*.36,z,side?.09:length,i===0?.58:.063,side?length:.09,i===0?cement:dark);
+    for(let i=0;i<length;i++) box(x+(side?0:i-length/2),1.9,z+(side?i-length/2:0),.045,3.1,.045,dark);
+  }
+  fence(0,-200,210);
+  for(const s of [-1,1]){
+    fence(s*105,-100,200,true);
+    fence(s*56.5,0,97);
+    solid(s*8,0,1,1,8);
+    box(s*8,4,0,1,8,1,olive);
+    for(let i=0;i<4;i++) box(s*8,1+i*.7,0,1.04,.34,1.04,yellow);
+    box(s*8,8.35,0,.48,.6,.48,orange);
+    box(s*6,.06,-17,.16,.03,52,yellow);
+  }
+  box(0,7.36,0,17,2,1.15,dark);
+  sign(fixed,"MILITÄRBASIS",0,7.36,0.63,15,1.95,0,"#354830");
+  sign(fixed,"AUSFAHRT",0,7.36,-0.63,14,1.9,pi);
+  // Gatehouse and flag
+  box(-14,1.6,-7,6,3.2,6,cement);
+  box(-14,2.4,-7,6.1,1.2,6.1,glass);
+  box(-14,3.4,-7,7,.4,7,olive);
+  solid(-14,-7,6,6,3.6);
+  box(12,5,-5,.15,10,.15,white);
+  [black,0xd92925,yellow].forEach((c,i)=>box(14,9.5-i*.8,-5,4,.8,.09,c));
+  // Three open hangars face the apron.
+  for(const [i,x] of [-53,-25,3].entries()){
+    const z=-142;
+    for(const s of [-1,1]){
+      box(x+s*11,4,z,.7,8,24,olive);
+      solid(x+s*11,z,.7,24,8);
+      box(x+s*5.7,9,z,11.9,.45,25,dark).rotation.z=-s*.18;
+      for(let j=0;j<7;j++) box(x+s*11,4,z-11+j*3.7,1,8,.35,dark);
+      box(x+s*10,3.7,z+12,1.7,7.4,.5,cement);
+    }
+    box(x,4,z-12,22,8,.65,olive);
+    solid(x,z-12,22,.65,8);
+    box(x,7.6,z+12,22,1.25,.7,olive);
+    box(x,.035,z,22,.025,24,cement);
+    sign(fixed,"HALLE 0"+(i+1),x,7.6,z+12.39,8,1.22);
+    for(let j=0;j<5;j++)box(x,6.85,z-9+j*4,7,.12,.4,white);
+  }
+  for(const [i,z] of [-32,-75,-118].entries()){
+    const arch=new T.CylinderGeometry(1,1,1,18,1,false,0,pi).rotateZ(pi/2);
+    box(-86,0,z,21,9,9,olive,arch);
+    box(-86,2,z,19,4,16,cement);
+    solid(-86,z,21,18,9);
+    box(-75.48,2.2,z,.36,4.4,8,dark);
+    for(let j=0;j<6;j++)box(-75.24,.52+j*.64,z,.16,.08,7.9,steel);
+    sign(fixed,"B 0"+(i+1),-75.1,3.1,z,4,1.2,pi/2);
+  }
+  for(const x of [-39,-27,-15]){
+    for(const s of [-1,1]) box(x+s*4,.065,-31,.16,.03,11,white);
+    box(x,.065,-36.5,8,.03,.16,white);
+    for(let i=0;i<6;i++)box(x-2.5+i,.18,-35.6,1,.28,.44,i%2?yellow:dark);
+  }
+  for(const x of [-53,-25,3]){
+    for(let i=0;i<6;i++)box(x,.067,-126+i*5,.18,.025,3,yellow);
+    for(const s of [-1,1])box(x+s*8,.067,-130,1.3,.025,21,yellow);
+  }
+  for(const z of [-54,-92]){
+    for(let i=0;i<5;i++){
+      const x=-62+i*2.35;
+      solid(x,z,2.25,5,2.24);
+      box(x,1.13,z,2.25,2.2,5,i%2?olive:0xa59467);
+      for(const s of [-1,1])box(x+s*.91,1.13,z,.13,2.25,5.1,dark);
+    }
+  }
+  // Landing zone and marked runway
+  const pad=new T.CylinderGeometry(10,10,.055,48);
+  box(30,0,-61,1,2,1,dark,pad);
+  box(30,.09,-61,1,1,1,yellow,new T.TorusGeometry(8.7,.19,5,64).rotateX(pi/2));
+  for(const s of [-1,1]){
+    box(30+s*2.7,.084,-61,1.3,.04,10,white);
+    box(72+s*12,.068,-100,.23,.04,174,white);
+    for(let j=0;j<18;j++)box(72+s*14,.24,-185+j*10,.42,.46,.42,cyan);
+    for(let j=-4;j<=4;j++)box(72+j*2.4,.064,-100+s*80,1.24,.04,10,white);
+  }
+  box(30,.084,-61,6,.04,1.36,white);
+  box(72,.025,-100,27,.05,178,0x394251);
+  for(let j=0;j<15;j++)box(72,.066,-170+10*j,.48,.03,5,white);
+  box(33,7,-118,7,14,7,cement);
+  box(33,14,-118,11,1,11,olive);
+  box(33,16,-118,9,3,9,glass);
+  box(33,18,-118,11,1,11,dark);
+  box(33,20,-118,.3,5,.3,white);
+  box(33,22.7,-118,.65,.65,.65,red);
+  solid(33,-118,10,10,23);
+  const rotation=new T.Quaternion().setFromAxisAngle(new T.Vector3(0,1,0),pi/2);
+  const gate=new T.Vector3(-275,0,-270);
+  for(const mesh of fixed.children.slice(first)){
+    mesh.position.applyQuaternion(rotation).add(gate);
+    mesh.quaternion.premultiply(rotation);
+  }
+}
+airfield();
+
 batch(fixed);
 
 function grid(rows: number[][]) {

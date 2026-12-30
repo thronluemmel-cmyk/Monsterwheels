@@ -1,4 +1,8 @@
-# Monster Wheels · 0.12.1
+# Monster Wheels · 0.14.1
+
+0.14.1 startet direkt mit einem von sechs Charakteren. Kleidung und Haare lassen sich im Modeladen ändern. Die Militärbasis liegt am westlichen Stadtrand. Von der Garage an der siebten Kreuzung links fahren und der Straße bis zum Tor folgen. Alle neuen Orte brauchen eine durchgängige Autozufahrt. Die Schnellreise zum Tor bleibt optional.
+
+0.13.0 bringt das neue Logo, die Trucks Prisma und Krallenkönig sowie die Drachenrutsche. Flieg mit einem Hubschrauber vor das Maul des grünen Drachen an der Ultimativen Garage. Nach der Rutschfahrt landest du auf der Straße.
 
 0.12.1 bündelt Flughöhe, Geschwindigkeit, Rennzeiten und Aktionen am unteren Bildschirmrand. Die Helikopter bekommen zusätzliche Details. Himmel und Straßen wurden verfeinert.
 

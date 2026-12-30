@@ -17,6 +17,14 @@ if (requested) {
 }
 function show(text: string, ready = false) {
   message.textContent = text;
+  if(text.includes("Monster Wheels")){
+    const mark=new Image();
+    mark.src="./monster-wheels.webp";
+    mark.alt="Monster Wheels";
+    mark.className="wordmark";
+    const [before, after]=text.split("Monster Wheels");
+    message.replaceChildren(before,mark,after);
+  }
   notice.hidden = false;
   install.hidden = !ready;
   later.textContent = ready ? "Später" : "OK";

@@ -1,9 +1,10 @@
+import {beginSlide, endSlide, sliding, nearMouth, slideStep, slideCamera} from "./adventure";
 import {brakeForce,dirtGain,clock,helmets,autoIcon,handIcon} from "./controls";
 import { camping } from "./camp";
 import { audience } from "./grandstand";
 import { roam } from "./nature";
 import { play } from "./arcade";
-import { engine, patrol, extras } from "./models";
+import { engine, patrol, extras, armyHeli } from "./models";
 import { dispatch, clearCall, stepCall, respond } from "./rescue";
 import "./updates";
 import { mix, startSound } from "./soundtrack";
@@ -223,7 +224,8 @@ function locationAction() {
   if (place === "Boxencomputer") pit();
   if (place === "Mode & Haare") {
     editing = true;
-    if (!document.querySelector(".shopChoice")) visualOptions(true);
+    ui("avatar").classList.remove("picker");
+
     keys.clear();
     clearPad();
     start.hidden = false;
@@ -244,7 +246,7 @@ function showMap(north: boolean) {
     atlas(p, north) +
       '<div class="guide">' +
       (north
-        ? "Von der Garage Richtung Stadt. An der zweiten Kreuzung rechts abbiegen und am Ende der Zufahrt links zur Boxengasse fahren."
+        ? "Von der Garage geradeaus in die Stadt. An der 7. Kreuzung links zur Militärbasis. Zur Boxengasse an der 2. Kreuzung rechts und am Ende links."
         : "Die orange Strecke beginnt hinter der Garage.") +
       "</div>",
   );
@@ -256,6 +258,7 @@ function destinations() {
   popup("Schnellreise");
   for (const [name, x, z, a] of [
     ["🏁 Boxengasse", 442, -429, pi / 2],
+    ["Militärbasis · Haupttor", -255, -270, -pi/2],
     ["Spielhalle", 83, -166, pi],
     ["Einsatzleitstelle", -33, -206, pi],
     ["WKST", -25, -317, pi],
@@ -325,6 +328,7 @@ function hud(p: T.Vector3) {
   ui("food").textContent = "Hunger " + n + " %";
   ui("food").style.background =
     "linear-gradient(90deg,#bd5922 " + n + "%,#132331 " + n + "%)";
+  if(p.x < -274 && p.x >= -475 && Math.abs(p.z+270)<105) ui("zone").textContent="Militärbasis";
   if (emergency) ui("status").textContent = "Notlandung · zum Tierarzt";
 }
 const salon=[
@@ -351,15 +355,12 @@ const boutique=[
   ["Glockenkleid","M14 28H34L40 42H8Z"],
   ["Fliegerjacke","M14 17L24 23L34 17M16 9H32"]
 ];
-function visualOptions(shop=false) {
+function visualOptions() {
   for (const id of ["hair", "suit"]) {
     const sel = ui(id) as HTMLSelectElement,
       box = document.createElement("div");
-    if(shop){
-      for(const [name] of id==="hair"?salon:boutique)sel.add(new Option(name));
-      sel.parentElement!.nextElementSibling?.remove();
-    }
-    box.className = shop?"tiles shopChoice":"tiles";
+    for(const [name] of id==="hair"?salon:boutique)sel.add(new Option(name));
+    box.className = "tiles shopChoice";
     sel.parentElement!.after(box);
     Array.from(sel.options).forEach((o, i) => {
       const b = document.createElement("button");
@@ -394,6 +395,7 @@ function visualOptions(shop=false) {
 }
 visualOptions();
 
+
 const portal = ui("portal"),
   start = ui("start");
 let first = false;
@@ -411,7 +413,7 @@ function customize() {
   previewDirty = true;
 }
 const portrait = ui("portrait") as HTMLCanvasElement;
-const context = portrait.getContext("2d")!;
+
 const studio = new T.Scene(),
   lens = new T.OrthographicCamera();
 const keyLight = new T.DirectionalLight(0xfff0da, 2.2),
@@ -464,7 +466,7 @@ function preview() {
   hero.position.set(0, 0.025, 0);
   hero.rotation.y = angle;
   renderer.render(studio, lens);
-  context.drawImage(canvas, 0, 0, portrait.width, portrait.height);
+  portrait.getContext("2d")!.drawImage(canvas, 0, 0, portrait.width, portrait.height);
   owner.add(hero);
   hero.visible = shown;
   hero.position.copy(pos);
@@ -833,6 +835,7 @@ function awaken() {
 }
 ui("magic").onclick = awaken;
 function reset(returnCars = false) {
+  endSlide(mount?.root);
   leaveStation();
   clearCall();
   endRace();
@@ -859,7 +862,7 @@ function reset(returnCars = false) {
   riderPose(false);
   for (const h of mounts) {
     h.root.position.copy(h.home);
-    h.root.rotation.y = h.yaw = 0;
+    h.root.rotation.y = h.yaw = h===armyHeli ? pi/2 : 0;
     h.animate(0, 0, false);
   }
   if (returnCars) {
@@ -868,7 +871,7 @@ function reset(returnCars = false) {
   }
   if (returnCars) for (const car of [...cars, ...extras]) {
     car.root.position.copy(car.home);
-    car.yaw = car.truck || extras.includes(car) ? 0 : pi;
+    car.yaw = car.root.userData.army ? pi/2 : car.truck || extras.includes(car) ? 0 : pi;
     car.root.rotation.set(0, car.yaw, 0, "YXZ");
   }
   active = undefined;
@@ -923,7 +926,7 @@ function animal() {
   );
 }
 function change() {
-  if (race.phase || afloat()) return;
+  if (sliding() || race.phase || afloat()) return;
   if (boating) {
     if (!nearPier() || Math.abs(speed) > 2) {
       warning = performance.now() + 1400;
@@ -1239,6 +1242,20 @@ function recoverFooting(p: T.Vector3, direction: number) {
 function ride(dt: number, steer: number, drive: number) {
   if (!mount) return;
   const p = mount.root.position;
+  if(isHeli() && flying && nearMouth(p)){
+    // Stay on the asphalt beyond the tail and avoid occupied parking spots.
+    const exit=[[-4,-23],[3,-23],[-11,-23],[-17,-25],[0,-30],[6,-30],[-5,-32]]
+      .map(([x,z])=>new T.Vector3(x,ground(x,z),z))
+      .find(q=>!blocked(q.x,q.z,mount!.radius,q.y) &&
+        [...cars,...extras,...parked,...mounts].every(v=>v===mount ||
+          v.root.position.distanceTo(q)>mount!.radius+v.radius));
+    if(exit){
+      beginSlide(p,exit);
+      keys.clear(); clearPad(); drag=-1;
+      speed=vy=look=warning=0;
+      return;
+    }
+  }
   const sick = !isHeli() && (states.get(mount.root)?.damage ?? 0) >= 1;
   let climb = key("Space") - key("KeyF");
   if (sick) {
@@ -1446,6 +1463,18 @@ function moveAlongEdges(
   if (!onHoof) contact = true;
 }
 function update(dt: number) {
+  if(sliding() && mount && isHeli()){
+    const done=slideStep(dt,mount.root);
+    mount.animate(dt,0,!done);
+    heading=mount.yaw=mount.root.rotation.y;
+    if(done){
+      flying=upstairs=workshop=roof=false;
+      speed=vy=look=0;
+      pitch=.27;
+      keys.clear(); clearPad();
+    }
+    return;
+  }
   if (lift) {
     animateLift(dt);
     return;
@@ -1676,7 +1705,7 @@ function draw() {
   indicators();
   const p = (mount?.root || active?.root || hero).position,
     angle = heading + look;
-  const rescueView = active === engine || active === patrol;
+  const rescueView = active === engine || active === patrol || !!active?.root.userData.army;
   const target = p.clone();
   target.y += rescueView
     ? 2.45
@@ -1901,7 +1930,14 @@ function draw() {
     ui("zone").textContent = place;
   const model = mount?.root || active?.root || hero,
     visible = model.visible;
-  if (first && !lift) model.visible = false;
+  if(sliding()){
+    slideCamera(camera,p);
+    ui("zone").textContent="Drachenrutsche";
+    ui("status").textContent="Drachenrutsche";
+    ui("speed").textContent="";
+    action.hidden=ui("flight").hidden=ui("interact").hidden=true;
+  }
+  if (first && !lift && !sliding()) model.visible = false;
   renderer.render(scene, camera);
   model.visible = visible;
 }
@@ -1946,6 +1982,38 @@ async function prepareStart(){
     renderer.setViewport(viewport);
   }
 }
+const presets = [
+  ["Ben",0,0,"#633824",0,"#e7352e"],
+  ["Noah",0,3,"#e1a553",1,"#008dae"],
+  ["Finn",0,6,"#342133",2,"#f78a12"],
+  ["Lina",1,2,"#73331c",8,"#a84ce3"],
+  ["Mia",1,13,"#f4bd63",3,"#00ac81"],
+  ["Zoe",1,10,"#281c28",11,"#f23485"],
+] as const;
+function preset(i:number){
+  const [,girl,hair,tone,suit,paint]=presets[i];
+  (ui("figure") as HTMLSelectElement).selectedIndex=girl;
+  (ui("hair") as HTMLSelectElement).selectedIndex=hair;
+  (ui("suit") as HTMLSelectElement).selectedIndex=suit;
+  (ui("tone") as HTMLInputElement).value=tone;
+  (ui("paint") as HTMLInputElement).value=paint;
+  customize();
+}
+presets.forEach(([name,girl,,,,paint],i)=>{
+  const button=document.createElement("button"), card=new Image();
+  card.alt="";
+  card.src="./driver"+i+".webp";
+  button.type="button";
+  button.style.setProperty("--team",paint);
+  button.setAttribute("aria-label",name+(girl?" · Mädchen":" · Junge"));
+  button.append(card,name);
+  ui("drivers").append(button);
+
+  button.onclick=()=>{
+    preset(i);
+    (ui("avatar") as HTMLFormElement).requestSubmit();
+  };
+});
 prepareStart().catch(()=>{ /* The regular draw path remains available. */ });
 let last = performance.now();
 function frame(now: number) {
@@ -1985,7 +2053,7 @@ function frame(now: number) {
     requestAnimationFrame(frame);
     return;
   }
-  if (!start.hidden && previewDirty) preview();
+  if (!start.hidden && editing && previewDirty) preview();
   if (!start.hidden || !portal.hidden) {
     requestAnimationFrame(frame);
     return;

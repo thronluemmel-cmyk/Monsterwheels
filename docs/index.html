@@ -1,35 +1,36 @@
 <!doctype html>
 <html lang="de">
   <head>
-    <meta name="game-version" content="0.12.1">
+    <meta name="game-version" content="0.14.1">
 
     <meta charset="UTF-8" />
     <meta
       name="viewport"
       content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"
     />
-    <link rel="icon" href="./mw192.png" />
-    <link rel="apple-touch-icon" href="./mw180.png" />
-    <link rel="manifest" href="./app.webmanifest" />
+    <link rel="icon" href="./mw192.png?v=0130" />
+    <link rel="apple-touch-icon" href="./mw180.png?v=0130" />
+    <link rel="manifest" href="./app.webmanifest?v=0130" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <title>Monster Wheels</title>
-    <script type="module" crossorigin src="./assets/index-jxd-Qu2P.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-HwHvLX3U.css">
+    <script type="module" crossorigin src="./assets/index-B1IOEZAk.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-B-EB9Fes.css">
   </head>
   <body>
     <header>
-      <strong>MONSTER <i>WHEELS</i></strong>
+      <img class="wordmark" src="./monster-wheels.webp" alt="Monster Wheels" />
       <div id="zone"></div>
     </header>
     <section id="start">
-      <form id="avatar">
+      <form id="avatar" class="picker">
         <div class="brand">
-          <img src="./mw180.png" width="58" alt="" />
+          <img src="./mw180.png?v=0130" width="58" alt="" />
           <div>
-            <strong>MONSTER <i>WHEELS</i></strong>
+            <img class="wordmark" src="./monster-wheels.webp" alt="Monster Wheels" />
             <button type="button" id="checkUpdate">Nach Updates suchen</button>
           </div>
         </div>
+        <div id="crew"><h2>Mit wem spielst du?</h2><div id="drivers"></div></div>
         <div class="options">
           <label
             >Figur<select id="figure">
@@ -70,12 +71,10 @@
         <button id="submit">Los geht’s →</button>
       </form>
     </section>
-    <aside id="loading" hidden role="status">Monster Wheels · Stadt lädt … <progress></progress></aside>
+    <aside id="loading" hidden role="status"><img class="wordmark" src="./monster-wheels.webp" alt="Monster Wheels" />Stadt lädt … <progress></progress></aside>
     <section hidden id="portal">
       <button id="back">
-        <img src="./mw180.png" width="38" /><strong
-          >MONSTER <i>WHEELS</i></strong
-        >
+        <img class="wordmark" src="./monster-wheels.webp" alt="Monster Wheels" />
         ← Zurück zur City
       </button>
     </section>

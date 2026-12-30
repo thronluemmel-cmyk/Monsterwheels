@@ -27,7 +27,7 @@ export function atlas(p: { x: number; z: number }, north: boolean) {
       ",",
     );
   }).join(" ");
-  return `<svg class="atlas" role="img" aria-label="${north ? "Stadt und Nordring mit Zufahrt" : "Offroad, Wald und Bergsee"}" viewBox="-245 ${north ? "-670 730 731" : "-30 730 940"}">
+  return `<svg class="atlas" role="img" aria-label="${north ? "Stadt und Nordring mit Zufahrt" : "Offroad, Wald und Bergsee"}" viewBox="${north ? "-530 -680 1015 745" : "-245 -30 730 940"}">
  <rect x="-230" y="-653" width="690" height="1553" fill="#204039" rx="14"/>
  <rect x="-225" y="-650" width="450" height="666" fill="#20354b"/>
  <path d="${grid}" stroke="#52657a" stroke-width="10"/>
@@ -41,6 +41,12 @@ export function atlas(p: { x: number; z: number }, north: boolean) {
  ${pin(0, 0, "Garage")}${
    north
      ? `
+ <rect x="-505" y="-413" width="275" height="285" fill="#204039" stroke="none"/>
+ <path d="M-275 -261V-165H-475V-375H-275V-279" fill="#627951" stroke="#bbc695" stroke-width="5"/>
+ <path d="M-461 -342H-287" stroke="#34404d" stroke-width="26"/>
+ <path d="M-461 -342H-287" stroke="white" stroke-dasharray="9 7" stroke-width="3"/>
+ <path d="M0 -270H-307" stroke="#cdf987" stroke-width="9"/>
+ ${pin(-275,-270,"Militärbasis","#c2f577",true)}
  ${pin(444, -429, "Boxengasse", "#21eced", true)}
  <text x="270" y="-624">Nordring</text>
  ${pin(-25, -330, "WKST")}${pin(25, -50, "Gruselhaus")}

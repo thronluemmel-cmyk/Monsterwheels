@@ -88,6 +88,7 @@ export function showroom(
         " 56%," +
         hex(item.accent) +
         " 57%)";
+      if (item.name === "PRISMA") dot.style.background="linear-gradient(120deg,#ff3a8b,#ffdd25,#22edc0,#795aff)";
       btn.append(dot, item.name);
       if ("index" in item) {
         const label = document.createElement("small");

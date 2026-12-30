@@ -1,3 +1,4 @@
+import {festivalTruck} from "./specials";
 import * as T from "three";
 import {
   scene,
@@ -550,7 +551,8 @@ function vehicle(
     case 19:
       jet(0, 1.46, -1.63, 0.93);
   }
-  if (variant >= 20) {
+  if (variant === 28 || variant === 29) festivalTruck(body,variant === 28);
+  else if (variant >= 20) {
     for (const s of [-1, 1]) {
       paint(s * 0.83, 1.22, -1.7, 0.1, 0.76, 1, accent).rotation.x = 0.4;
       if (variant % 2) jet(s * 0.66, 1, -1.9, 0.45);
@@ -600,9 +602,11 @@ const specs: [string, number, number, number][] = [
   ["BLITZ", 0xfdb816, 0x212933, 46],
   ["CORAL", 0xea473d, 0xffcdaa, 38],
   ["GECKO", 0x5bcd35, 0x0d2935, 41],
+  ["PRISMA", 0xfff5ff, 0xff4bae, 29],
+  ["KRALLENKÖNIG", 0x211b31, 0xff5b18, 30],
 ];
 export const fleet = specs.map(([name, color, accent, max], i) => {
-  const truck = i < 2 || (i >= 12 && i < 24);
+  const truck = i < 2 || (i >= 12 && i < 24) || i===28 || i===29;
   const car = vehicle(
     name,
     i === 1 || i === 3 ? -6 : 6,
@@ -958,7 +962,13 @@ export const helicopters = [
   helicopter("Falke", 0x202f50, 0x3cfcf4, 1),
   helicopter("Seestern", 0xffad21, 0x1962ac, 2),
 ];
-export const mounts = [...horses, helicopters[0]];
+export const armyHeli=helicopter("Bundeswehr · Adler",0x58683f,0x293329,1);
+armyHeli.root.position.set(-336,0,-300);
+armyHeli.yaw=armyHeli.root.rotation.y=pi/2;
+armyHeli.home.copy(armyHeli.root.position);
+insignia(armyHeli.root,1.05,1.56,-.22);
+scene.add(armyHeli.root);
+export const mounts = [...horses, helicopters[0],armyHeli];
 scene.add(mounts[4].root);
 export function trackTruck(i: number) {
   const [name, color, accent] = specs[[12, 14, 18][i]];
@@ -1081,7 +1091,100 @@ function localCar(
 export const cityRide = localCar("FLASH", 450, -334, 0xff6827, 24);
 export const patrol = localCar("Polizei", -39, -198, 0x1265d4, 3);
 export const engine = localCar("Feuerwehr", -26, -198, 0xe5302b, 2);
-export const extras = [cityRide, patrol, engine];
+const olive=0x5d7148, deep=0x344031, tan=0xa59467;
+function insignia(body:T.Group,x:number,y:number,z:number){
+  for(const s of [-1,1]){
+    for(const [offset,w,c] of [[0,.21,white],[.014,.125,black]]){
+      part(body,s*(x+offset),y,z,.025,w,.61,c);
+      part(body,s*(x+offset),y,z,.025,.61,w,c);
+    }
+    [black,0xe8392e,0xffcb29].forEach((c,i)=>part(body,s*x,y+.1-i*.1,z-.65,.035,.1,.45,c));
+  }
+}
+function armyVehicle(kind:number,name:string,x:number,z:number){
+  const root=group(scene,x,0,z), body=group(root), wheels:T.Group[]=[];
+  root.userData.army=true;
+  root.rotation.y=pi/2;
+  const tank=kind===0, cargo=kind===2, r=tank?.43:cargo?.61:.52;
+  const b=(x:number,y:number,z:number,w:number,h:number,d:number,c=olive)=>
+    part(body,x,y,z,w,h,d,c,round);
+  const axle=tank?2:cargo?2.12:1.55, width=tank?1.38:cargo?1.23:1;
+  for(const s of [-1,1]){
+    for(const t of [-1,1]){
+      const w=group(root,s*width,r,t*axle);
+      wheels.push(w);
+      for(const [off,d,l,c] of [[0,2*r,.55,black],[.29,r*1.35,.1,olive],[.35,r*.61,.07,deep]])
+        part(w,s*off,0,0,d,l,d,c,disk).rotation.z=pi/2;
+      if(!tank)for(let k=0;k<14;k++){
+        const a=k*pi/7;
+        part(w,0,r*Math.cos(a),r*Math.sin(a),.58,.075,.13,steel).rotation.x=a;
+      }
+      batch(w);
+    }
+    b(s*.84,1,tank?2.71:cargo?2.99:2.26,.39,.2,.13,0xfff4bd);
+    b(s*.88,1,tank?-2.71:cargo?-3:-2.26,.26,.17,.1,0xff3624);
+    if(tank){
+      b(s*width,.5,0,.68,.86,4.7,black);
+      for(let j=-3;j<=3;j++){
+        part(body,s*1.69,.49,j*.57,.53,.1,.53,olive,disk).rotation.z=pi/2;
+        part(body,s*1.76,.49,j*.57,.25,.08,.25,deep,disk).rotation.z=pi/2;
+      }
+      for(let j=-11;j<=11;j++)b(s*width,.092,j*.215,.76,.14,.145,steel);
+      for(let j=-3;j<=3;j++)b(s*1.53,1.06,j*.68,.55,.44,.66,[deep,olive,tan,olive][(j+3)%4]);
+    }else{
+      b(s*width,1.24,cargo?2.1:1.55,.65,.16,1.42,deep);
+      b(s*(width+.17),2.02,cargo?2.4:1.01,.22,.38,.2,black);
+      b(s*width,.75,0,.52,.15,1.52,steel);
+    }
+  }
+  if(tank){
+    b(0,1.02,0,2.85,.78,5.42);
+    b(0,1.42,-.15,2.82,.38,4.42,deep);
+    b(0,1.96,-.24,2.48,.89,2.85).rotation.y=.02;
+    part(body,0,2.48,-.64,1,.22,1,deep,disk);
+    b(0,2.67,-.39,.51,.23,.27,glass);
+    b(-.93,2.97,-1.34,.04,1.61,.04,black);
+    for(const [z,d,l,c] of [[2.55,.25,3.8,olive],[1.51,.49,1.24,deep],[4.26,.4,.6,deep],[4.57,.26,.035,black]])
+      part(body,0,2,z,d,l,d,c,disk).rotation.x=pi/2;
+    insignia(body,1.275,1.99,0);
+    for(let i=0;i<8;i++)b(0,1.435,-1.74-i*.11,1.8,.07,.07,black);
+  }else{
+    const w=cargo?2.57:2.1, front=cargo?3:2.25;
+    b(0,1.1,0,w,.83,2*front);
+    b(0,.68,front,w+.2,.22,.18,black);
+    b(0,1.21,front,.99,.52,.11,black);
+    for(let j=-3;j<=3;j++) b(j*.137,1.21,front+.075,.065,.46,.05,olive);
+    const y=cargo?2.18:1.93, z=cargo?2:-.38,d=cargo?1.9:3.26;
+    b(0,y,z,w-.19,cargo?1.25:.9,d,glass);
+    b(0,y+(cargo?.68:.49),z,w,.2,d+.14);
+    for(const s of [-1,1]){
+      for(const k of [-1,0,1]) b(s*(w/2-.07),y,z+k*(d/2-.06),.16,cargo?1.26:.96,.16);
+      b(s*(w/2-.03),1.31,z,.14,.59,d-.25,deep);
+    }
+    if(cargo){
+      b(0,2.12,-1.03,2.68,1.85,3.85,olive);
+      for(let i=0;i<6;i++)b(0,2.19,-2.81+i*.71,2.75,1.79,.1,deep);
+      b(0,2.02,-2.99,2.19,1.67,.09,deep);
+      insignia(body,1.36,2.18,-.34);
+    }else{
+      part(body,0,1.62,-2.26,1.04,.39,1.04,black,disk).rotation.x=pi/2;
+      part(body,0,1.62,-2.47,.65,.08,.65,olive,disk).rotation.x=pi/2;
+      b(0,2.51,-.61,1.92,.1,2.25,steel);
+      b(0,2.71,-.89,1.54,.35,1.41,tan);
+      insignia(body,1.1,1.25,.28);
+    }
+  }
+  batch(body);
+  return {name,root,wheels,yaw:pi/2,truck:tank||cargo,r,radius:tank||cargo?3.14:2.38,
+    home:root.position.clone(),color:olive,accent:tan,max:tank?17:cargo?25:37};
+}
+export const garrison=[
+  armyVehicle(0,"Panzer",-306,-243),
+  armyVehicle(1,"Geländewagen",-306,-255),
+  armyVehicle(2,"Transport-LKW",-306,-231)
+];
+
+export const extras = [cityRide, patrol, engine,...garrison];
 for (const car of [engine, patrol]) {
   const g = car.root,
     fire = car === engine;
@@ -1149,7 +1252,7 @@ function exhibit(i:number,x:number,y:number,z:number,yaw:number,scale:number){
 let slot=0;
 for(const side of [-1,1]){
   for(let n=-2;n<=2;n++){
-    exhibit([2,4,0,9,6,5,7,1,8,11][slot++],side*13.35,20.23,n*4.65,-side*1.35,.68);
+    exhibit([2,4,28,9,6,5,7,29,8,11][slot++],side*13.35,20.23,n*4.65,-side*1.35,.68);
     exhibit(15+n+(side>0?5:0),n*4.5,20.25,side*13.5,side>0?pi:0,.56);
     exhibit([3,24,10,25,26][n+2],n*4.5,22.7,side*16.65,(side>0?pi:0)+.25,.56);
   }

@@ -1,6 +1,6 @@
 import * as T from "three";
 import { formula } from "./courses";
-import { scene, part, sign, batch } from "./world";
+import { scene, part, sign, batch, brand } from "./world";
 const stands: T.Group[] = [];
 const colors = [0xff3d35, 0x24cee5, 0xffc521, 0x235ccc, 0xffffff, 0x1b2843];
 const fans: { x: number; y: number; z: number; i: number }[][] = [];
@@ -64,15 +64,8 @@ function stand(x: number, z: number, yaw: number, cols: number, rows: number) {
     rows * 1.72 + 3,
     0xf5f2df,
   ).rotation.x = 0.075;
-  sign(
-    group,
-    "MONSTER WHEELS    /    NORDRING",
-    0,
-    h + 0.5,
-    1.83,
-    Math.min(w, 25),
-    1.6,
-  );
+  sign(group,"NORDRING",0,h+.5,1.83,Math.min(w*.5,12),1.6);
+  for(const side of [-1,1])brand(group,side*w*.37,h+1,1.9,Math.min(w*.23,5.6));
   batch(group);
   const limbs = new T.InstancedMesh(
     block,
