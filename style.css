@@ -1164,3 +1164,14 @@ aside {
     width: min(100%, 65dvh);
   }
 }
+.job{display:grid; justify-items:center;gap:6px}
+.job canvas{width:min(100%,85dvh);border-radius:14px;cursor:crosshair;touch-action:none;border:1px solid #5b97ac}
+.job progress{width:85%;height:13px;accent-color:#4fe4bf}
+.job .hint{color:#bcf5ff}
+#panel:has(.job){padding:10px;max-height:96dvh}
+@media(max-height:500px){
+.job{grid-template-columns:58% 42%;gap:3px}
+.job canvas{grid-column:1;grid-row:1/6;width:min(100%,132dvh)}
+.job>*:not(canvas){grid-column:2}
+#panel .job button{padding:7px}
+}

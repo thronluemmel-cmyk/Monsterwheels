@@ -6,8 +6,8 @@ export const scene = new T.Scene(),
 daylight(scene);
 const finish = terrainFinish();
 scene.fog = new T.FogExp2(0xd3e6ee, 0.0062);
-scene.add(fixed, new T.HemisphereLight(0xfffaff, 0x9494a6, 1.34));
-const sun = new T.DirectionalLight(0xffedcf, 2.78);
+scene.add(fixed, new T.HemisphereLight(0xeef8ff, 0xb19a91, 1.42));
+const sun = new T.DirectionalLight(0xffebcb, 2.68);
 sun.position.set(-45, 70, 35);
 scene.add(sun, sun.target);
 sun.castShadow = true;
@@ -45,9 +45,10 @@ export function part(
   c: number,
   geo: T.BufferGeometry = cube,
 ) {
-  if (!mats.has(c))
+  const key = parent === fixed ? c + 0x1000000 : c;
+  if (!mats.has(key))
     mats.set(
-      c,
+      key,
       new T.MeshStandardMaterial({
         color: c,
         roughness:
@@ -58,12 +59,39 @@ export function part(
               : c === black
                 ? 0.89
                 : parent === fixed
-                  ? 0.77
-                  : 0.43,
+                  ? 0.72
+                  : 0.38,
         metalness: c === glass ? 0.56 : c === steel ? 0.54 : 0.12,
       }),
     );
-  const m = new T.Mesh(geo, mats.get(c));
+  const material = mats.get(key)!;
+  if (!material.userData.finish) {
+    material.userData.finish = true;
+    material.onBeforeCompile = (shader) => {
+      shader.vertexShader =
+        "varying float edgeLight;\n" +
+        shader.vertexShader.replace(
+          "#include <begin_vertex>",
+          `#include <begin_vertex>
+        edgeLight = clamp(position.y + .5, 0., 1.);`,
+        );
+      shader.fragmentShader =
+        "varying float edgeLight;\n" +
+        shader.fragmentShader
+          .replace(
+            "#include <color_fragment>",
+            `#include <color_fragment>
+        diffuseColor.rgb *= mix(vec3(.83,.86,.90),vec3(1.06,1.035,1.),edgeLight);`,
+          )
+          .replace(
+            "#include <opaque_fragment>",
+            `float edge = 1.0-max(0.,dot(normal,normalize(vViewPosition)));
+        outgoingLight += vec3(.064,.091,.115)*edge*edge*edge;
+        #include <opaque_fragment>`,
+          );
+    };
+  }
+  const m = new T.Mesh(geo, material);
   m.position.set(x, y, z);
   m.scale.set(w, h, d);
   m.castShadow = m.receiveShadow = true;
@@ -303,7 +331,7 @@ function rand() {
 function forestPath(x: number) {
   return 115 + 3 * Math.sin((x - 18) * 0.1);
 }
-function ridingPath(x: number, z: number) {
+export function ridingPath(x: number, z: number) {
   return (
     (x > 15 &&
       z > 20 &&

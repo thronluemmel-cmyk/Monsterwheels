@@ -43,7 +43,7 @@ export function daylight(scene: T.Scene) {
   env.mapping = T.EquirectangularReflectionMapping;
   env.colorSpace = T.SRGBColorSpace;
   scene.background = scene.environment = env;
-  scene.environmentIntensity = 0.43;
+  scene.environmentIntensity = 0.52;
 }
 export function terrainFinish() {
   const bytes = new Uint8Array(256 * 256);
@@ -77,8 +77,11 @@ export function terrainFinish() {
         `#include <color_fragment>
  float detail=texture2D(grain,land.xz*.08).r-.5;
  float patches=texture2D(grain,land.xz*.0005).r-.5;
+ float chips=texture2D(grain,land.xz*.023).r;
  float city=step(land.z,14.)*step(land.x,230.);
  diffuseColor.rgb*=1.+detail*.29+patches*mix(.32,.08,city);
+ diffuseColor.rgb*=mix(vec3(1.06,1.03,.96),vec3(.94,1.,1.05),chips);
+ diffuseColor.rgb+=vec3(.036)*smoothstep(.75,.95,chips);
  if(city>.5){
  vec2 lane=abs(mod(land.xz+vec2(25.,50.),vec2(50.,40.))-vec2(25.,20.));
  float bands=min(abs(lane.x-3.),abs(lane.y-3.));

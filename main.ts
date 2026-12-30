@@ -631,35 +631,92 @@ function animateLift(dt: number) {
     rack.children[1].visible = true;
   }
 }
-const states = new Map<
-  T.Object3D,
-  { dirt: number; damage: number; mud: T.Group }
->();
+import { patina, particles } from "./weathering";
+import { manual, type Condition } from "./service";
+const states = new Map<T.Object3D, Condition>();
+let stationRoot: T.Object3D | undefined,
+  station = "",
+  result = "";
+function leaveStation() {
+  stationRoot = undefined;
+  station = result = "";
+  washing = false;
+}
+function service(root: T.Object3D, st: Condition, clean: boolean) {
+  const car = !!active,
+    truck = !!active?.truck;
+  const key = clean ? "dirt" : "damage",
+    title = car
+      ? clean
+        ? "Waschhalle"
+        : "Werkstatt"
+      : clean
+        ? "Pflegeplatz"
+        : "Tierarztpraxis";
+  if (stationRoot === root && station === title) return;
+  leaveStation();
+  stationRoot = root;
+  station = title;
+  speed = 0;
+  const refresh = () => {
+    if (!st[key]) {
+      washing = car && clean;
+      result =
+        "✓ " +
+        (clean ? (car ? "Sauber" : "Gepflegt") : car ? "Repariert" : "Gesund");
+    }
+    indicators();
+  };
+  popup(
+    title +
+      " · " +
+      Math.floor(st[key] * 100) +
+      " % " +
+      (clean ? "Schmutz" : car ? "Defekt" : "Krankheit"),
+  );
+  option("Automatisch", () => {
+    st[key] = 0;
+    refresh();
+    closePanel();
+  });
+  option("Selber machen", () => {
+    if (!st[key]) {
+      refresh();
+      closePanel();
+      return;
+    }
+    manual(
+      panel,
+      renderer,
+      root,
+      hero,
+      st,
+      clean,
+      car,
+      truck,
+      refresh,
+      closePanel,
+    );
+  });
+  option("Weiter", closePanel);
+}
 function condition(dt: number) {
   const obj = current();
   if (!obj) {
-    ui("status").textContent = "";
+    leaveStation();
     return;
   }
   const p = obj.root.position;
   let st = states.get(obj.root);
   if (!st) {
-    const mud = new T.Group();
-    obj.root.add(mud);
-    for (let i = 0; i < 30; i++)
-      part(
-        mud,
-        (i % 2 ? 1 : -1) * (active ? 1.06 : 0.44),
-        0.5 +
-          Math.random() * 0.38 +
-          (active?.truck ? 1 : mount?.index !== undefined ? 0.44 : 0),
-        (Math.random() - 0.5) * (active ? 3.9 : 1.45),
-        0.09,
-        0.11,
-        0.21,
-        0x735036,
-      );
-    st = { dirt: 0, damage: 0, mud };
+    st = {
+      dirt: 0,
+      damage: 0,
+      coat:
+        boating || isHeli()
+          ? () => {}
+          : patina(obj.root, hero, active?.truck ? 2.45 : active ? 1.32 : 2.1),
+    };
     states.set(obj.root, st);
   }
   const dist = race.phase === "pit" ? 0 : Math.abs(speed) * dt;
@@ -672,7 +729,12 @@ function condition(dt: number) {
       : isHeli()
         ? !flying && Math.hypot(p.x + 29, p.z + 5) < 6
         : !flying && at(66);
-  washing = !!active && clean;
+  if ((active || (mount && !isHeli())) && (clean || fix)) {
+    service(obj.root, st, clean);
+    if (mount && st.damage >= 1) speed = clamp(speed, -3, 6);
+    return;
+  }
+  leaveStation();
   if (!flying || !isHeli()) {
     const mud =
       p.z > 15 &&
@@ -693,21 +755,8 @@ function indicators() {
     ui("status").textContent = "";
     return;
   }
-  const p = obj.root.position,
-    at = (x: number) => Math.abs(p.x - x) < 2.78 && Math.abs(p.z) < 3.25;
-  const msg = active
-    ? washing
-      ? "✓ Sauber"
-      : workshop && at(-5)
-        ? "✓ Repariert"
-        : ""
-    : flying
-      ? ""
-      : at(56)
-        ? "✓ Gepflegt"
-        : at(66)
-          ? "✓ Gesund"
-          : "";
+  st.coat(st.dirt);
+  const msg = stationRoot === obj.root ? result : "";
   ui("status").textContent =
     msg ||
     (st.damage >= 1
@@ -719,7 +768,7 @@ function indicators() {
             ? "Zur Werkstatt"
             : "Zum Tierarzt"
       : "");
-  st.mud.children.forEach((v, i) => (v.visible = i < Math.floor(st.dirt * 30)));
+
   for (const k of ["dirt", "damage"] as const) {
     const value = Math.floor(st[k] * 100);
     const meter = ui(k) as HTMLMeterElement;
@@ -737,6 +786,7 @@ function awaken() {
 }
 ui("magic").onclick = awaken;
 function reset() {
+  leaveStation();
   clearCall();
   endRace();
   emergency = undefined;
@@ -1363,6 +1413,7 @@ function update(dt: number) {
   }
   traffic(dt, (mount?.root || active?.root || hero).position, !!active, free);
   condition(dt);
+  if (!panel.hidden) return;
   const steer = clamp(dx + key("KeyD") - key("KeyA"), -1, 1);
   const drive = clamp(dy + key("KeyW") - key("KeyS"), -1, 1);
   const muddy =
@@ -1833,6 +1884,7 @@ function frame(now: number) {
     requestAnimationFrame(frame);
     return;
   }
+  const elapsed = remaining;
   life(remaining);
   roam(now * 0.001, remaining, (current()?.root || hero).position);
   if (menu.open) {
@@ -1840,11 +1892,21 @@ function frame(now: number) {
     requestAnimationFrame(frame);
     return;
   }
-  while (remaining > 0) {
+  while (remaining > 0 && panel.hidden) {
     const dt = Math.min(remaining, 1 / 120);
     update(dt);
     remaining -= dt;
   }
+  const subject = active || (!isHeli() ? mount : undefined);
+  particles(
+    elapsed,
+    subject?.root,
+    speed,
+    subject ? (states.get(subject.root)?.damage ?? 0) : 0,
+    !!active,
+    !!active?.truck,
+    flying || upstairs || afloat(),
+  );
   draw();
   requestAnimationFrame(frame);
 }

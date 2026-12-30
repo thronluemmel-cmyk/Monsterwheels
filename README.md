@@ -1,4 +1,6 @@
-# Monster Wheels · 0.10.0
+# Monster Wheels · 0.11.0
+
+Ab 0.11.0 spritzen Reifen und Hufe Matsch und wirbeln auf trockenen Wegen Staub auf. Autos rauchen ab 80 % Schaden. Zehn Schmutzstufen erscheinen direkt am Modell. In Waschhalle, Werkstatt, am Pflegeplatz und beim Tierarzt wählt ihr zwischen Automatik und Handarbeit. Mit Finger oder Maus wischen oder markierte Stellen antippen. Die Grafik wurde in der ganzen Welt verfeinert.
 
 0.10.0 bringt neue Stadtverkehrsrouten und zwei Kehrmaschinen, belebte Tribünen am Nordring, Wasserstellen im Offroad-Innenbereich und ein Pfadfinderlager südlich vom Reitstall. Die Schnellreise führt direkt zum Camp. Im Wald leben Rehe und Wildschweine, in den Bergen Ziegen. Je Aufprall kommen fünf Prozentpunkte Schaden oder Krankheit hinzu. Das erste Grafik-Update verbessert Licht, Oberflächen, Wasser und Details der Spielwelt.
 
