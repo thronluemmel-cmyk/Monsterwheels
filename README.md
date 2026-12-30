@@ -1,4 +1,6 @@
-# Monster Wheels · 0.14.1
+# Monster Wheels · 0.14.2
+
+0.14.2 verhindert Zoomgesten im Spiel und vergrößert die Vollbildtaste.
 
 0.14.1 startet direkt mit einem von sechs Charakteren. Kleidung und Haare lassen sich im Modeladen ändern. Die Militärbasis liegt am westlichen Stadtrand. Von der Garage an der siebten Kreuzung links fahren und der Straße bis zum Tor folgen. Alle neuen Orte brauchen eine durchgängige Autozufahrt. Die Schnellreise zum Tor bleibt optional.
 

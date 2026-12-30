@@ -36,6 +36,47 @@ import {
 } from "./world";
 import { hero, walk, cars, mounts, riderPose } from "./models";
 const ui = (id: string) => document.getElementById(id)!;
+// Some iPad browsers still recognise native zoom gestures on a game surface.
+// Leave single taps, scrollable panels and independent pointer controls intact.
+function guardGameZoom() {
+  const block = (event: Event) => event.preventDefault();
+  const options = {capture:true, passive:false};
+  for (const type of ["gesturestart", "gesturechange", "dblclick"])
+    document.addEventListener(type, block, options);
+  document.addEventListener("touchmove", event => {
+    if (event.touches.length > 1) event.preventDefault();
+  }, options);
+  let start: Touch | undefined;
+  let previous: {x:number; y:number; time:number} | undefined;
+  document.addEventListener("touchstart", event => {
+    start = event.touches.length === 1 ? event.touches[0] : undefined;
+    if (!start) previous = undefined;
+  }, {capture:true, passive:true});
+  document.addEventListener("touchcancel", () => {start = previous = undefined}, true);
+  document.addEventListener("touchend", event => {
+    const t = event.changedTouches[0];
+    if (!start || !t || event.touches.length || t.identifier !== start.identifier ||
+        Math.hypot(t.clientX-start.clientX,t.clientY-start.clientY)>10) {
+      previous = undefined;
+      return;
+    }
+    start = undefined;
+    const target = event.target;
+    if (!(target instanceof Element) || target.closest("input,select,textarea,label,a")) {
+      previous = undefined;
+      return;
+    }
+    const last = previous;
+    previous = {x:t.clientX,y:t.clientY,time:event.timeStamp};
+    if (!last || !event.cancelable || event.defaultPrevented ||
+        event.timeStamp-last.time>400 || Math.hypot(last.x-t.clientX,last.y-t.clientY)>36) return;
+    event.preventDefault();
+    // Preventing touchend also suppresses the button's normal click.
+    const button = target.closest("button");
+    if (button && button.contains(document.elementFromPoint(t.clientX,t.clientY))) button.click();
+  }, options);
+}
+guardGameZoom();
 const renderer = new T.WebGLRenderer({ antialias: true }),
   canvas = renderer.domElement;
 document.body.append(canvas);

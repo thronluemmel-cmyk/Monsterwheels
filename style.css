@@ -1284,3 +1284,22 @@ header .wordmark {width:94px; margin:auto}
 #avatar #drivers button:is(:hover,:focus-visible){border-color:var(--team);filter:brightness(1.19)}
 #avatar #drivers img{margin:0;transform:none;border-radius:10px;position:static;pointer-events:none;width:auto;height:clamp(75px,calc(34vh - 45px),207px);max-width:100%;object-fit:contain}
 @media(max-height:460px){#avatar.picker{padding:5px;width:min(100%,130vh)}#crew h2{display:none}#avatar.picker .brand>div{flex-direction:row}#avatar.picker .brand .wordmark{width:80px}}
+html, body, body > canvas, nav, nav button, #roadHud button {touch-action:none}
+#avatar #drivers button {touch-action:pan-y}
+nav #full {
+  min-width:54px;
+  min-height:50px;
+  display:grid;
+  place-items:center;
+  padding:6px;
+  border:2px solid #ffad63;
+  background:#1b3249;
+}
+nav #full svg {pointer-events:none}
+nav #full:active {background:#d54b21}
+@media (max-width:1130px) {
+  #meters {top:calc(max(14px, env(safe-area-inset-top)) + 128px)}
+}
+@media (max-height:500px) and (min-width:580px) {
+  #meters {top:calc(max(14px, env(safe-area-inset-top)) + 91px)}
+}
