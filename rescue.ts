@@ -7,7 +7,7 @@ const controls = document.createElement("div");
 controls.id = "response";
 controls.innerHTML =
   '<div id="dispatch"></div><button id="beacon">Blaulicht</button><button id="horn">Martinshorn</button><button id="help"></button>';
-document.body.append(controls);
+ui("roadHud").append(controls);
 controls.hidden = true;
 const incident = new T.Group(),
   wreck = new T.Group(),

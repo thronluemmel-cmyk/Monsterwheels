@@ -1180,3 +1180,70 @@ aside {
 #avatar .shopChoice svg {height:35px;margin:auto}
 #loading:not([hidden]){position:fixed;inset:0;z-index:100;display:grid;place-content:center;justify-items:center;gap:14px;background:#101925;color:white;font-weight:800}#loading progress{accent-color:#ff7522}
 #avatar .shopChoice button{grid-column:auto}
+
+/* Shared bottom strip. Leave the space between buttons transparent to dragging. */
+#roadHud {
+  position: fixed;
+  z-index: 6;
+  left: max(12px, env(safe-area-inset-left));
+  right: max(12px, env(safe-area-inset-right));
+  bottom: calc(62px + env(safe-area-inset-bottom));
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  pointer-events: none;
+}
+#readouts {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+}
+#roadHud #readouts > *, #roadHud #flight, #roadHud #magic,
+#roadHud #response:not([hidden]) {
+  position: static;
+  transform: none;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+#roadHud button {pointer-events: auto; touch-action: manipulation}
+#roadHud #readouts > * {
+  padding: 8px 12px;
+  font-size: clamp(13px,1.3vw,16px);
+  line-height: 1.2;
+  border-radius: 12px;
+}
+#roadHud #readouts button {min-height: 42px}
+#roadHud #timer {font-variant-numeric:tabular-nums; background:#0c1a2bee}
+#roadHud #speed {color:#dcf7ff; font-style:normal; font-variant-numeric:tabular-nums}
+#roadHud #status {color:#ffde94}
+#roadHud #response:not([hidden]) {width:min(33%,300px)}
+#roadHud #flight {flex:none}
+#roadHud #magic {max-width:106px; padding:10px 6px}
+footer {bottom:calc(10px + env(safe-area-inset-bottom)); max-width:96vw; white-space:normal; text-align:center}
+@media (pointer:coarse),(max-width:800px) {
+  #roadHud {
+    left: calc(max(18px,env(safe-area-inset-left)) + 124px);
+    bottom: max(14px,env(safe-area-inset-bottom));
+  }
+  #roadHud #response:not([hidden]) {width:min(48%,260px)}
+}
+@media (max-width:600px),(max-height:500px) {
+  #roadHud {gap:5px}
+  #roadHud #readouts > * {font-size:12px;padding:5px 7px}
+  #roadHud #readouts button {min-height:38px}
+  #roadHud #flight button {padding:10px 3px;width:78px}
+  #roadHud #magic {max-width:78px;font-size:12px}
+  #roadHud #response button {padding:7px 4px;font-size:11px}
+  #roadHud #dispatch {font-size:11px;padding:4px}
+}
+@media (max-width:480px) {
+  #pad {width:94px;height:94px;left:max(10px,env(safe-area-inset-left))}
+  #roadHud {left:calc(max(10px,env(safe-area-inset-left)) + 100px);right:max(7px,env(safe-area-inset-right))}
+}
+#loading:not([hidden]){max-width:none;border:0;border-radius:0}

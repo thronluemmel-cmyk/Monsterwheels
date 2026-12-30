@@ -885,6 +885,14 @@ function helicopter(
   hull(0, 1.66, 2.29, 0.062, 1.12, 0.08, steel).rotation.x = -0.36;
   hull(0, 0.84, 1.81, 0.39, 0.2, 0.29, white);
   for (const s of [-1, 1]) {
+    // Cockpit frame, handles and turbine vents
+    hull(s*.67,1.57,1.98,.061,1.12,.08,steel).rotation.x=-.26;
+    hull(s*1.013,1.29,-.08,.054,.064,.24,chrome);
+    hull(s*.514,2.46,-.57,.045,.24,.71,steel);
+    for(let i=0;i<4;i++)
+      hull(s*.542,2.46,-.8+i*.15,.028,.19,.04,chrome).rotation.x=.32;
+    hull(s*.92,1.69,-3,.12,.1,.24,s<0?0xff4034:0x34f493);
+    hull(s*.152,1.66,-3.39,.025,.13,.38,white).rotation.x=-.25;
     hull(s * 0.92, 0.11, 0.31, 0.11, 0.16, 3.14, steel);
     hull(s * 0.92, 0.21, 1.92, 0.11, 0.16, 0.51, steel).rotation.x = -0.42;
     for (const t of [-1, 1])
@@ -916,10 +924,17 @@ function helicopter(
     const arm = group(rotor);
     arm.rotation.y = (i * 2 * pi) / (3 + style);
     part(arm, 1.56, 0, 0, 3.09, 0.045, 0.18, black);
+    part(arm, 2.73, 0, 0, .066, .053, .188, white);
     part(arm, 3, 0, 0, 0.27, 0.055, 0.19, accent);
   }
   for (let i = 0; i < 2; i++)
     part(tail, 0, 0, 0, 0.06, 1.36, 0.1, black).rotation.x = (i * pi) / 2;
+  hull(0,2.58,-3.35,.17,.12,.36,white).rotation.x=-.25;
+  hull(0,1.62,-1.43,.68,.26,.12,steel);
+  for(const side of [-1,1]){
+    hull(side*.22,1.62,-1.51,.19,.16,.08,0xff4630);
+    hull(side*.146,1.65,-2.62,.02,.16,.27,accent).rotation.x=.13;
+  }
   batch(shell);
   function animate(dt: number, _pace: number, air: boolean) {
     rotor.rotation.y += dt * (air ? 33 : 5);

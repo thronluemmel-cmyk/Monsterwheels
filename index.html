@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="de">
   <head>
-    <meta name="game-version" content="0.12.0">
+    <meta name="game-version" content="0.12.1">
 
     <meta charset="UTF-8" />
     <meta
@@ -78,8 +78,6 @@
         ← Zurück zur City
       </button>
     </section>
-    <button hidden id="visit"></button>
-    <div id="status"></div>
     <div hidden id="meters">
       <label for="dirt">Schmutz <span id="dirtValue">0 %</span></label>
       <meter id="dirt" min="0" max="100" value="0"></meter>
@@ -103,10 +101,7 @@
     </nav>
     <div id="radio" hidden></div>
     <div id="panel" hidden></div>
-    <button id="interact" hidden></button>
-    <div id="timer" hidden></div>
     <div id="food"></div>
-    <aside id="speed"></aside>
     <footer>
       WASD · Bewegen &nbsp; / &nbsp; Maus ziehen · Umsehen &nbsp; / &nbsp; E ·
       Fahrzeug &nbsp; / &nbsp; Leertaste · Handbremse
@@ -114,11 +109,20 @@
     <div id="touch">
       <div id="pad"><b></b></div>
     </div>
-    <button hidden id="magic">✦ Zauber erwecken</button>
-    <div id="flight" hidden>
-      <button id="rise">↑ Fliegen</button><button id="lower">↓ Landen</button>
+    <div id="roadHud">
+      <div id="readouts">
+        <div id="status"></div>
+        <div id="timer" hidden></div>
+        <aside id="speed"></aside>
+        <button hidden id="visit"></button>
+        <button id="interact" hidden></button>
+        <button hidden id="action"></button>
+      </div>
+      <button hidden id="magic">✦ Zauber erwecken</button>
+      <div id="flight" hidden>
+        <button id="rise">↑ Fliegen</button><button id="lower">↓ Landen</button>
+      </div>
     </div>
-    <button hidden id="action"></button>
     <section id="showroom" hidden>
       <div id="tabs">
         <button>Stadt</button><button>Monstertrucks</button

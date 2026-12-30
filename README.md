@@ -1,4 +1,6 @@
-# Monster Wheels · 0.12.0
+# Monster Wheels · 0.12.1
+
+0.12.1 bündelt Flughöhe, Geschwindigkeit, Rennzeiten und Aktionen am unteren Bildschirmrand. Die Helikopter bekommen zusätzliche Details. Himmel und Straßen wurden verfeinert.
 
 0.12.0 erweitert die Ultimative Garage um die Auffahrt zur Dachausstellung. Im Modeladen gibt es zehn zusätzliche Frisuren und zehn Kleidungsstücke. Rennwahl und Pflege haben Symbole. Beim Bremsen den Stick nach hinten ziehen. Die Leertaste bremst auf dem PC. Geparkte Autos bleiben bei Ladenbesuchen und Rennen erhalten. Das Labor von Dr. Funke, Beleuchtung, Wasser und Materialien wurden überarbeitet. Flugtiere verschmutzen langsamer und der Startbereich wird während der Figurenwahl vorbereitet.
 

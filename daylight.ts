@@ -9,7 +9,8 @@ export function daylight(scene: T.Scene) {
   for (const [h, c] of [
     [0, "#2452a2"],
     [0.28, "#54a5ea"],
-    [0.46, "#a4d5fa"],
+    [0.415, "#90cdf8"],
+    [0.475, "#cce4f6"],
     [0.5, "#ffdfad"],
     [0.54, "#a2b095"],
     [1, "#485746"],
@@ -25,6 +26,7 @@ export function daylight(scene: T.Scene) {
         r = 9 + 9 * Math.sin(j * 0.5) + 5 * Math.sin(i + 3 * j);
       const f = g.createRadialGradient(u, y, 1, u, y, r);
       f.addColorStop(0, "#ffffffe0");
+      f.addColorStop(.52, "#fff9ec96");
       f.addColorStop(1, "#ffffff00");
       g.fillStyle = f;
       g.globalAlpha = 0.44;
@@ -36,6 +38,7 @@ export function daylight(scene: T.Scene) {
   sun.addColorStop(0, "#fffffa");
   sun.addColorStop(0.14, "#fffde6");
   sun.addColorStop(0.19, "#fff6cab0");
+  sun.addColorStop(.47, "#ffeabe47");
   sun.addColorStop(1, "#ffffef00");
   g.fillStyle = sun;
   g.fillRect(28, 32, 160, 160);
@@ -85,7 +88,10 @@ export function terrainFinish() {
  if(city>.5){
  vec2 lane=abs(mod(land.xz+vec2(25.,50.),vec2(50.,40.))-vec2(25.,20.));
  float bands=min(abs(lane.x-3.),abs(lane.y-3.));
- diffuseColor.rgb*=.87+.13*smoothstep(.15,1.5,bands);
+ float wheelPath=abs(bands-.86);
+ diffuseColor.rgb*=.88+.12*smoothstep(.15,1.5,bands);
+ diffuseColor.rgb*=1.-.085*(1.-smoothstep(.04,.31,wheelPath))*(.85+patches*.3);
+ diffuseColor.rgb+=vec3(.012,.015,.019)*smoothstep(.12,.47,detail);
  } else if(land.y>21.)diffuseColor.rgb*=1.+.06*sin(land.y*3.+patches*4.);
  `,
       );
