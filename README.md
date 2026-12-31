@@ -1,4 +1,6 @@
-# Monster Wheels · 0.21.0
+# Monster Wheels · 0.22.0
+
+0.22.0 bringt Guld Korn GT und Guld Korn Bär in die Fahrzeugauswahl. Am Feenbaum neben dem Reitstall kannst du zu Fuß eine von zehn Feen auswählen oder zurücklassen. Die Fee begleitet dich auch beim Fahren und Fliegen.
 
 0.21.0 bringt einen Hund als Begleiter auf Fußwegen und einen Eurofighter an der Militärbasis. Auf dem Stallvorplatz die Pfote antippen. Beim Einsteigen läuft der Hund zur Hütte zurück. Der Jet startet automatisch und bleibt im Vorwärtsflug. Zum Landen „Zur Landebahn“ oder E wählen.
 

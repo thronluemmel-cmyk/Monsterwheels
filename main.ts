@@ -1,3 +1,5 @@
+import {fairyFrame,fairyMenu} from "./fairies";
+import {treeX,treeZ} from "./world";
 import {jet,mode as jetMode,pilot,launch,resetJet,returnJet} from "./eurofighter";
 import * as spiral from "./spiral";
 import {stableDog,chooseDog,sendDogHome} from "./kennel";
@@ -243,6 +245,11 @@ function locationAction() {
     travel(443, -429, pi / 2);
     return;
   }
+  if(place==="🧚 Feenbaum"){
+    popup("Wer fliegt mit dir?");
+    fairyMenu(panel,closePanel);
+    option("Zurück",closePanel);return;
+  }
   if(place==="Hund auswählen"){
     popup("Hund für den Reitstall");
     chooseDog(renderer,panel,closePanel);
@@ -312,6 +319,7 @@ function destinations() {
     ["🏁 Boxengasse", 442, -429, pi / 2],
     ["Militärbasis · Haupttor", -255, -270, -pi/2],
     ["Eurofighter · Startbahn", -445, -329, pi],
+    ["🧚 Feenbaum · Reitstall",treeX-5,treeZ,pi/2],
     ["Spielhalle", 83, -166, pi],
     ["Einsatzleitstelle", -33, -206, pi],
     ["WKST", -25, -317, pi],
@@ -341,6 +349,7 @@ function hud(p: T.Vector3) {
   if (stopped && !race.phase && !landed) {
     if (!active && !mount && !boating) {
       if (Math.hypot(p.x-26.7,p.z-4.6)<4.8 && p.y<2) place="Hund auswählen";
+      if(Math.hypot(p.x-treeX,p.z-treeZ)<5.5 && p.y<2) place="🧚 Feenbaum";
       if (Math.abs(p.x - 83) < 6.9 && Math.abs(p.z + 170) < 8.7)
         place = "Spielhalle";
       if (Math.abs(p.x + 33) < 6.9 && Math.abs(p.z + 210) < 8.7)
@@ -1835,6 +1844,8 @@ function draw() {
   const time = performance.now() * 0.001;
   showGallery(p);
   animateTown(time, p);
+  fairyFrame(time,p,heading,inJet()?8:isHeli()?4:active||boating?3:mount?2:1.35,
+    inJet()?4:isHeli()?3.6:active?.truck||mount?2.8:active||boating?1.95:1.65);
   stableDog(scene,time,p,!active&&!boating&&!mount&&!flying&&!lift&&!landed&&!upstairs&&!race.phase);
   waterFrame(
     time,

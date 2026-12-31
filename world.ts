@@ -183,6 +183,7 @@ export function bump(x: number, z: number) {
   return h;
 }
 export const bounds = { west: -230, east: 460, north: -653, south: 900 };
+export const treeX=49.6,treeZ=7.6;
 export function blocked(
   x: number,
   z: number,
@@ -193,6 +194,7 @@ export function blocked(
   amphibious = false,
 ) {
   return (
+    (altitude<5.4 && Math.hypot(x-treeX,z-treeZ)<r+(altitude>2.7?2.2:1.05)) ||
     (Math.abs(x-120)<14.2+r && Math.abs(z-529)<15+r && altitude>5.9 && altitude<10.2) ||
     (!amphibious &&
       z > 500 &&
