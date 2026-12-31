@@ -1359,3 +1359,22 @@ nav #full:active {background:#d54b21}
  #panel:has(.fairyAll) h2{margin:0 0 5px;font-size:18px}
  .fairyGrid canvas{max-width:13dvh}
 }
+/* Keep start signals independent of the compact lower driving controls. */
+#countdown:not([hidden]){
+  position:fixed;z-index:8;pointer-events:none;
+  top:clamp(82px,23dvh,30dvh);left:50%;transform:translateX(-50%) skewX(-7deg);
+  display:grid;place-items:center;min-width:1.26em;height:1.18em;padding:0 .23em;
+  font:1000 clamp(50px,16dvh,116px)/1 Arial,sans-serif;
+  color:#fff5be;background:linear-gradient(165deg,#303e55,#071428 72%);
+  border:.052em solid #ffbd36;border-radius:.22em;
+  text-shadow:0 .045em 0 #c84908;box-shadow:0 .06em 0 #992f05,0 .11em .2em #08122366
+}
+#countdown.go:not([hidden]){
+  border-color:#68ffad;background:linear-gradient(165deg,#058653,#064637);
+  color:white;text-shadow:0 .045em 0 #034734;box-shadow:0 .06em 0 #003c31,0 .11em .2em #08122366
+}
+#roadHud #extra{background:linear-gradient(145deg,#126564,#085967);border:2px solid #65efce;color:white}
+#panel button:disabled{opacity:.55}
+#panel hr{border:0;border-top:1px solid #57728b}
+#panel small{color:#d7f5ff}
+#news[hidden]{display:none}

@@ -75,6 +75,7 @@ function vehicle(
   root.rotation.order = "YXZ";
   root.rotation.y = yaw;
   const lacquer=new T.MeshStandardMaterial({color,roughness:.24,metalness:.31});
+  root.userData.paintId=lacquer.uuid;
   lacquer.onBeforeCompile=shader=>{
     shader.fragmentShader=shader.fragmentShader.replace("#include <opaque_fragment>",`
       vec3 sight=normalize(vViewPosition);

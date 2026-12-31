@@ -297,9 +297,196 @@ function locationAction() {
   }
 }
 import { atlas } from "./atlas";
+import * as park from "./frontier";
+import * as trip from "./outings";
+import * as fish from "./angling";
+import * as sky from "./climate";
+const near=(x:number,z:number,r:number)=>{const p=(active?.root||mount?.root||hero).position;return Math.hypot(p.x-x,p.z-z)<r};
+function skyMenu(){
+ popup("Wetter & Tageszeit");
+ ["🌓 Tageslauf","☀ Tag","☾ Nacht"].forEach((s,i)=>option(s,()=>{sky.daylight(i);closePanel()}));
+ panel.append(document.createElement("hr"));
+ sky.skies.forEach((s,i)=>option(s,()=>{sky.setSky(i);closePanel()}));
+ option("Zurück",closePanel)
+}
+ui("skyMenu").onclick=skyMenu;
+function eastMap(){
+ popup("Ostpark · Abfahrt beim Nordring");
+ option("Stadt",()=>showMap(true));option("Bergsee",()=>showMap(false));option("Schnellreise",destinations);option("Zurück",closePanel);
+ const p=(active?.root||mount?.root||hero).position;
+ panel.insertAdjacentHTML("beforeend",'<svg class="atlas" viewBox="260 -135 1040 1055"><rect x="260" y="-135" width="1040" height="1055" fill="#204039"/><path d="M260 496H381V706H285M381 620H1200M441 -70H1200V845H540V-70M540 170H1200M540 395H1200M860 -70V845" fill="none" stroke="#77cddd" stroke-width="12"/><g fill="white" font-size="26" text-anchor="middle" stroke="#132432" stroke-width="6" paint-order="stroke">'+
+ park.stops.map(([s,x,z],i)=>'<path stroke="#77cddd" stroke-width="10" d="M'+x+' '+z+'V'+[170,395,620,845].find(n=>n>z)+'"/><circle cx="'+x+'" cy="'+z+'" r="10" fill="orange"/><text x="'+x+'" y="'+(z-(i===5?56:18))+'">'+s+'</text>').join("")+
+ '<text x="390" y="-90">← Stadt</text><text x="390" y="750">Fähre · U-Boot</text></g><circle cx="'+p.x+'" cy="'+p.z+'" r="14" fill="#ff4281" stroke="white" stroke-width="5"/></svg>');
+ panel.scrollTop=0;
+}
+function fishingMenu(store:boolean){
+ const b=fish.bag;
+ popup((store?"See-Shop":"Angelbox")+" · "+b.coins+" 🪙");
+ option("Zurück",closePanel);
+ if(!b.rod&&store)option("🎣 Angel kaufen · 10 🪙",()=>{b.rod=true;b.coins-=10;fish.save();fishingMenu(true)});
+ if(b.rod&&b.owned.length&&!store)option("🎣 Auswerfen · "+fish.bait[b.choice][0],()=>{closePanel();first=false;speed=0;fish.cast()});
+ panel.insertAdjacentHTML("beforeend","<p>"+(store?"Einmal kaufen, immer wieder benutzen. Jeder Fisch bringt 6 Münzen.":!b.rod||!b.owned.length?"Besuche zuerst den See-Shop für Angel und Köder.":"Sinkt die Pose, tippe auf deine Figur!")+"</p>");
+ fish.bait.forEach(([name,types],i)=>{
+  const has=b.owned.includes(i);
+  if(!store&&!has)return;
+  const btn=option((has?(i===b.choice?"✓ ":""):"3 🪙 ")+name+"<br><small>"+types+"</small>",()=>{
+    if(!has){if(!b.rod||b.coins<3)return;b.coins-=3;b.owned.push(i)}
+    b.choice=i;fish.save();fishingMenu(store)
+  });
+  btn.disabled=!has&&(!b.rod||b.coins<3);
+ });
+ if(b.fish.length)panel.insertAdjacentHTML("beforeend","<p>Fangbuch · "+b.fish.length+" Fische<br>"+Array.from(new Set(b.fish)).join(" · ")+"</p>");
+ panel.scrollTop=0;
+}
+function sprayShop(car:Car){
+ popup("Farbwerk · Lack & Aufkleber");
+ const root=car.root;
+ for(const color of [...park.colors,0xf6f7ff,0x15151a]){
+  option('<span style="display:block;border-radius:20px;width:32px;height:32px;background:#'+color.toString(16).padStart(6,"0")+'"></span>',()=>{
+   root.traverse(m=>{if(m instanceof T.Mesh&&m.material instanceof T.MeshStandardMaterial){
+    const material=m.material;
+    if(material.uuid===root.userData.paintId||material.userData.basePaint===root.userData.paintId||material.color.getHex()===car.color){
+     if(!material.userData.paintable){m.material=material.clone();m.material.userData.paintable=true}
+     m.material.color.setHex(color);
+    }else if(material.userData.paintable)material.color.setHex(color);
+   }});
+   closePanel()
+  });
+ }
+ panel.append(document.createElement("hr"));
+ for(const decal of ["⚡","★","♥","☠","🔥","Entfernen"])option(decal,()=>{
+  root.getObjectByName("decal")?.removeFromParent();
+  if(decal!=="Entfernen"){
+   const g=park.group(0,0,root);g.name="decal";
+   const c=document.createElement("canvas");c.width=c.height=128;
+   const pen=c.getContext("2d")!;pen.textAlign="center";pen.fillStyle="gold";pen.font="bold 100px sans-serif";pen.fillText(decal,64,102);
+   const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;
+   for(const s of [-1,1]){
+    const m=new T.Mesh(new T.PlaneGeometry(.61,.61),new T.MeshBasicMaterial({map:tex,transparent:true}));
+    m.position.set(s*1.103,car.truck?1.64:.69,0);m.rotation.y=s*pi/2;g.add(m);
+   }
+  }
+  closePanel();
+ });
+ option("Zurück",closePanel)
+}
+const tent=park.group();tent.visible=false;
+part(tent,0,.65,0,1.52,1.36,2.25,0xc68746);part(tent,0,1.41,0,1.72,.13,2.46,0x253147);
+for(const s of [-1,1])part(tent,s*.77,.65,0,.05,.79,1.32,0x264557);
+for(const s of [-1,1])part(tent,1.37,-1,s*.38,.065,2.86,.066,0xc3cccc).rotation.z=.39;
+for(let i=0;i<8;i++)part(tent,.88+i*.13,.19-i*.32,0,.076,.065,.83,0xdddddd);
+let specialText="",specialAction=()=>{},parkTime=0;
+const extra=ui("extra");
+extra.onclick=()=>specialAction();
+function startOuting(id:string){
+ closePanel();speed=0;clearPad();first=false;sendDogHome();trip.beginRide(id,active)
+}
+function outingMenu(title:string,list:string[]){
+ popup(title);for(const n of list)option(n,()=>startOuting(n));option("Zurück",closePanel)
+}
+function activity(){
+ specialText="";
+ const show=(label:string,fn:()=>void)=>{specialText=label;specialAction=fn};
+ const vehicle=active,foot=!vehicle&&!mount&&!boating;
+ const slow=Math.abs(speed)<1.5;
+ const [west,east]=park.docks;
+ if(trip.outing)show("■ "+trip.outing+" beenden",()=>{trip.endRide();speed=0});
+ else if(boating){
+  if(fish.tackle.visible)show(fish.result?fish.result+"! +6 🪙 · Weiter":fish.bites()?"Jetzt Figur antippen!":"🎣 Einholen",()=>{
+   if(fish.bites())fish.hook();else fish.tackle.visible=false;
+  });
+  else if(slow)show("🎣 Angeln",()=>fishingMenu(false));
+ }else if(!race.phase&&!lift&&!wall&&!flying&&!landed&&!upstairs){
+  if(foot&&near(146,531,7))show("🎣 See-Shop",()=>fishingMenu(true));
+  else if(foot&&near(east+12,715,14))show("U-Boot",()=>startOuting("Tauchen"));
+  else if(vehicle&&slow&&(near(east,706,19)||near(west,706,19)))show("⛴ Fähre",()=>startOuting("Fähre"));
+  else if(vehicle&&slow&&near(645,75,60))show("Arena · Farbwerk",()=>{popup("Monsterarena");if(vehicle.truck)option("🔥 Looping & Sprung",()=>startOuting("Arena"));option("🎨 Lackieren",()=>sprayShop(vehicle));option("Zurück",closePanel)});
+  else if(vehicle&&slow&&near(796,548,30))show("🌈 Wolkenstraße",()=>startOuting("Wolkenstraße"));
+  else if(foot&&near(1015,567,61))show("⛷ Skiabfahrt",()=>startOuting("Skiabfahrt"));
+  else if(foot&&near(696,310,116))show("🎡 Freizeitpark",()=>outingMenu("Freizeitpark · Autoscooter direkt einsteigen",["Riesenrad","Achterbahn","Wildwasser"]));
+  else if(foot&&near(1000,308,90))show("✈ Rundflug",()=>startOuting("Flug"));
+  else if(foot&&near(671,487,40))show("🐉 Drachen",()=>{
+    popup("Drachen reiten");
+    for(const d of trip.dragons)option(d.name,()=>{
+     closePanel();sendDogHome();mount=d;hero.visible=true;d.root.add(hero);hero.position.set(0,.94,0);hero.rotation.y=0;riderPose(true);heading=d.yaw;speed=look=0;
+    });
+    option("Zurück",closePanel);
+  });
+  else if(foot&&near(637,750,58))show("🐾 Hunde & Fohlen",()=>{
+    popup("Pfotenpark");
+    for(const [i,s] of ["🥎 Apportieren","Rolle","Welpen füttern","Fohlen pflegen"].entries())option(s,()=>{
+      closePanel();if(i<2){hero.position.set(640,0,751);heading=pi;park.play(parkTime,i===1)}else{
+        const pet=i===2?park.pet:park.pony;
+        pet.position.copy(hero.position);pet.position.z-=2.3;heading=pi;pet.rotation.y=0;pet.position.y=.05;
+        const snack=part(scene,pet.position.x,.48,pet.position.z+.71,.36,.33,.32,i===2?0xa05e36:0xeb3631,park.orb);
+        trip.notify("♥ "+(i===2?"Welpe gefüttert":"Fohlen gepflegt"));setTimeout(()=>snack.removeFromParent(),2400);
+      }
+    });
+    option("Zurück",closePanel);
+  });
+  else if(vehicle&&vehicle.root.userData.bigster&&slow&&near(1000,750,113))show(tent.visible?"Zelt schließen":"⛺ Dachzelt öffnen",()=>{
+    vehicle.root.add(tent);tent.position.set(0,2.3,-.79);tent.visible=!tent.visible;
+  });
+  else if(vehicle&&park.tools.some(o=>o.car===vehicle)){
+   const machine=park.tools.find(o=>o.car===vehicle)!;
+   show(vehicle.name+" · Hebel",()=>{
+    const a=machine.arm,k=vehicle.root.userData.kind;
+    if(k==="crane")a.rotation.y+=pi/4;
+    else a.rotation.x=a.rotation.x===0?(k==="dump"?-.85:.65):0;
+   })
+  }else if(vehicle&&trip.duties.has(vehicle)){
+   const msg=trip.dutyText(vehicle);
+   show(msg||trip.duties.get(vehicle)!,()=>{if(msg)trip.clearDuty();else{clearCall();trip.startDuty(vehicle)}})
+  }
+ }
+ extra.hidden=!specialText;
+ if(extra.textContent!==specialText)extra.textContent=specialText;
+}
+function adventureView(p:T.Vector3){
+ if(trip.outing){
+  trip.rideCamera(camera);
+  ui("action").hidden=ui("interact").hidden=ui("visit").hidden=true;
+  ui("flight").hidden=trip.outing!=="Tauchen";
+  if(trip.outing==="Tauchen"){ui("rise").textContent="↑ Hoch";ui("lower").textContent="↓ Tief"}
+  ui("zone").textContent=trip.outing;
+ }else if(active===fleet[28]){
+  ui("flight").hidden=false;
+  if(flying){ui("action").hidden=true;ui("status").textContent="🌈 "+Math.round(p.y)+" m"}
+ }else if(boating&&fish.tackle.visible){
+  const pos=(x:number,y:number,z:number)=>boat.localToWorld(new T.Vector3(x,y,z));
+  camera.position.copy(pos(1,4.6,-6.8));camera.lookAt(pos(1.9,1,1));ui("action").hidden=true;
+ }else if(p.x>480){
+  const loc=park.stops.find(([,x,z])=>near(x,z,96));
+  ui("zone").textContent=loc?loc[0]:"Ostpark";
+ }
+ activity();trip.notices();
+}
+function truckFlight(dt:number,car:Car,drive:number,steer:number){
+ const p=car.root.position,up=key("Space")-key("KeyF");
+ if(!flying){
+   if(up<=0||(!landed&&!roof&&(underRoof(p.x,p.z,1)||upstairs||inRamp(p.x,p.z))))return false;
+   flying=true;landed=undefined;upstairs=roof=workshop=false;grip();vy=0;
+ }
+ heading=car.yaw-=steer*dt*1.75;
+ speed=T.MathUtils.damp(speed,drive*27,5,dt);
+ const x=p.x+Math.sin(heading)*speed*dt,z=p.z+Math.cos(heading)*speed*dt;
+ if(!blocked(x,z,car.radius,p.y,true)&&spiral.clearance(x,z,p.y,3.8)) {p.x=x;p.z=z}
+ else speed=0;
+ const deck=deckAt(p.x,p.z),platform=deck&&p.y>=deck.y-.01?deck:undefined;
+ const floor=platform?.y??ground(p.x,p.z);
+ const y=clamp(p.y+up*dt*12,floor,100);
+ if(y>=p.y||(!blocked(p.x,p.z,car.radius,y,true)&&spiral.clearance(p.x,p.z,y,3.8)))p.y=y;
+ if(up<0&&p.y<=floor+.01&&(!platform||fitsDeck(platform,p.x,p.z,2.6))&&
+   [...cars,...extras,...parked,...mounts].every(v=>v===car||v.root.position.distanceTo(p)>v.radius+car.radius)){
+  flying=false;landed=platform;speed=0;p.y=floor;
+ }
+ car.root.rotation.set(flying?-up*.11:0,heading,flying?steer*.22:0,"YXZ");trail(dt,flying?p:undefined,heading);return true;
+}
+
 function showMap(north: boolean) {
   popup(north ? "Stadt & Nordring" : "Offroad & Bergsee");
   option("Weiter", closePanel);
+  option("Ostpark",eastMap);
   option(north ? "Süden" : "Norden", () => showMap(!north));
   option("Schnellreise", destinations);
   const p = (current()?.root || hero).position;
@@ -319,6 +506,8 @@ ui("places").onclick = () =>
 function destinations() {
   popup("Schnellreise");
   for (const [name, x, z, a] of [
+    ...park.stops.map(([name,x,z])=>[name,x,z,pi] as const),
+    ["Fähre & U-Boot",park.docks[1]+11,712,pi],
     ["🏁 Boxengasse", 442, -429, pi / 2],
     ["Militärbasis · Haupttor", -255, -270, -pi/2],
     ["Eurofighter · Startbahn", -445, -329, pi],
@@ -372,8 +561,17 @@ function hud(p: T.Vector3) {
       ? "Zur Boxengasse"
       : "Rennen verlassen"
     : "E · " + place;
-  ui("timer").hidden = !race.phase;
-  ui("timer").textContent = race.phase ? timing() : "";
+  const timer=ui("timer"), countdown=ui("countdown");
+  const label=race.phase ? timing() : "";
+  const starting=race.phase==="count" || (race.phase==="go" && label==="LOS!");
+  countdown.hidden=!starting;
+  const signal=starting?label:"";
+  if(countdown.textContent!==signal){
+    countdown.textContent=signal;
+    countdown.classList.toggle("go",race.phase==="go");
+  }
+  timer.hidden=!race.phase || starting;
+  timer.textContent=starting?"":label;
   if (race.phase) {
     ui("action").hidden = true;
     ui("zone").textContent = "Nordring";
@@ -903,6 +1101,9 @@ function awaken() {
 }
 ui("magic").onclick = awaken;
 function reset(returnCars = false) {
+  trip.endRide();trip.clearDuty();fish.tackle.visible=false;tent.visible=false;
+  if(flying&&active===fleet[28]){active.root.position.copy(active.home);active.root.rotation.set(0,0,0);active.yaw=0}
+  for(const d of trip.dragons){d.root.position.copy(d.home);d.animate(0,0,false)}
   if(wall && active && !wall.onRoof){
     wall.distance=0; wall.pose(active);
   }
@@ -997,11 +1198,12 @@ function nearby() {
 }
 let warning = 0;
 function animal() {
-  return mounts.find(
+  return [...mounts,...trip.dragons].find(
     (h) => hero.position.distanceTo(h.root.position) < h.radius + 1.66,
   );
 }
 function change() {
+  if(trip.outing||fish.tackle.visible||(active===fleet[28]&&flying))return;
   if(wall && !wall.onRoof)return;
   if(inJet() && jetMode!=="parked"){returnJet();return;}
   if (sliding() || race.phase || afloat()) return;
@@ -1077,7 +1279,8 @@ function change() {
     const seat = active.root.position;
     wall=roofRoutes.get(active);
     landed=wall?.deck;
-    upstairs=!wall && seat.y>.001 && Math.abs((spiral.level(seat.x,seat.z,seat.y)??-2)-seat.y)<.2;
+    if(active===fleet[28]){const deck=deckAt(seat.x,seat.z);if(deck&&Math.abs(deck.y-seat.y)<.2)landed=deck}
+    upstairs=!landed && seat.y>.001 && Math.abs((spiral.level(seat.x,seat.z,seat.y)??-2)-seat.y)<.2;
     roof=upstairs&&seat.y>=19.79;
     workshop=upstairs&&seat.y>=13.99;
     hero.visible = false;
@@ -1151,6 +1354,7 @@ const menu = showroom(renderer, (choice) => {
   change();
 });
 function openSelection() {
+  if(trip.outing||fish.tackle.visible)return;
   if(inJet()&&jetMode!=="parked")return;
   if (race.phase) return;
   if (lift) return;
@@ -1210,6 +1414,12 @@ let tapX = 0,
 canvas.onpointerup = (e) => {
   if (drag !== e.pointerId || Math.hypot(e.clientX - tapX, e.clientY - tapY) > 8) return;
   if (!start.hidden || menu.open || !panel.hidden || !portal.hidden || lift) return;
+  if(fish.tackle.visible){
+    const q=hero.position.clone();q.y+=1;q.project(camera);
+    if(Math.hypot((q.x+1)*innerWidth/2-e.clientX,(1-q.y)*innerHeight/2-e.clientY)<Math.max(46,innerHeight*.16))fish.hook();
+    return;
+  }
+  if(trip.outing)return;
   if (tapTreasure(camera,e.clientX,e.clientY,unlockBigster) || !door) return;
   const ray = new T.Raycaster();
   ray.setFromCamera(
@@ -1555,6 +1765,11 @@ function moveAlongEdges(
   if (!onHoof) contact = true;
 }
 function update(dt: number) {
+  if(trip.outing){
+    trip.moveRide(dt,clamp(dx+key("KeyD")-key("KeyA"),-1,1),clamp(dy+key("KeyW")-key("KeyS"),-1,1),key("Space")-key("KeyF"));
+    heading=trip.rideYaw;if(active)active.yaw=heading;speed=0;return;
+  }
+  trip.tickDuty(dt,active,speed);
   if(sliding() && mount && isHeli()){
     const done=slideStep(dt,mount.root);
     mount.animate(dt,0,!done);
@@ -1608,6 +1823,7 @@ function update(dt: number) {
   hunger = Math.min(1, hunger + (distance * dt) / hungerDistance);
 
   if (boating) {
+    if(fish.tackle.visible){fish.fishFrame(dt);speed=0;return}
     if (drag < 0) look *= Math.exp(-4 * dt);
     heading -= steer * dt * 1.72;
     speed = T.MathUtils.damp(
@@ -1638,6 +1854,8 @@ function update(dt: number) {
     return;
   }
   const p = (active?.root || hero).position;
+  if(active===fleet[28]&&truckFlight(dt,active,drive,steer))return;
+  if(tent.visible&&drive)tent.visible=false;
   if(active===skullTruck && !upstairs && !race.phase){
     if(!wall && !landed && drive>.1 && speed>=0){
       wall=approachWall(active,t=>[...cars,...extras,...parked,...mounts].some(c=>
@@ -1674,7 +1892,7 @@ function update(dt: number) {
       const max =
         Math.min(
           upstairs ? 9 : Infinity,
-          active.max * (p.z > 15 && !active.truck ? 0.61 : 1),
+          active.max * (p.z > 15 && p.x<480 && !active.truck ? 0.61 : 1),
         ) * factor;
       const brake = brakeForce(speed, drive, !!key("Space"));
       if (brake)
@@ -1706,7 +1924,8 @@ function update(dt: number) {
       p.z < -15 &&
       p.x < 230 &&
       !inRamp(p.x, p.z);
-    const motion = heading + slide(dt, steer, speed, asphalt);
+    const icy=p.x>1067&&p.x<1153&&p.z>493&&p.z<569;
+    const motion = heading + slide(dt, steer, speed, asphalt||icy)+(icy?steer*speed*.022:0);
     x = Math.sin(motion) * speed * dt;
     z = Math.cos(motion) * speed * dt;
     for (const w of active.wheels) w.rotation.x += (speed * dt) / active.r;
@@ -1743,7 +1962,7 @@ function update(dt: number) {
     if (contact || p.z >= -15 || p.x >= 230) grip();
     else printTracks(p, heading, active.wheels);
   }
-  if(landed && !active){p.y=landed.y+.05;return;}
+  if(landed){p.y=landed.y+(active?0:.05);return;}
   const wasAbove=upstairs;
   garageStep(p,oldZ);
   let floor = surface(p);
@@ -1812,6 +2031,7 @@ function update(dt: number) {
     );
   });
 }
+let lastSky=performance.now()/1000;
 function draw() {
   indicators();
   const p = (mount?.root || active?.root || hero).position,
@@ -1903,6 +2123,8 @@ function draw() {
   ui("visit").textContent = door ? "E · " + door.name : "";
   followLight(p);
   const time = performance.now() * 0.001;
+  const skyDt=clamp(time-lastSky,0,.1);lastSky=time;parkTime=time;
+  park.parkFrame(time,p,skyDt);sky.sky(skyDt,time,p,active,speed,flying,park.abyss.visible);
   showGallery(p);
   animateTown(time, p);
   treasureFrame(time,p);
@@ -2065,7 +2287,8 @@ function draw() {
     action.hidden=!wall.onRoof;
     door=undefined;place="";
   }
-  if (first && !lift && !sliding()) model.visible = false;
+  adventureView(p);
+  if (first && !lift && !sliding()&&!trip.outing&&!fish.tackle.visible) model.visible = false;
   renderer.render(scene, camera);
   model.visible = visible;
 }

@@ -1,4 +1,8 @@
-# Monster Wheels · 0.26.0
+# Monster Wheels · 0.27.0
+
+0.27.0 · Ostpark mit Straßen vom Nordring und vom Bergsee. Neue Ausflüge, Einsatzfahrten, Angeln, Wetter und PRISMA-Flug.
+
+0.26.1 zeigt beim Zeitrennen und beim Rennen gegen drei Fahrer den Countdown 3, 2, 1 und LOS! groß über der Startlinie.
 
 0.26.0 bringt am Feenbaum die Taste „Alle 10“. Am Krankenhaus im Westen der Stadt wartet ein fahrbarer Rettungswagen mit Blaulicht und Martinshorn.
 

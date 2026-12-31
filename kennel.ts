@@ -10,7 +10,7 @@ try { selected=Math.max(0,breeds.indexOf(localStorage.getItem(storageKey) || "")
 const gold=0xe6a13e, cream=0xffe6aa, white=0xfff8ea, black=0x25212a, tan=0xb56831;
 const sphere=new T.SphereGeometry(.5,12,8), pointed=new T.ConeGeometry(.5,1,8);
 const coat=new T.MeshStandardMaterial({roughness:.82});
-const dog=new T.Group();
+export const dog=new T.Group();
 const fur=new T.InstancedMesh(sphere,coat,128),tips=new T.InstancedMesh(pointed,coat,2);
 dog.add(fur,tips);
 const mask=document.createElement("canvas");
@@ -154,6 +154,7 @@ control.onclick=()=>{
   icon();
 };
 icon();
+pose(selected,0,true);
 export function stableDog(scene:T.Scene,t:number,p:T.Vector3,walking=true){
   if(!dog.parent)scene.add(dog);
   const dt=Math.max(0,Math.min(.1,t-prevTime));prevTime=t;

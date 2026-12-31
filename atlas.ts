@@ -37,6 +37,7 @@ export function atlas(p: { x: number; z: number }, north: boolean) {
  <path d="M122 -83l19 13 -19 13M431 -226l13 -19 13 19" fill="none" stroke="white" stroke-width="7"/>
  <polygon points="${line(dirt)}" fill="none" stroke="#d8934a" stroke-width="17" stroke-linejoin="round"/>
  <polygon points="${shore}" fill="#207fa7" stroke="#e9c895" stroke-width="7"/>
+ <path d="M444 -70H485M-28 706H-75V577H0V496H381V706H282M381 620H485M146 496V518" stroke="#77cddd" stroke-width="10" fill="none"/>
  <g font-size="26" fill="white" font-weight="800" stroke="#102435" stroke-width="6" paint-order="stroke">
  ${pin(0, 0, "Garage")}${
    north
@@ -48,7 +49,7 @@ export function atlas(p: { x: number; z: number }, north: boolean) {
  <path d="M0 -270H-307" stroke="#cdf987" stroke-width="9"/>
  ${pin(-275,-270,"Militärbasis","#c2f577",true)}
  ${pin(444, -429, "Boxengasse", "#21eced", true)}
- <text x="270" y="-624">Nordring</text>
+ <text x="330" y="-30">Ostpark →</text><text x="270" y="-624">Nordring</text>
  ${pin(-25, -330, "WKST")}${pin(25, -50, "Gruselhaus")}
  ${pin(-117,-130,"Krankenhaus","#ff6252",true)}
  ${pin(-75, -210, "Feuerwehr", "#ffbd51", true)}${pin(-33, -210, "Leitstelle", "#53eaff")}${pin(83, -170, "Spielhalle", "#ff47cf", true)}${pin(75, -490, "Polizei")}
@@ -58,6 +59,7 @@ export function atlas(p: { x: number; z: number }, north: boolean) {
  ${pin(13, 316, "Camp", "#ffd335", true)}${pin(38, 25, "Reitstall")}${pin(88, 119, "REVIER")}
  <text x="-210" y="586">Offroad</text><text x="55" y="328">Wald</text><text x="275" y="178">Berge</text>
  ${pin(120, 529, "Aquarium", "#21eced", true)}${pin(146, 535, "See-Shop")}
+ ${pin(-27,706,"Fähre","#ffbd51",true)}${pin(281,706,"U-Boot")}<text x="326" y="607">Ostpark →</text>
  <text x="89" y="714">Bergsee</text>`
  }
  ${call && north ? pin(call[0], call[1], "Einsatz", "#ff3a27", call[0] > 100) : ""}

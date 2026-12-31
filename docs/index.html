@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="de">
   <head>
-    <meta name="game-version" content="0.26.0">
+    <meta name="game-version" content="0.27.0">
 
     <meta charset="UTF-8" />
     <meta
@@ -13,8 +13,8 @@
     <link rel="manifest" href="./app.webmanifest?v=0130" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <title>Monster Wheels</title>
-    <script type="module" crossorigin src="./assets/index-D26Rdj5U.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-UxtERVGD.css">
+    <script type="module" crossorigin src="./assets/index-DGpCbI56.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-BnSWs8Ru.css">
   </head>
   <body>
     <header>
@@ -96,8 +96,9 @@
       <button id="sound" title="Musik und Reifengeräusche umschalten">
         ♫ Radio 1
       </button>
-      <button id="quality">Grafik · Auto</button
-      ><button id="reset">↺ Garage</button> <button id="places">Karte</button>
+      <button id="quality">Grafik · Auto</button>
+      <button id="skyMenu">☀ Wetter</button>
+      <button id="reset">↺ Garage</button> <button id="places">Karte</button>
     </nav>
     <div id="radio" hidden></div>
     <div id="panel" hidden></div>
@@ -110,8 +111,11 @@
       <div id="pad"><b></b></div>
     </div>
     <div id="treasure" role="status" aria-live="polite"></div>
+    <div id="countdown" role="status" aria-live="assertive" hidden></div>
+    <div hidden id="news" class="prize"></div>
     <div id="roadHud">
       <div id="readouts">
+        <button id="extra" hidden></button>
         <div id="status"></div>
         <div id="timer" hidden></div>
         <aside id="speed"></aside>

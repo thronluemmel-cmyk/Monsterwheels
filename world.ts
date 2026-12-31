@@ -10,7 +10,7 @@ daylight(scene);
 const finish = terrainFinish();
 scene.fog = new T.FogExp2(0xd3e6ee, 0.00565);
 scene.add(fixed, new T.HemisphereLight(0xe1f2ff, 0xe9bc9c, 1.43));
-const sun = new T.DirectionalLight(0xffefd7, 3.02);
+export const sun = new T.DirectionalLight(0xffefd7, 3.02);
 sun.position.set(-45, 70, 35);
 scene.add(sun, sun.target);
 sun.castShadow = true;
@@ -156,6 +156,7 @@ export function sign(
   m.rotation.y = yaw;
   parent.add(m);
 }
+export const annexBlocks:number[][]=[]; 
 const solids: number[][] = [];
 function block(
   x: number,
@@ -182,7 +183,7 @@ export function bump(x: number, z: number) {
   }
   return h;
 }
-export const bounds = { west: -230, east: 460, north: -653, south: 900 };
+export const bounds = { west: -230, east: 1280, north: -653, south: 900 };
 export const treeX=49.6,treeZ=7.6;
 export function blocked(
   x: number,
@@ -216,9 +217,10 @@ export function blocked(
     (Math.abs(x+350)<9+r && Math.abs(z+254)<7+r && altitude>1.3 && altitude<8.3) ||
     (Math.abs(x+417)<12+r && [-217,-245,-273].some(a=>Math.abs(z-a)<11+r) && altitude>3.1 && altitude<10.5) ||
     (x < bounds.west + r && (x < -505+r || z < -413+r || z > -128-r)) ||
-    x > bounds.east - r ||
+    (x>460-r && z< -110+r) || x > bounds.east - r ||
     z < bounds.north + r ||
     z > bounds.south - r ||
+    (x>475 && annexBlocks.some(([a,b,w,d,h])=>altitude<h&&Math.abs(a-x)<w+r&&Math.abs(b-z)<d+r)) ||
     nearSolids(x, z).some(
       ([a, b, w, d, top = 10]) =>
         altitude <= top &&
@@ -344,7 +346,7 @@ function dryGround(x: number, z: number) {
     const crags =
       12 * Math.sin(0.071 * x) * Math.cos(0.051 * z) +
       5 * Math.sin(0.14 * z + 0.08 * x);
-    return rise * (39 + smooth(ridgeDistance(x, z), 5, 36) * (7 + crags));
+    return (1-smooth(x,420,480))*rise * (39 + smooth(ridgeDistance(x, z), 5, 36) * (7 + crags));
   }
   if (z < 20 || z > 573 || x > 12 || x < -225) return 0;
   const d = track(x, z);
@@ -512,7 +514,7 @@ for (let i = 0; i < 78; i++) {
   const ridgeX=115+620*Math.cos(angle),ridgeZ=120+1250*Math.sin(angle);
   const behindBase=ridgeX< -225 && ridgeZ> -510 && ridgeZ< -30;
   box(
-    behindBase?Math.min(ridgeX,-576):ridgeX,
+    behindBase?Math.min(ridgeX,-576):ridgeX>400&&ridgeZ> -160?ridgeX+910:ridgeX,
     -5,
     ridgeZ,
     80,
@@ -523,6 +525,7 @@ for (let i = 0; i < 78; i++) {
   );
 }
 function tree(x: number, z: number) {
+  if((Math.abs(z-496)<11&&x>-10&&x<392)||(Math.abs(z-706)<12&&(x<0||x>300))||(z>485&&z<590&&Math.abs(x)<11)||(Math.abs(z-577)<11&&x>-86&&x<11)||(z>567&&z<718&&Math.abs(x+75)<11)||(Math.abs(x-381)<11&&z>485&&z<718))return;
   const y = ground(x, z);
   canopy(x,z,6,2.1);
   block(x, z, 0.55, 0.55, 4, 0x65402d, y);
@@ -644,7 +647,7 @@ const civic: [number, number, string, number, number][] = [
   [-25, -410, "DR. FUNKE", 0x7826bd, 43],
 ];
 // Tinted office glass with recessed frames, blinds and reflected sky.
-const facade=new T.MeshStandardMaterial({color:0x274668,roughness:.22,metalness:.36});
+export const facade=new T.MeshStandardMaterial({color:0x274668,roughness:.22,metalness:.36});
 facade.onBeforeCompile=shader=>{
   shader.fragmentShader=shader.fragmentShader.replace("#include <opaque_fragment>",`
     vec3 pane=cameraPosition-(vec4(vViewPosition,0.)*viewMatrix).xyz;
@@ -1254,6 +1257,7 @@ for (let i = 0; i < 1780; i++) {
   )
     continue;
   const h = 5 + rand() * 7;
+  if(Math.abs(z-496)<11||(Math.abs(x-146)<10&&z>496))continue;
   canopy(x,z,h,2.55);
   block(x, z, 0.49, 0.5, h * 0.65, 0x603620);
   solids.push([x, z, 1.4, 1.4, h + 1]);
@@ -1328,7 +1332,7 @@ function barrier(x: number, z: number, length: number, vertical: boolean) {
 }
 for (const x of [bounds.west, bounds.east]) {
   for (let z = bounds.north; z < bounds.south; z += 5)
-    barrier(x === bounds.west && z>=-413 && z< -128 ? -505 : x, z + 2.5, 5, true);
+    barrier(x===bounds.east&&z< -110?460:x === bounds.west && z>=-413 && z< -128 ? -505 : x, z + 2.5, 5, true);
 }
 for (const z of [bounds.north, bounds.south]) {
   for (let x = bounds.west; x < bounds.east; x += 5)

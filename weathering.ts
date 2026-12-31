@@ -50,6 +50,7 @@ export function patina(root: T.Object3D, rider: T.Object3D, height: number) {
       const original = m.material;
       if (!cache.has(original)) {
         const mat = original.clone();
+        mat.userData.basePaint=original.uuid;
         mat.customProgramCacheKey=()=>"patina:"+original.customProgramCacheKey();
         mat.onBeforeCompile = (s, renderer) => {
           original.onBeforeCompile(s, renderer);
