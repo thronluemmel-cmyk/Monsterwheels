@@ -987,6 +987,49 @@ for (const [i, name] of ["PFERD", "EINHORN", "PEGASUS", "ALIHORN"].entries()) {
     box(x + side * 2.13, 0.375, -5, 0.14, 0.76, 1.42, wood);
   }
 }
+// Kennel faces into the stable forecourt. Keep the left aisle free.
+block(26,4.6,2.52,2.7,1.55,0x542d22);
+box(26,.14,4.6,2.98,.22,3.18,wood);
+for(const s of [-1,1]){
+  for(let j=0;j<7;j++){
+    const c=j%2?0xb15b30:0xc7713d;
+    box(26,.35+j*.21,4.6+s*1.35,2.58,.2,.08,c);
+    box(27.27,.35+j*.21,4.6+s*1.015,.082,.2,.67,c);
+  }
+  for(const x of [24.72,27.28])box(x,.92,4.6+s*1.36,.129,1.55,.14,trim);
+  box(27.334,.86,4.6+s*.641,.112,1.29,.135,trim);
+  box(26,2.13,4.6+s*.824,3.25,.182,1.97,0x125058).rotation.x=s*.532;
+  for(let i=0;i<8;i++)
+    box(24.59+i*.4,2.218,4.6+s*.824,.052,.054,1.97,0x268287).rotation.x=s*.532;
+  box(27.63,2.13,4.6+s*.824,.12,.199,1.97,trim).rotation.x=s*.532;
+}
+for(let j=0;j<9;j++)box(26,1.62+j*.105,4.6,2.56,.107,2.87-j*.303,wood);
+box(26,2.64,4.6,3.36,.156,.162,0x27aaa5);
+box(27.327,.85,4.6,.062,1.265,1.146,0x26181a);
+box(27.394,1.481,4.6,.107,.115,1.38,trim);
+box(27.32,.267,4.6,.49,.105,1.16,0x358e93,stone);
+sign(fixed,"HUNDEHÜTTE",27.68,1.886,4.6,2.17,.515,pi/2,"#124447");
+// Water and kibble in banded bowls, a spare sack, and a tennis ball.
+const bowl=new T.CylinderGeometry(.42,.5,1,18);
+const bowlRim=new T.TorusGeometry(.426,.061,6,20).rotateX(pi/2);
+for(const s of [-1,1]){
+  const z=4.6+s*1.54;
+  box(27.77,.172,z,.79,.263,.79,s<0?0xc84331:0x138fca,bowl);
+  box(27.77,.303,z,.794,.793,.794,0xeaf0e8,bowlRim);
+  box(27.77,.292,z,.762,.025,.762,s<0?0x723925:0x4becff,bowl);
+  if(s<0)for(let k=0;k<28;k++){
+    const r=Math.sqrt(k)*.052;
+    box(27.77+Math.sin(k*2.4)*r,.39-.25*r,z+Math.cos(k*2.4)*r,.117,.091,.119,k%2?0x8c4c26:0xce8042,stone);
+  }
+  else box(27.86,.312,z+.072,.064,.013,.26,white,stone);
+}
+box(26.56,.529,2.677,.82,1,.629,0xe99539,stone);
+box(26.56,1,2.677,.16,.12,.59,trim);
+box(26.91,.54,2.677,.11,.43,.65,0x236c67);
+box(26.99,.53,2.677,.057,.12,.328,white);
+for(const s of [-1,1])box(27,.53,2.677+s*.159,.07,.217,.132,white,stone);
+box(26.91,.201,6.51,.34,.34,.34,0xbbea32,stone);
+
 export function underRoof(x: number, z: number, r = 0) {
   if(Math.abs(x-120)<14.2+r && Math.abs(z-529)<15+r)return true;
   if(Math.abs(x+350)<9+r && Math.abs(z+254)<7+r) return true;

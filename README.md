@@ -1,4 +1,6 @@
-# Monster Wheels · 0.18.0
+# Monster Wheels · 0.19.0
+
+0.19.0 bringt eine Hundehütte mit Futter und Wasser auf den Vorplatz des Reitstalls. Zu Fuß an der Hütte lässt sich der Golden Retriever gegen zehn weitere Rassen austauschen. Die Auswahl wird lokal gespeichert.
 
 0.18.0 erweitert das Aquarium am See, ergänzt sechs kleine Haie, zwölf Schrottautos vor der ersten Schanze, Fußgänger, Soldaten und die Torwache. Dr. Funke und das Bergpanorama haben mehr Details. Die Hochhausdächer bleiben ohne H begehbar und landbar.
 

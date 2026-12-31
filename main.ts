@@ -1,3 +1,4 @@
+import {stableDog,chooseDog} from "./kennel";
 import {deckAt, fitsDeck, type Deck} from "./world";
 import {beginSlide, endSlide, sliding, nearMouth, slideStep, slideCamera} from "./adventure";
 import {brakeForce,dirtGain,clock,helmets,autoIcon,handIcon} from "./controls";
@@ -239,6 +240,12 @@ function locationAction() {
     travel(443, -429, pi / 2);
     return;
   }
+  if(place==="Hund auswählen"){
+    popup("Hund für den Reitstall");
+    chooseDog(renderer,panel,closePanel);
+    panel.scrollTop=0;
+    return;
+  }
   if (place === "Spielhalle") {
     popup("Neon Arcade");
     ["Bowling", "Basketball", "Turbo Sprint"].forEach((label, i) =>
@@ -329,6 +336,7 @@ function hud(p: T.Vector3) {
   place = "";
   if (stopped && !race.phase && !landed) {
     if (!active && !mount && !boating) {
+      if (Math.hypot(p.x-26.7,p.z-4.6)<4.8 && p.y<2) place="Hund auswählen";
       if (Math.abs(p.x - 83) < 6.9 && Math.abs(p.z + 170) < 8.7)
         place = "Spielhalle";
       if (Math.abs(p.x + 33) < 6.9 && Math.abs(p.z + 210) < 8.7)
@@ -1876,6 +1884,7 @@ function draw() {
   const time = performance.now() * 0.001;
   showGallery(p);
   animateTown(time, p);
+  stableDog(scene,time,p);
   waterFrame(
     time,
     boating ? speed : 0,
