@@ -97,15 +97,16 @@ export function terrainFinish() {
     roughness: 0.89,
   });
   ground.onBeforeCompile = (shader) => {
+    shader.uniforms.lightMask={value:lightMask};
     shader.uniforms.grain = { value: grain };
     shader.vertexShader =
-      "varying vec3 land;\n" +
+      "attribute float rut; varying float trail; varying vec3 land;\n" +
       shader.vertexShader.replace(
         "#include <begin_vertex>",
-        "#include <begin_vertex>\nland=position;",
+        "#include <begin_vertex>\nland=position; trail=rut;",
       );
     shader.fragmentShader =
-      "varying vec3 land; uniform sampler2D grain;\n" +
+      "varying float trail; varying vec3 land; uniform sampler2D grain,lightMask;\n" +
       shader.fragmentShader.replace(
         "#include <color_fragment>",
         `#include <color_fragment>
@@ -118,19 +119,77 @@ export function terrainFinish() {
  diffuseColor.rgb+=vec3(.036)*smoothstep(.75,.95,chips);
  if(city>.5){
  vec2 lane=abs(mod(land.xz+vec2(25.,50.),vec2(50.,40.))-vec2(25.,20.));
+ if(land.z < -15. && land.z > -646. && abs(land.x)<216.){
+   vec2 stripe=abs(fract(lane*.8)-.5);
+   vec2 paint=(1.-smoothstep(vec2(.20),vec2(.26),stripe))*(1.-smoothstep(vec2(6.6),vec2(6.7),lane));
+   vec2 zone=1.-smoothstep(vec2(1.05),vec2(1.13),abs(lane-10.));
+   float nearRoad=1.-smoothstep(24.,72.,length(cameraPosition-land));
+   diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.69,.75,.74)+detail*.22,dot(paint,zone.yx)*nearRoad*.79);
+ }
  float bands=min(abs(lane.x-3.),abs(lane.y-3.));
  float wheelPath=abs(bands-.86);
  diffuseColor.rgb*=.88+.12*smoothstep(.15,1.5,bands);
  diffuseColor.rgb*=1.-.085*(1.-smoothstep(.04,.31,wheelPath))*(.85+patches*.3);
  diffuseColor.rgb+=vec3(.012,.015,.019)*smoothstep(.12,.47,detail);
  } else {
+   if(trail<8. && land.z>20. && land.x<12.){
+     float line=abs(trail-1.42+patches*.57);
+     float grooves=1.-smoothstep(.2,.6,line);
+     float gravel=smoothstep(.57,.89,chips)*smoothstep(.05,.4,detail);
+     diffuseColor.rgb*=1.-grooves*.24+.21*patches+.29*detail;
+     diffuseColor.rgb+=vec3(.26,.17,.08)*gravel;
+   }
    float moss=smoothstep(.02,.2,diffuseColor.g-diffuseColor.r);
    diffuseColor.rgb*=1.+patches*vec3(.11,.28,.09)*moss;
    diffuseColor.rgb+=vec3(.043,.029,.012)*smoothstep(.3,.48,detail)*(1.-moss);
-   if(land.y>21.)diffuseColor.rgb*=1.+.06*sin(land.y*3.+patches*4.);
+   if(land.y>21.)diffuseColor.rgb*=1.+.11*sin(land.y*2.+patches*5.+sin(land.x*.26))+.18*detail;
+   float turf=smoothstep(.04,.23,diffuseColor.g-diffuseColor.b)*moss;
+   diffuseColor.rgb*=mix(vec3(1.),vec3(.68,1.08,.8)+patches*.43,turf);
+ }
+ vec2 maskUV=(land.xz+vec2(240.,660.))/vec2(720.,1560.);
+ if(all(greaterThan(maskUV,vec2(0.))) && all(lessThan(maskUV,vec2(1.)))){
+   diffuseColor.rgb*=texture2D(lightMask,maskUV).rgb;
  }
  `,
       );
   };
   return ground;
+}
+
+// One static light mask in world coordinates, also available on mobile without shadow maps.
+const shade=document.createElement("canvas");
+shade.width=1024;
+shade.height=2048;
+const ink=shade.getContext("2d")!;
+ink.fillStyle="#fff";
+ink.fillRect(0,0,shade.width,shade.height);
+ink.scale(shade.width/720,shade.height/1560);
+ink.translate(240,660);
+const lightMask=new T.CanvasTexture(shade);
+lightMask.flipY=false;
+export function canopy(x:number,z:number,h:number,r:number){
+  ink.save();
+  ink.translate(x,z);
+  ink.rotate(-.66);
+  ink.fillStyle="rgba(35,58,87,.39)";
+  ink.beginPath();
+  ink.ellipse(h*.34,0,h*.4+r*.35,r,0,0,Math.PI*2);
+  ink.fill();
+  ink.fillStyle="rgba(17,35,55,.52)";
+  ink.beginPath();
+  ink.arc(0,0,r*.64,0,Math.PI*2);
+  ink.fill();
+  ink.restore();
+}
+export function towerShade(x:number,z:number,h:number,w:number,d:number){
+  const u=x+h*.64,v=z-h*.5;
+  ink.fillStyle="rgba(46,66,103,.38)";
+  ink.beginPath();
+  ink.moveTo(x-w,z+d);
+  ink.lineTo(x-w,z-d);
+  ink.lineTo(u-w,v-d);
+  ink.lineTo(u+w,v-d);
+  ink.lineTo(u+w,v+d);
+  ink.lineTo(x+w,z+d);
+  ink.fill();
 }

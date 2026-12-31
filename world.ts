@@ -1,4 +1,5 @@
-import { daylight, terrainFinish } from "./daylight";
+import { meadow } from "./meadow";
+import { daylight, terrainFinish, canopy, towerShade } from "./daylight";
 import { formula } from "./courses";
 import * as T from "three";
 export const scene = new T.Scene(),
@@ -23,6 +24,7 @@ sun.shadow.mapSize.set(2048, 2048);
 sun.shadow.normalBias = 0.035;
 sun.shadow.radius=2;
 export function followLight(p: T.Vector3) {
+  showMeadow(p);
   sun.target.position.copy(p);
   sun.position.copy(p).add(new T.Vector3(-45, 70, 35));
 }
@@ -403,11 +405,13 @@ for (let tx = -240; tx < 460; tx += 120)
         .rotateX(-pi / 2)
         .translate(tx + 60, 0, tz + 60),
       pos = terrain.attributes.position,
+      distanceToTrack = new Float32Array(pos.count),
       colors = [];
     for (let i = 0; i < pos.count; i++) {
       const x = pos.getX(i),
         z = pos.getZ(i),
         a = track(x, z);
+      distanceToTrack[i]=Math.min(16,a);
       pos.setY(i, terrainHeight(x, z));
       const color =
         z > 516 && shore(x, z) < (z < 580 && Math.abs(x - 140) < 80 ? 23 : 5)
@@ -433,6 +437,7 @@ for (let tx = -240; tx < 460; tx += 120)
       );
     }
     if(offroad) dirtTiles.set(((tz+60)/120)*4+tx/120,pos);
+    terrain.setAttribute("rut",new T.BufferAttribute(distanceToTrack,1));
     terrain.setAttribute("color", new T.Float32BufferAttribute(colors, 3));
     terrain.computeVertexNormals();
     const land = new T.Mesh(terrain, finish);
@@ -459,17 +464,18 @@ for (let i = 0; i < 78; i++) {
 }
 function tree(x: number, z: number) {
   const y = ground(x, z);
+  canopy(x,z,6,2.1);
   block(x, z, 0.55, 0.55, 4, 0x65402d, y);
   solids.push([x, z, 1.65, 1.65, y + 8]);
   for (let i = 0; i < 3; i++)
     box(
-      x,
-      y + 3 + i,
-      z,
+      x+Math.sin(i*3+x)*.54,
+      y + 3 + i*.98,
+      z+Math.cos(i*2+z)*.48,
       4 - i,
       3.8,
       4 - i,
-      [0x245345, 0x34705a, 0x659054][i],
+      [0x216048, 0x519048, 0x96bb4c][i],
       stone,
     );
 }
@@ -546,6 +552,7 @@ export function fitsDeck(a:Deck,x:number,z:number,r:number) {
   return true;
 }
 function towerDeck(x:number,z:number,h:number,w=6.5,d=8.5){
+  towerShade(x,z,h,w,d);
   const y=h+1.04;
   registerDeck({x,z,y,w,d,garage:false});
   box(x,h+.52,z,w*2,1.04,d*2,steel);
@@ -577,6 +584,27 @@ const civic: [number, number, string, number, number][] = [
   [125, -170, "STUDIO • MODE", 0xf747a8, 32],
   [-25, -410, "DR. FUNKE", 0x7826bd, 43],
 ];
+// Tinted office glass with recessed frames, blinds and reflected sky.
+const facade=new T.MeshStandardMaterial({color:0x274668,roughness:.22,metalness:.36});
+facade.onBeforeCompile=shader=>{
+  shader.fragmentShader=shader.fragmentShader.replace("#include <opaque_fragment>",`
+    vec3 pane=cameraPosition-(vec4(vViewPosition,0.)*viewMatrix).xyz;
+    vec3 face=(vec4(normal,0.)*viewMatrix).xyz;
+    float axis=abs(face.x)>.5?pane.z:pane.x;
+    vec2 grid=vec2(axis*.42,pane.y/3.);
+    vec2 cell=fract(grid);
+    float seed=fract(sin(dot(floor(grid),vec2(23.37,13.71))+floor(pane.x+pane.z-axis))*4375.);
+    float closeUp=1.-smoothstep(32.,95.,length(vViewPosition));
+    float refl=reflect(-normalize(vViewPosition),normal).y;
+    vec3 light=mix(vec3(.026,.066,.132),vec3(.25,.55,.78),smoothstep(-.4,.62,refl));
+    light+=vec3(.18,.20,.21)*(1.-smoothstep(.0,.105,abs(refl-.24)));
+    light*=.58+.46*seed;
+    if(seed>.84)light=mix(light,vec3(.96,.62,.27),.62);
+    if(cell.y>.76 && seed<.43)light*=.63+.15*sin(pane.y*40.)*closeUp;
+    outgoingLight=mix(outgoingLight,light,.76);
+    outgoingLight*=1.-.7*closeUp*smoothstep(.45,.49,abs(cell.x-.5));
+    #include <opaque_fragment>`);
+};
 // Continue the city grid north, preserving its original junctions.
 for (let x = -200; x <= 200; x += 50) {
   for (let z = -646; z < -15; z += 6)
@@ -735,7 +763,7 @@ for (let x = -200; x <= 200; x += 50) {
       for (let j = -6; j <= 6; j += 3)
         box(b + s * 6.58, h / 2, z + j, 0.16, h, 0.14, steel);
       for (let y = 2; y < h; y += 3) {
-        box(b, y, z, 13.12, 1.65, 17.1, glass);
+        box(b, y, z, 13.12, 1.65, 17.1, glass).material=facade;
         // Thin reflective lintels emphasise the floor divisions.
         box(b,y+.84,z,13.2,.09,17.22,0xaccada);
       }
@@ -790,6 +818,22 @@ for (const [x, z, yaw, label] of [
 // Drive-through workshop
 box(0, 0.02, 0, 30, 0.04, 24, 0x717c82);
 box(0, 8.2, 0, 30, 0.4, 24, steel);
+const railLight=new T.MeshStandardMaterial({color:0xc2ffff,emissive:0x30dcff});
+for(const side of [-1,1]){
+  for(const height of [.45,6.85])
+    box(side*14.12,height,0,.11,.105,23.8,white).material=railLight;
+  box(0,5.91,side*12,17.8,.12,.48,white).material=railLight;
+  for(let i=-16;i<16;i++)for(let row=0;row<2;row++)
+    box((i+.5)*.54,.067,side*(10.65+row*.54),.54,.016,.54,(i+row)%2?black:white);
+  for(const end of [-1,1]){
+    for(let i=0;i<9;i++)
+      box(side*9,.52+i*.57,end*12,.39,.2,.6,black).rotation.z=side*.38;
+    for(let i=-3;i<=3;i++)
+      box(side*6+i*.54,.043,end*6,.048,.014,5.7,0x394659);
+    for(let i=0;i<5;i++)
+      box(side*12,2.4+i*.52,end*12,4,.22,.52,0x283747);
+  }
+}
 for (const s of [-1, 1]) {
   block(15 * s, 0, 0.4, 24, 8, steel);
   box(14.75 * s, 1.4, 0, 0.12, 0.55, 24, orange);
@@ -821,30 +865,43 @@ for (const s of [-1, 1]) {
 }
 // Batch static geometry by material, keeping signs independent.
 export function batch(parent: T.Group) {
+  // Only merge plain static finishes. Animated and emissive materials keep their identity.
+  const tintable=(v:T.Mesh)=>parent===fixed && v.material instanceof T.MeshStandardMaterial &&
+    v.material.userData.finish && !v.material.transparent && !v.material.emissive.getHex() &&
+    v.material.side===T.FrontSide && v.material.roughness===.72;
   const groups = new Map<string, T.Mesh[]>();
   for (const m of parent.children)
     if (m instanceof T.Mesh && !m.material.map) {
+      const span=m.geometry===fir?80:200;
       const region =
         parent === fixed
           ? [
-              Math.floor(m.position.x / 200),
-              Math.floor(m.position.z / 200),
+              Math.floor(m.position.x / span),
+              Math.floor(m.position.z / span),
             ].join("/")
           : "";
-      const key = m.geometry.uuid + m.material.uuid + region;
+      const key = m.geometry.uuid + (tintable(m) ? "tint" : m.material.uuid) + region;
       if (!groups.has(key)) groups.set(key, []);
       groups.get(key)!.push(m);
     }
   for (const list of groups.values()) {
     if (list.length < 2) continue;
+    const src=list[0].material as T.MeshStandardMaterial;
+    const colored=tintable(list[0]);
+    const surface=colored ? src.clone() : src;
+    if(colored){
+      surface.color.setHex(0xffffff);
+      surface.onBeforeCompile=src.onBeforeCompile;
+    }
     const m = new T.InstancedMesh(
       list[0].geometry,
-      list[0].material,
+      surface,
       list.length,
     );
     list.forEach((v, i) => {
       v.updateMatrix();
       m.setMatrixAt(i, v.matrix);
+      if(colored)m.setColorAt(i,(v.material as T.MeshStandardMaterial).color);
       parent.remove(v);
     });
     m.castShadow = m.receiveShadow = true;
@@ -1032,7 +1089,16 @@ for (let z = 32; z < 121; z += 8) {
 }
 sign(fixed, "JAGDHÜTTE", 45, 2, 116, 6, 1.1, pi / 2);
 // Spruce forest with a clearing and a winding approach from the track.
-const fir = new T.ConeGeometry(0.5, 1, 9);
+// Alternating branch tips form a serrated skirt around each layer.
+const fir = new T.ConeGeometry(.5,1,12).toNonIndexed();
+const tips=fir.attributes.position;
+for(let i=0;i<tips.count;i++){
+  const x=tips.getX(i),z=tips.getZ(i);
+  if(Math.hypot(x,z)<.1)continue;
+  const tip=Math.round(Math.atan2(x,z)*6/pi)%2;
+  tips.setXYZ(i,x*(tip?1.12:.72),tip?-.54:-.24,z*(tip?1.12:.72));
+}
+fir.computeVertexNormals();
 for (let i = 0; i < 1780; i++) {
   const x = 55 + rand() * 172,
     z = 80 + rand() * 450;
@@ -1047,6 +1113,7 @@ for (let i = 0; i < 1780; i++) {
   )
     continue;
   const h = 5 + rand() * 7;
+  canopy(x,z,h,2.55);
   block(x, z, 0.49, 0.5, h * 0.65, 0x603620);
   solids.push([x, z, 1.4, 1.4, h + 1]);
   for (let j = 0; j < 3; j++)
@@ -1057,9 +1124,9 @@ for (let i = 0; i < 1780; i++) {
       4.8 - j,
       h * 0.52,
       4.8 - j,
-      [0x184434, 0x26583e, 0x38734b][j],
+      (i%3 ? [0x124333,0x23633d,0x458548] : [0x184441,0x246759,0x539765])[j],
       fir,
-    );
+    ).rotation.y=i+j*.46;
 }
 block(88, 125, 10, 7, 3.7, wood);
 for (let j = 0; j < 16; j++)
@@ -2298,6 +2365,7 @@ function airfield() {
 airfield();
 
 batch(fixed);
+const showMeadow=meadow(fixed,ground,ridingPath);
 
 function grid(rows: number[][]) {
   const cells = new Map<number, number[][]>();

@@ -14,7 +14,7 @@ import {
 } from "./world";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 const round = new RoundedBoxGeometry(1, 1, 1, 2, 0.14),
-  disk = new T.CylinderGeometry(0.5, 0.5, 1, 24);
+  disk = new T.CylinderGeometry(0.5, 0.5, 1, 20);
 const chrome = 0xb6c1cc;
 function group(p: T.Object3D, x = 0, y = 0, z = 0) {
   const g = new T.Group();
@@ -73,6 +73,22 @@ function vehicle(
   root.rotation.order = "YXZ";
   root.rotation.y = yaw;
   const lacquer=new T.MeshStandardMaterial({color,roughness:.24,metalness:.31});
+  lacquer.onBeforeCompile=shader=>{
+    shader.fragmentShader=shader.fragmentShader.replace("#include <opaque_fragment>",`
+      vec3 sight=normalize(vViewPosition);
+      vec3 mirrorRay=(vec4(reflect(-sight,normal),0.)*viewMatrix).xyz;
+      float horizon=1.-smoothstep(.015,.14,abs(mirrorRay.y-.21));
+      float sheen=pow(1.-clamp(dot(normal,sight),0.,1.),3.);
+      outgoingLight+=vec3(.48,.75,1.)*(.25*horizon+.34*sheen);
+      outgoingLight+=vec3(1.,.86,.63)*pow(max(dot(mirrorRay,normalize(vec3(-.64,1.,.5))),0.),72.);
+      #include <opaque_fragment>`);
+  };
+  // Recessed exhausts and rear diffuser.
+  for(const side of [-1,1]){
+    part(body,side*.67,h-.23,-2.422,.17,.092,.03,black);
+    for(let i=0;i<3;i++)
+      part(body,side*(.09+i*.148),h-.245,-2.214,.05,.18,.27,black);
+  }
   const paint = (
     x: number,
     y: number,
@@ -239,6 +255,8 @@ function vehicle(
       function ring(offset: number, d: number, w: number, c: number) {
         part(wheel, s * offset, 0, 0, d, w, d, c, disk).rotation.z = pi / 2;
       }
+      ring(truck ? .425 : .19,r*1.34,.04,chrome);
+      ring(truck ? .57 : .33,r*.27,.055,chrome);
       ring(0, 1.93 * r, truck ? 0.86 : 0.39, black);
       ring(truck ? 0.44 : 0.2, r * 1.15, 0.045, steel);
       ring(truck ? 0.47 : 0.23, r * 0.92, 0.05, accent);
@@ -1231,6 +1249,7 @@ for (const car of [engine, patrol]) {
 // Bake the display fleet into shared, coloured instances. These are not playable cars.
 const gallery=group(scene);
 const instances=new Map<T.BufferGeometry,Array<[T.Matrix4,T.Color]>>();
+const trim=new T.BoxGeometry();
 const bevel=new RoundedBoxGeometry(1,1,1,1,.13);
 function exhibit(i:number,x:number,y:number,z:number,yaw:number,scale:number){
   const root=fleet[i].root;
@@ -1245,7 +1264,10 @@ function exhibit(i:number,x:number,y:number,z:number,yaw:number,scale:number){
     for(let k=0;k<(m instanceof T.InstancedMesh?m.count:1);k++){
       const local=new T.Matrix4();
       if(m instanceof T.InstancedMesh)m.getMatrixAt(k,local);
-      instances.get(geo)!.push([transform.clone().multiply(local),m.material.color]);
+      const pose=transform.clone().multiply(local);
+      const tiny=geo===bevel && new T.Vector3().setFromMatrixScale(pose).length()<.58;
+      if(tiny&&!instances.has(trim))instances.set(trim,[]);
+      instances.get(tiny?trim:geo)!.push([pose,m.material.color]);
     }
   });
 }

@@ -24,6 +24,12 @@ const water = new T.Mesh(
  c+=vec3(.28,.39,.39)*smoothstep(2.35,2.95,waves)+waves*.013;
  float glint=sin(p.x*.9+time*.6)+sin(p.y*8.+ripple*3.)+cos(p.x*1.8+p.y*5.-time);
  c+=vec3(.58,.68,.72)*smoothstep(2.6,3.,glint);
+ // Interference of refracted wave fronts in the shallows.
+ vec2 shelf=p*.85+vec2(.31*ripple,.13*waves);
+ vec2 web=sin(shelf*2.7+sin(shelf.yx*1.6+time*.6)+time*.35);
+ float lightNet=1.-smoothstep(.0,.23,abs(web.x+web.y*.78));
+ c+=vec3(.11,.29,.19)*lightNet*rim*(1.-smoothstep(12.,60.,length(eye)));
+ c=mix(c,vec3(.16,.83,.68),.22*rim);
  float foam=sin(94.*radius-time*1.35+.44*waves);
  c+=vec3(.13,.21,.18)*smoothstep(.86,1.,radius)*smoothstep(.35,1.,foam);
  c+=vec3(.018,.049,.075)*sin(p.x*.095+p.y*.06+ripple*.27);

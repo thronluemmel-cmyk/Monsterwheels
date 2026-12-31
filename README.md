@@ -1,4 +1,6 @@
-# Monster Wheels · 0.16.0
+# Monster Wheels · 0.17.0
+
+0.17.0 bringt reflektierende Fensterfronten, Zebrastreifen, neue Boxenbeleuchtung, Glanzlack, Waldgräser, feinere Nadelbäume, Bodenschatten und Lichtmuster im See.
 
 0.16.0 ergänzt freie Fahrt bei Martinshorn, begehbare Hochhausdächer mit H-Markierungen, einen Siegerpokal und verfeinerte Grafik. Auf dem Garagendach liegen die Landeplätze links und rechts der Rampe.
 
