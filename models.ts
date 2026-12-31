@@ -1007,6 +1007,11 @@ function tintable(o: T.Object3D) {
 }
 const cloth = [tintable(torso.children[0])],
   pants: T.Color[] = [];
+// Keep the rain gear in the same dye group as the selected outfit.
+export const rainGear=group(hero);
+rainGear.visible=false;
+cloth.push(tintable(part(rainGear,0,1.17,0,.61,.71,.46,suit,round)),
+           tintable(part(rainGear,0,1.87,0,.71,.22,.71,suit,round)));
 const stripe = tintable(torso.children[1]);
 for (const { arm, leg, knee } of limbs) {
   cloth.push(tintable(arm.children[0]), tintable(arm.children[1]));

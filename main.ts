@@ -43,7 +43,7 @@ import {
   washEffects,
   pi,
 } from "./world";
-import { hero, walk, cars, mounts, riderPose } from "./models";
+import { hero, rainGear, walk, cars, mounts, riderPose } from "./models";
 const ui = (id: string) => document.getElementById(id)!;
 // Some iPad browsers still recognise native zoom gestures on a game surface.
 // Leave single taps, scrollable panels and independent pointer controls intact.
@@ -727,12 +727,15 @@ function preview() {
   const owner = hero.parent!;
   const shown = hero.visible;
   hero.visible = true;
+  const dressedForWeather=rainGear.visible;
+  rainGear.visible=false;
   studio.add(hero);
   hero.position.set(0, 0.025, 0);
   hero.rotation.y = angle;
   renderer.render(studio, lens);
   portrait.getContext("2d")!.drawImage(canvas, 0, 0, portrait.width, portrait.height);
   owner.add(hero);
+  rainGear.visible=dressedForWeather;
   hero.visible = shown;
   hero.position.copy(pos);
   hero.rotation.y = yaw;

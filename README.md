@@ -1,4 +1,6 @@
-# Monster Wheels · 0.27.0
+# Monster Wheels · 0.27.1
+
+0.27.1 · Regenkleidung folgt der Outfitfarbe. Dächer halten Regen und Schnee ab.
 
 0.27.0 · Ostpark mit Straßen vom Nordring und vom Bergsee. Neue Ausflüge, Einsatzfahrten, Angeln, Wetter und PRISMA-Flug.
 

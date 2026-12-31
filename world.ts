@@ -592,7 +592,18 @@ export type Deck = {x:number,z:number,y:number,w:number,d:number,garage:boolean}
 export const garageDeck:Deck={x:0,z:0,y:19.8,w:11.3,d:11.9,garage:true};
 const decks=new Map<number,Deck[]>();
 const deckKey=(x:number,z:number)=>Math.floor(x/32)*128+Math.floor(z/32);
+// Weather footprints use actual roof edges, independent of flight collision margins.
+// Each entry stores centre x/z, half-width, half-depth and roof height.
+export const weatherRoofs:number[][]=[
+  [0,0,15.2,12.2,garageDeck.y],
+  [38,-8,12.55,5,6], [56,0,5.2,6.2,4.85], [66,0,5.2,6.2,4.85],
+  [83,-170,7.5,9.5,7.2], [-33,-210,7.5,9.5,7.2],
+  [120,529,14.25,15.25,10.15], [146,529,5.5,5,4.8],
+  [-350,-254,9.5,7.4,8.2], [-282,-256,3.5,3.5,3.6],
+  ...[-217,-245,-273].map(z=>[-417,z,12.5,11.6,10.3])
+];
 function registerDeck(deck:Deck){
+  if(!deck.garage)weatherRoofs.push([deck.x,deck.z,deck.w,deck.d,deck.y]);
   const {x,z,w,d}=deck;
   for(let i=Math.floor((x-w)/32);i<=Math.floor((x+w)/32);i++)
     for(let j=Math.floor((z-d)/32);j<=Math.floor((z+d)/32);j++){
