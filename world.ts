@@ -1,3 +1,4 @@
+import {residents,sidewalk} from "./people";
 import { meadow } from "./meadow";
 import { daylight, terrainFinish, canopy, towerShade } from "./daylight";
 import { formula } from "./courses";
@@ -7,8 +8,8 @@ export const scene = new T.Scene(),
 daylight(scene);
 const finish = terrainFinish();
 scene.fog = new T.FogExp2(0xd3e6ee, 0.00565);
-scene.add(fixed, new T.HemisphereLight(0xe5f2ff, 0xe9ba91, 1.33));
-const sun = new T.DirectionalLight(0xffeed9, 2.95);
+scene.add(fixed, new T.HemisphereLight(0xe1f2ff, 0xe9bc9c, 1.43));
+const sun = new T.DirectionalLight(0xffefd7, 3.02);
 sun.position.set(-45, 70, 35);
 scene.add(sun, sun.target);
 sun.castShadow = true;
@@ -191,6 +192,7 @@ export function blocked(
   amphibious = false,
 ) {
   return (
+    (Math.abs(x-120)<14.2+r && Math.abs(z-529)<15+r && altitude>5.9 && altitude<10.2) ||
     (!amphibious &&
       z > 500 &&
       altitude < 1 &&
@@ -280,7 +282,7 @@ export function waterHole(x: number, z: number) {
 }
 const pools = [
   ...basins,
-  [0, 36, 5.6, 7],
+  [0, 35, 5.6, 6.4],
   [0, 96, 6, 9],
   ...Array.from({ length: 18 }, (_, i) => {
     const [x, z] = dirt.route(105 + (i * (dirt.lap - 160)) / 18);
@@ -325,8 +327,8 @@ export function ground(x: number, z: number) {
       const i=Math.min(79,Math.floor(u)), j=Math.min(79,Math.floor(v));
       const a=u-i, b=v-j, k=j*81+i;
       const right=pos.getY(k+1), bottom=pos.getY(k+81);
-      return a+b<=1 ? (1-a-b)*pos.getY(k)+a*right+b*bottom
-        : (a+b-1)*pos.getY(k+82)+(1-a)*bottom+(1-b)*right;
+      return crushHeight(x,z)+(a+b<=1 ? (1-a-b)*pos.getY(k)+a*right+b*bottom
+        : (a+b-1)*pos.getY(k+82)+(1-a)*bottom+(1-b)*right);
     }
   }
   return terrainHeight(x,z);
@@ -447,6 +449,58 @@ for (let tx = -240; tx < 460; tx += 120)
 const box = (
   ...args: Parameters<typeof part> extends [unknown, ...infer P] ? P : never
 ) => part(fixed, ...args);
+// A single crush lane. The tyre contact surface follows the roofs and both approach plates.
+function crushHeight(x:number,z:number){
+  const u=z-45;
+  if(u < -1.5 || u > 9.5 || Math.abs(x) > 8)return 0;
+  const edge=clamp(8-Math.abs(x),0,1);
+  const height=u<0 ? .4*(u+1.5) : u>8 ? .4*(9.5-u) : .6+.35*Math.min(1,Math.min(u,8-u)/.86)+.09*Math.sin(u*pi/2)**2;
+  return height*edge;
+}
+const junkWheel=new T.CylinderGeometry(.5,.5,1,12).rotateX(pi/2);
+for(let row=0;row<4;row++)for(let lane=-1;lane<=1;lane++){
+  const i=row*3+lane+1,x=lane*4.68,z=46+row*2;
+  const paint=[0xc04632,0xc89036,0x36699a,0x839277,0x8c374d][i%5];
+  const base=ground(x,z)-crushHeight(x,z);
+  const crushed=(dx:number,y:number,dz:number,w:number,h:number,d:number,c:number)=>
+    box(x+dx,base+y,z+dz*.78,w,h,d*.78,c);
+  crushed(0,.37,0,4.59,.48,2.38,paint);
+  for(const end of [-1,1]){
+    crushed(end*1.52,.38,0,1.05,.44,2.44,black);
+    crushed(end*.58,.42,0,.045,.36,2.397,0x542a22);
+    crushed(end*.48,.549,0,.16,.056,2.404,steel);
+    crushed(end*1.31,.799,0,.07,.319,1.94,glass).rotation.z=end*.5;
+    crushed(end*1.8,.776,0,.094,.035,2.02,0x6a4129).rotation.y=.22*i;
+  }
+  crushed(0,.61,0,4.42,.15,2.32,0x683824);
+  crushed(0,.79,0,2.65,.38,2.13,0x20323d);
+  crushed(0,.956,0,2.41,.12,2.18,paint).rotation.z=.041*Math.sin(i+1);
+  for(const s of [-1,1]){
+    crushed(s*1.72,.69,0,1.05,.14,2.31,paint).rotation.z=-s*.19;
+    crushed(s*2.26,.3,0,.12,.19,2.39,steel);
+    crushed(s*1.28,.8,0,.13,.43,2.16,paint).rotation.z=s*.53;
+    crushed(.08,.81,1.078*s,.11,.31,.06,paint);
+    for(const end of [-1,1]){
+      box(x+end*1.53,base+.32,z+s*.897,.65,.65,.145,black,junkWheel);
+      box(x+end*1.53,base+.32,z+s*.974,.32,.32,.024,steel,junkWheel);
+      crushed(end*2.27,.53,.74*s,.085,.14,.36,end>0?0xffdda5:0xb82418);
+      crushed(end*.69,.82,s*1.071,.032,.24,.02,0x99acb4).rotation.z=s*.51;
+    }
+  }
+  for(let n=0;n<5;n++)
+    crushed(Math.sin(i+n)*.94,1.017,.34*(n-2),.36,.034,.12,0x713720).rotation.y=n;
+}
+for(const side of [-1,1]){
+  const z=49+side*4.75;
+  for(let j=-7;j<=7;j++){
+    if(j%2===0)continue;
+    const x=j*.934;
+    box(x,ground(x,z)-.06,z,.96,.13,1.63,Math.abs(j)>5?orange:steel).rotation.x=side*.381;
+    for(const dz of [-.49,0,.49])
+      box(x,ground(x,z+dz)+.017,z+dz,.88,.036,.105,black).rotation.x=side*.381;
+  }
+}
+
 const stone = new T.DodecahedronGeometry(0.5);
 for (let i = 0; i < 78; i++) {
   const angle = (i * 2 * pi) / 78,
@@ -563,8 +617,7 @@ function towerDeck(x:number,z:number,h:number,w=6.5,d=8.5){
     box(x+s*(w-.08),y+.21,z,.16,.42,d*2,steel);
     box(x,y+.21,z+s*(d-.08),w*2,.42,.16,steel);
   }
-  if(x===-25&&z===-410) helipad(x-10,y,z-3.3);
-  else helipad(x,y,z);
+
 }
 const padRing=new T.TorusGeometry(2.84,.086,5,32).rotateX(pi/2);
 function helipad(x:number,y:number,z:number){
@@ -729,6 +782,7 @@ for (let x = -200; x <= 200; x += 50) {
       }
       continue;
     }
+    sidewalk(a+((a+z/2)%4===0?16.25:-16.25),z);
     box(a, 0.115, z, 34, 0.23, 24, 0xa7aab0);
     solids.push([a, z, 16.3, 11.25, 1.3]);
     for (const s of [-1, 1]) {
@@ -934,6 +988,7 @@ for (const [i, name] of ["PFERD", "EINHORN", "PEGASUS", "ALIHORN"].entries()) {
   }
 }
 export function underRoof(x: number, z: number, r = 0) {
+  if(Math.abs(x-120)<14.2+r && Math.abs(z-529)<15+r)return true;
   if(Math.abs(x+350)<9+r && Math.abs(z+254)<7+r) return true;
   return (
     (Math.abs(x+417)<12+r && [-217,-245,-273].some(a=>Math.abs(z-a)<11+r)) ||
@@ -1840,46 +1895,45 @@ const glassMat = new T.MeshPhysicalMaterial({
   side: T.DoubleSide,
 });
 const fish: T.Group[] = [];
+const reefLight=new T.MeshStandardMaterial({color:0xbfffff,emissive:0x15bbd7});
+const coral=new T.CylinderGeometry(.29,.5,1,6);
 for (const s of [-1, 1]) {
-  block(120 + s * 3.1, 535, 0.15, 18, 6, 0x20729b).material = glassMat;
-  block(120 + s * 9, 535, 0.36, 18, 8, 0x114e71);
-  box(120 + s * 6, 0.15, 535, 5.8, 0.28, 18, 0xd1ae76);
-  for (let j = 0; j < 40; j++) {
-    const x = 120 + s * (4 + rand() * 4),
-      z = 527 + rand() * 16;
-    box(x, 0.42, z, 1.4, 0.9, 1.2, 0x39716c, stone);
-    box(
-      x,
-      1.1,
-      z,
-      0.23,
-      1.3 + rand() * 2,
-      0.18,
-      [0x40b696, 0x93d665, 0xf68171][j % 3],
-    ).rotation.z = rand() - 0.5;
+  block(120+s*4.5,529,.15,30,7,0x20729b).material=glassMat;
+  block(120+s*14,529,.36,30,10,0x0c405b);
+  box(120+s*9.25,.12,529,9.4,.24,30,0xd1ae76);
+  for(let n=0;n<40;n++){
+    const x=120+s*(5.6+rand()*7),z=515+rand()*28;
+    const h=.68+rand()*1.34,tilt=rand()-.5;
+    box(x,.42,z,1.9,1,1.52,0x39716c,stone);
+    const color=[0x30c7a8,0xb6eb66,0xff796b,0xcd69ef][n%4];
+    for(const k of [-1,0,1]){
+      const stem=box(x+k*.26,.74+h*.36,z+k*.12,.24,k?h*.68:h,.23,color,coral);
+      stem.rotation.z=tilt-k*.42;
+    }
   }
-  for (let j = 0; j < 8; j++)
-    box(120 + s * 3, 3, 527 + j * 2.4, 0.18, 6, 0.22, steel);
+  for(let j=0;j<=10;j++){
+    box(120+s*4.5,3.5,514+j*3,.22,7,.25,steel);
+    box(120+s*4.35,3.5,514+j*3,.065,7,.09,cyan).material=reefLight;
+  }
+  for(const y of [.24,6.83])box(120+s*4.32,y,529,.14,.12,30,cyan).material=reefLight;
+  box(120+s*3.82,.076,529,.22,.025,30,0xffbe40);
 }
-for (const z of [526, 544]) {
-  for (const s of [-1, 1]) block(120 + s * 6, z, 6, 0.28, 8, 0x116c89);
-  box(120, 7, z, 6, 2, 0.34, steel);
-  sign(
-    fixed,
-    "AQUARIUM",
-    120,
-    5.4,
-    z + (z === 526 ? -0.25 : 0.25),
-    11,
-    1.55,
-    z === 526 ? pi : 0,
-  );
+for(const z of [514,544]){
+  for(const s of [-1,1])block(120+s*9.25,z,9.5,.28,10,0x116c89);
+  box(120,8.5,z,9,3,.34,steel);
+  const dir=z===514?-1:1;
+  sign(fixed,"AQUARIUM",120,8.35,z+dir*.25,16,2.1,dir<0?pi:0);
+  for(const side of [-1,1]){
+    for(let i=0;i<4;i++)
+      box(120+side*(6+i*2.1),3.6,z+dir*.2,1.76,5.7,.1,0x1596a9);
+    box(120+side*9.2,6.75,z+dir*.24,9.4,.13,.14,cyan).material=reefLight;
+  }
 }
-box(120, 8, 535, 18, 0.3, 18, 0x124668);
-box(120, 5.98, 535, 6, 0.1, 18, cyan).material = glassMat;
-for (let j = 0; j < 8; j++) {
-  box(120, 5.85, 527 + j * 2.4, 6, 0.12, 0.17, cyan);
-  box(120, 0.02, 527 + j * 2.4, 5.94, 0.04, 2.34, 0x86b9c4);
+box(120,10,529,28.5,.3,30.5,0x124668);
+box(120,7,529,9,.1,30,cyan).material=glassMat;
+for(let j=0;j<10;j++){
+  box(120,6.94,514+j*3,9,.12,.19,steel);
+  box(120,.02,515.5+j*3,8.98,.08,2.965,j%2?0x729ba6:0x7aaab8);
 }
 for (let j = 0; j < 80; j++) {
   const g = new T.Group(),
@@ -1918,30 +1972,31 @@ bubbles.frustumCulled = false;
 const mat4 = new T.Matrix4();
 export function animateTown(t: number, p: T.Vector3) {
   climb(t,p);
-  pool.visible = Math.hypot(p.x - 120, p.z - 535) < 95;
+  walkTown(t,p);
+  pool.visible = Math.hypot(p.x - 120, p.z - 529) < 95;
   if (!pool.visible) return;
   fish.forEach((g, j) => {
     const a = t * (0.26 + (j % 4) * 0.048) + j * 2.39,
       top = j % 6 === 1;
     g.position.set(
-      top ? 6 * Math.sin(a) : (j % 2 ? 1 : -1) * (5.9 + 1.52 * Math.cos(a)),
-      top ? 6.99 : 3.3 + 1.33 * Math.sin(j + t * 0.64),
-      top ? 5 * Math.cos(a) : 6.91 * Math.sin(a),
+      top ? 10 * Math.sin(a) : (j % 2 ? 1 : -1) * (9 + 3.2 * Math.cos(a)),
+      top ? 8.67 : 3.75 + 1.33 * Math.sin(j + t * 0.64),
+      top ? 10 * Math.cos(a) : 13 * Math.sin(a),
     );
     g.position.x += 120;
-    g.position.z += 535;
+    g.position.z += 529;
     g.rotation.y = top
       ? a + pi / 2
-      : Math.atan2((j % 2 ? -1 : 1) * 1.52 * Math.sin(a), 6.91 * Math.cos(a));
+      : Math.atan2((j % 2 ? -1 : 1) * 3.2 * Math.sin(a), 13 * Math.cos(a));
     if (j % 7 === 0) g.scale.y = 0.94 + 0.15 * Math.sin(t * 3 + j);
   });
   for (let i = 0; i < 110; i++)
     bubbles.setMatrixAt(
       i,
       mat4.makeTranslation(
-        120 + (i % 2 ? 1 : -1) * (3.58 + (i % 5)),
+        120 + (i % 2 ? 1 : -1) * (5.18 + (i % 8)),
         0.55 + ((t * 0.92 + i * 0.29) % 6.68),
-        527 + ((i * 13) % 16),
+        515 + ((i * 13) % 28),
       ),
     );
   bubbles.instanceMatrix.needsUpdate = true;
@@ -2228,8 +2283,22 @@ function airfield() {
   sign(fixed,"MILITÄRBASIS",0,7.36,0.63,15,1.95,0,"#354830");
   sign(fixed,"AUSFAHRT",0,7.36,-0.63,14,1.9,pi);
   // Gatehouse and flag
-  box(-14,1.6,-7,6,3.2,6,cement);
-  box(-14,2.4,-7,6.1,1.2,6.1,glass);
+  box(-14,.48,-7,6,.96,6,cement);
+  box(-14,1.95,-9.88,6,2.4,.22,olive);
+  box(-16.88,1.95,-7,.22,2.4,6,olive);
+  for(const side of [-1,1]){
+    box(-14+side*2.88,2,-4.14,.24,2.4,.24,dark);
+    box(-11.1,2,-7+side*2.88,.24,2.4,.24,dark);
+  }
+  box(-11.15,1,-7,.63,.1,6,dark);
+  box(-14,1,-4.1,6,.1,.63,dark);
+  box(-12.4,1.05,-5.7,2.6,.1,1.34,wood);
+  box(-12.8,1.38,-5.42,.72,.56,.11,dark);
+  box(-12.8,1.38,-5.485,.66,.48,.035,0x68badc);
+  box(-12,.83,-6.84,.77,.25,.83,dark);
+  box(-12,1.2,-7.2,.77,1,.18,dark);
+  sign(fixed,"WACHE",-10.44,3.28,-7,4.6,.88,pi/2,"#243631");
+  sign(fixed,"WACHE",-14,3.28,-3.44,4.6,.88,0,"#243631");
   box(-14,3.4,-7,7,.4,7,olive);
   solid(-14,-7,6,6,3.6);
   box(12,5,-5,.15,10,.15,white);
@@ -2365,6 +2434,7 @@ function airfield() {
 airfield();
 
 batch(fixed);
+const walkTown=residents(scene);
 const showMeadow=meadow(fixed,ground,ridingPath);
 
 function grid(rows: number[][]) {

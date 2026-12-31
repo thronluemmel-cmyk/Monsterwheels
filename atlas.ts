@@ -56,7 +56,7 @@ export function atlas(p: { x: number; z: number }, north: boolean) {
      : `
  ${pin(13, 316, "Camp", "#ffd335", true)}${pin(38, 25, "Reitstall")}${pin(88, 119, "REVIER")}
  <text x="-210" y="586">Offroad</text><text x="55" y="328">Wald</text><text x="275" y="178">Berge</text>
- ${pin(120, 535, "Aquarium", "#21eced", true)}${pin(146, 535, "See-Shop")}
+ ${pin(120, 529, "Aquarium", "#21eced", true)}${pin(146, 535, "See-Shop")}
  <text x="89" y="714">Bergsee</text>`
  }
  ${call && north ? pin(call[0], call[1], "Einsatz", "#ff3a27", call[0] > 100) : ""}

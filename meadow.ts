@@ -16,7 +16,7 @@ export function meadow(parent:T.Group,height:(x:number,z:number)=>number,path:(x
       const blooms=rand()<.28;
       for(let j=0;j<12;j++){
         const x=cx+rand()*4,z=cz+rand()*3;
-        if(x>227||z>529||path(x,z)||Math.hypot(x-88,z-122)<10)continue;
+        if((x>105&&x<135&&z>513)||x>227||z>529||path(x,z)||Math.hypot(x-88,z-122)<10)continue;
         const y=height(x,z)-.02,h=.16+rand()*.32;
         for(let k=0;k<3;k++){
           const a=k*2+j,dx=Math.sin(a)*.09,dz=Math.cos(a)*.09;

@@ -72,6 +72,25 @@ export function daylight(scene: T.Scene) {
     }
     g.lineTo(1024, 276);
     g.fill();
+    // Snow, sunlit shoulders and cooler facets along the distant skyline.
+    if(layer===0){
+      for(let j=0;j<21;j++){
+        const u=(j*173)%1024,y=217+Math.sin(j*12.23)*8;
+        for(const shift of [-1024,0,1024]){
+          const x=u+shift;
+          for(const s of [-1,1]){
+            const fade=g.createLinearGradient(0,y,0,255);
+            fade.addColorStop(0,s<0?"#c9dded":"#89accd");
+            fade.addColorStop(1,"#dae9f2");
+            g.fillStyle=fade;
+            g.beginPath();g.moveTo(x,y);g.lineTo(x+s*54,255);g.lineTo(x-3,255);g.fill();
+            g.fillStyle=s<0?"#f6fbff":"#d6e8f5";
+            g.beginPath();g.moveTo(x,y);g.lineTo(x+s*11,y+7.8);
+            g.lineTo(x+s*6,y+6);g.lineTo(x+s*3,y+8);g.lineTo(x,y+5);g.fill();
+          }
+        }
+      }
+    }
   }
   const env = new T.CanvasTexture(canvas);
   env.mapping = T.EquirectangularReflectionMapping;

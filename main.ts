@@ -359,7 +359,7 @@ function hud(p: T.Vector3) {
         : p.z > -92 || p.x > 436
           ? "Zufahrt Nordring"
           : "Nordring";
-  else if (Math.abs(p.x - 120) < 9 && Math.abs(p.z - 535) < 10)
+  else if (Math.abs(p.x - 120) < 14.2 && Math.abs(p.z - 529) < 15.2)
     ui("zone").textContent = "Aquarium";
   else if (Math.abs(p.x - 146) < 5 && Math.abs(p.z - 529) < 5)
     ui("zone").textContent = "See-Shop";

@@ -211,28 +211,58 @@ for (let i = 0; i < 26; i++) {
       for (let j = 0; j < 9; j++)
         b(0, 2.54, j * 0.44 - 1.8, 0.82, 0.1, 0.09, 0xffffff);
     }
-    if (prof) {
-      b(side * 1.25, 1.44, -1.34, 0.23, 1.6, 2, 0x923cc8).rotation.z =
-        -side * 0.63;
-      b(side * 0.22, 2.17, 0.29, 0.39, 0.29, 0.15, 0x02faff);
-      b(side * 0.49, 1.28, 1.99, 0.23, 0.22, 0.21, 0xff391e);
-      for (let j = 0; j < 4; j++)
-        b(
-          side * (0.15 + j * 0.11),
-          2.64,
-          -0.17,
-          0.24,
-          0.63,
-          0.53,
-          0xffffff,
-        ).rotation.z = -side * 0.25 * j;
+    if(prof){
+      const wing=b(side*1.22,1.52,-1.34,.16,1.64,1.97,0x7432aa);
+      wing.rotation.z=-side*.62;
+      for(let j=0;j<3;j++)
+        b(side*1.23,1.56,-2.14+j*.73,.21,1.76,.08,0xc66fff).rotation.z=-side*.62;
     }
   }
-  if (prof) {
-    b(0, 1.56, 0, 0.86, 0.81, 0.62, 0xffffff);
-    b(0, 2.14, -0.08, 0.82, 0.76, 0.66, 0xffbc82);
-    b(0, 1.07, 1.74, 1.44, 0.68, 1.63, c);
-    b(0, 0.89, 2.5, 1.27, 0.13, 0.22, 0x273440);
+  if(prof){
+    g.name="Dr. Funke";
+    const orb=new T.SphereGeometry(.5,14,10),spike=new T.ConeGeometry(.5,1,8);
+    const metal=0x273450,skin=0xe9915a,ice=0x38faff,cream=0xfff6da;
+    const ball=(x:number,y:number,z:number,w:number,h:number,d:number,col:number)=>
+      part(g,x,y,z,w,h,d,col,orb);
+    ball(0,1.72,-.17,1.06,1.03,.86,0xeceaf7);
+    ball(0,2.38,-.1,1.14,1.23,1,skin);
+    ball(0,2.57,-.36,1.31,1.15,.88,0xe6ecff);
+    ball(0,2.28,.431,.204,.188,.225,0xfcac75);
+    ball(0,2.075,.326,.44,.17,.092,0x502332);
+    ball(0,2.11,.368,.325,.061,.05,cream);
+    b(0,2.47,.428,.21,.076,.073,metal);
+    ball(0,1.755,.298,.137,.157,.151,ice);
+    for(const s of [-1,1]){
+      ball(s*.55,2.32,-.052,.22,.33,.23,skin);
+      ball(s*.55,2.42,-.105,.18,.43,.43,metal);
+      ball(s*.63,2.43,-.11,.07,.29,.26,ice);
+      for(let j=0;j<5;j++){
+        const tuft=part(g,s*(.16+j*.126),3.12-j*.122,-.27,.41,.88-j*.065,.56,j%2?0xcbd6fb:0xf9fcff,spike);
+        tuft.rotation.set(-.35-j*.11,0,-s*(.23+j*.245));
+      }
+      ball(s*.251,2.455,.361,.528,.457,.187,metal);
+      ball(s*.251,2.46,.419,.43,.36,.15,ice);
+      ball(s*.246,2.465,.475,.315,.268,.07,0x0b436b);
+      ball(s*.216,2.45,.511,.115,.162,.042,0x0c1a34);
+      ball(s*.264,2.518,.518,.086,.073,.035,0xffffff);
+      ball(s*.283,2.697,.367,.472,.114,.166,0xf6f7ff).rotation.z=s*.31;
+      ball(s*.113,2.176,.431,.303,.107,.099,cream).rotation.z=s*.23;
+      b(s*.24,1.807,.201,.18,.43,.107,0xaabbdc).rotation.z=-s*.69;
+      ball(s*.152,1.76,.268,.263,.171,.101,0x8739b8).rotation.z=s*.22;
+      ball(s*.524,1.638,.214,.306,.346,.83,0xeff4ff).rotation.x=.26;
+      ball(s*.385,1.54,.588,.282,.242,.25,metal);
+      ball(s*.405,1.56,1.923,.42,.283,.44,metal);
+      ball(s*.406,1.607,2.012,.29,.173,.315,0xff6824);
+      ball(s*.402,1.632,2.147,.09,.13,.076,0x151925);
+      part(g,s*.53,1.72,1.46,.223,.812,.3,cream,spike).rotation.set(-.7,0,-s*.34);
+      ball(s*.31,1.26,2.585,.139,.095,.137,metal);
+      for(let k=0;k<4;k++)
+        part(g,s*(.096+k*.142),.83,2.552,.126,.205,.117,cream,spike).rotation.x=pi;
+    }
+    part(g,0,1.5,.57,1,1,1,metal,new T.TorusGeometry(.38,.053,6,16)).rotation.x=-.44;
+    ball(0,1.167,1.78,1.63,.83,1.75,0x38aa44);
+    ball(0,1.118,2.338,1.47,.55,.72,c);
+    ball(0,.758,2.34,1.39,.31,.627,metal);
     for (let j = 0; j < 8; j++) {
       b(0, 1 + j * 0.14, -2 - j * 0.25, 0.74 - j * 0.07, 0.51, 0.55, c);
       b(0, 1.35 + j * 0.14, -2 - j * 0.25, 0.24, 0.35, 0.29, 0xff6111);

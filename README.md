@@ -1,4 +1,6 @@
-# Monster Wheels · 0.17.0
+# Monster Wheels · 0.18.0
+
+0.18.0 erweitert das Aquarium am See, ergänzt sechs kleine Haie, zwölf Schrottautos vor der ersten Schanze, Fußgänger, Soldaten und die Torwache. Dr. Funke und das Bergpanorama haben mehr Details. Die Hochhausdächer bleiben ohne H begehbar und landbar.
 
 0.17.0 bringt reflektierende Fensterfronten, Zebrastreifen, neue Boxenbeleuchtung, Glanzlack, Waldgräser, feinere Nadelbäume, Bodenschatten und Lichtmuster im See.
 

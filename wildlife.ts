@@ -173,6 +173,7 @@ const herd = [
   const angle = passage(a, i < 4 ? 5 : 21);
   return { ...mammal(i % 2 === 1, i), angle, limit: i < 4 ? 5 : 21 };
 });
+const nursery=Array.from({length:6},shark);
 const sharks = Array.from({ length: 6 }, shark);
 function swim(i: number, t: number) {
   const a = t * (0.048 + i * 0.002) + i * 1.08 + pi;
@@ -181,6 +182,18 @@ function swim(i: number, t: number) {
 let leapAt = 0,
   jumper = 0;
 export function wildlife(t: number, player: T.Vector3) {
+  const atTank=Math.hypot(player.x-120,player.z-529)<90;
+  nursery.forEach(({g,tail},i)=>{
+    g.visible=atTank;
+    if(!atTank)return;
+    const a=t*.22+i*2.09,side=i%2?1:-1,over=i>=4;
+    const rx=over?9:2.52,rz=over?10:11.6;
+    g.scale.setScalar(.52+.06*(i%2));
+    g.position.set(120+(over?0:side*8.95)+rx*Math.sin(a),
+      (over?8.42:i<2?3.18:5.27)+.32*Math.sin(a*2),529+rz*Math.cos(a));
+    g.rotation.y=Math.atan2(rx*Math.cos(a),-rz*Math.sin(a));
+    tail.rotation.y=.4*Math.sin(t*5+i);
+  });
   const near = player.z > 246;
   herd.forEach(({ group, head, body, limbs, seal, angle, limit }, i) => {
     if (!near) {
