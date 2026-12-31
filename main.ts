@@ -1,3 +1,6 @@
+import {WallRide,approachWall} from "./wallride";
+import {treasureFrame,tapTreasure,rewardChest} from "./treasure";
+import {bigster,parkingPlace} from "./bigster";
 import {fairyFrame,fairyMenu} from "./fairies";
 import {treeX,treeZ} from "./world";
 import {jet,mode as jetMode,pilot,launch,resetJet,returnJet} from "./eurofighter";
@@ -27,7 +30,7 @@ function nearPier() {
   return Math.hypot(boat.position.x - 140, boat.position.z - 562) < 9;
 }
 import { traffic, trail } from "./effects";
-import { showroom } from "./showroom";
+import { showroom,collections } from "./showroom";
 import * as T from "three";
 import {
   scene,
@@ -628,6 +631,9 @@ window.addEventListener("message", (e) => {
     back();
 });
 // A layer transition is only possible through the foot of the ramp.
+const skullTruck=fleet.find(c=>c.name==="KRALLENKÖNIG")!;
+let wall:WallRide|undefined;
+const roofRoutes=new WeakMap<Car,WallRide>();
 let landed:Deck|undefined;
 let roof = false, upstairs = false,
   workshop = false,
@@ -664,6 +670,29 @@ function serviceAllowed(p:T.Vector3,x:number,z:number,r:number){
   return spiral.clearance(x,z,0,r<.6?2.16:mount?3.1:active?.truck?3.55:2.05);
 }
 const parked = new Set<Car>();
+let prize:Car|undefined;
+function unlockBigster(chest:T.Vector3,announce=true){
+  if(prize)return;
+  const viewer=(current()?.root||hero).position;
+  const spot=parkingPlace(chest,viewer,[...cars,...extras,...parked,...mounts,{root:hero,radius:.52}]);
+  const car=prize=bigster();
+  const shadow=fleet[0].root.children.find(m=>m instanceof T.Mesh && m.geometry instanceof T.PlaneGeometry);
+  if(shadow)car.root.add(shadow.clone());
+  collections[1].push(car);
+  if(spot){
+    car.root.position.copy(spot.pos);
+    car.root.rotation.y=car.yaw=spot.yaw;
+    parked.add(car);
+    scene.add(car.root);
+  }
+  if(announce){
+    const toast=document.createElement("div");
+    toast.className="prize";toast.setAttribute("role","status");
+    toast.textContent="★ Dacia Bigster freigeschaltet!  ·  Auswahl › Monstertrucks";
+    document.body.append(toast);
+    setTimeout(()=>toast.remove(),5200);
+  }
+}
 const racks = cars.map((car, i) => {
   const rack = new T.Group();
   scene.add(rack);
@@ -873,6 +902,11 @@ function awaken() {
 }
 ui("magic").onclick = awaken;
 function reset(returnCars = false) {
+  if(wall && active && !wall.onRoof){
+    wall.distance=0; wall.pose(active);
+  }
+  wall=undefined;
+  if(returnCars)roofRoutes.delete(skullTruck);
   sendDogHome();
   landed=undefined;
   endSlide(mount?.root);
@@ -967,6 +1001,7 @@ function animal() {
   );
 }
 function change() {
+  if(wall && !wall.onRoof)return;
   if(inJet() && jetMode!=="parked"){returnJet();return;}
   if (sliding() || race.phase || afloat()) return;
   if (boating) {
@@ -1039,8 +1074,9 @@ function change() {
     if (!active) return;
     sendDogHome();
     const seat = active.root.position;
-    landed=undefined;
-    upstairs=seat.y>.001 && Math.abs((spiral.level(seat.x,seat.z,seat.y)??-2)-seat.y)<.2;
+    wall=roofRoutes.get(active);
+    landed=wall?.deck;
+    upstairs=!wall && seat.y>.001 && Math.abs((spiral.level(seat.x,seat.z,seat.y)??-2)-seat.y)<.2;
     roof=upstairs&&seat.y>=19.79;
     workshop=upstairs&&seat.y>=13.99;
     hero.visible = false;
@@ -1068,6 +1104,7 @@ function change() {
       hero.position.set(x, surface(new T.Vector3(x, p.y, z)) + 0.05, z);
       hero.visible = true;
       grip();
+      wall=undefined;
       active = undefined;
       heading += look;
       look = 0;
@@ -1091,6 +1128,7 @@ const menu = showroom(renderer, (choice) => {
       : choice.truck
         ? 0
         : 2;
+    roofRoutes.delete(choice);
     const previous=cars[i];
     if(previous!==choice && previous.root.position.distanceTo(previous.home)>5.5)
       parked.add(previous);
@@ -1169,7 +1207,9 @@ window.onkeyup = (e) => keys.delete(e.code);
 let tapX = 0,
   tapY = 0;
 canvas.onpointerup = (e) => {
-  if (!door || Math.hypot(e.clientX - tapX, e.clientY - tapY) > 8) return;
+  if (drag !== e.pointerId || Math.hypot(e.clientX - tapX, e.clientY - tapY) > 8) return;
+  if (!start.hidden || menu.open || !panel.hidden || !portal.hidden || lift) return;
+  if (tapTreasure(camera,e.clientX,e.clientY,unlockBigster) || !door) return;
   const ray = new T.Raycaster();
   ray.setFromCamera(
     new T.Vector2(
@@ -1534,7 +1574,7 @@ function update(dt: number) {
   if (separated > 0.18) impactLock = false;
   hitNow = false;
   const rider = (mount?.root || active?.root || hero).position;
-  if (city(dt, rider, !!active && !upstairs, free, sirenActive(active) ? heading : undefined)) {
+  if (city(dt, rider, !!active && !upstairs && !wall, free, sirenActive(active) ? heading : undefined)) {
     if (Math.abs(speed) > 2) impact();
     else hitNow = true;
     speed *= 0.965;
@@ -1550,7 +1590,7 @@ function update(dt: number) {
     speed = 0;
     return;
   }
-  traffic(dt, (mount?.root || active?.root || hero).position, !!active, free);
+  traffic(dt, (mount?.root || active?.root || hero).position, !!active && !wall, free);
   condition(dt);
   if (!panel.hidden) return;
   const steer = clamp(dx + key("KeyD") - key("KeyA"), -1, 1);
@@ -1597,6 +1637,26 @@ function update(dt: number) {
     return;
   }
   const p = (active?.root || hero).position;
+  if(active===skullTruck && !upstairs && !race.phase){
+    if(!wall && !landed && drive>.1 && speed>=0){
+      wall=approachWall(active,t=>[...cars,...extras,...parked,...mounts].some(c=>
+        c!==active && c.root.position.distanceTo(t)<2.36+c.radius));
+      if(wall){
+        wall.velocity=Math.min(10,speed);
+        grip();contact=false;look=vy=0;
+        for(const w of active.wheels){w.position.y=active.r;w.userData.bump=0}
+      }
+    }
+    if(wall){
+      wall.step(active,dt,drive,!!key("Space"));
+      heading=active.yaw;speed=wall.velocity;
+      landed=wall.onRoof?wall.deck:undefined;
+      if(wall.onRoof)roofRoutes.set(active,wall);
+      else roofRoutes.delete(active);
+      if(!wall.distance){wall=undefined;contact=false}
+      return;
+    }
+  }
   let x = 0,
     z = 0;
   if (active) {
@@ -1764,7 +1824,7 @@ function draw() {
       : mount
         ? 1.85
         : active
-          ? active.truck
+          ? active.root.userData.bigster ? 1.53 : active.truck
             ? 1.55
             : 1
           : 1.23;
@@ -1819,7 +1879,7 @@ function draw() {
   if (first && !lift) {
     camera.position.copy(p);
     camera.position.y += active
-      ? active.truck
+      ? active.root.userData.bigster ? 1.53 : active.truck
         ? 2.45
         : 1.32
       : mount
@@ -1844,6 +1904,7 @@ function draw() {
   const time = performance.now() * 0.001;
   showGallery(p);
   animateTown(time, p);
+  treasureFrame(time,p);
   fairyFrame(time,p,heading,inJet()?8:isHeli()?4:active||boating?3:mount?2:1.35,
     inJet()?4:isHeli()?3.6:active?.truck||mount?2.8:active||boating?1.95:1.65);
   stableDog(scene,time,p,!active&&!boating&&!mount&&!flying&&!lift&&!landed&&!upstairs&&!race.phase);
@@ -1994,11 +2055,21 @@ function draw() {
     ui("speed").textContent="";
     action.hidden=ui("flight").hidden=ui("interact").hidden=true;
   }
+  if(wall){
+    wall.camera(camera,p,first);
+    ui("zone").textContent=wall.onRoof?(wall.deck.garage?"Garagendach":"Hochhausdach"):"Wandfahrt";
+    ui("status").textContent=wall.onRoof?"↓ Rückwärts zur Straße":"↑ Hoch · ↓ Runter";
+    ui("interact").hidden=ui("visit").hidden=true;
+    action.hidden=!wall.onRoof;
+    door=undefined;place="";
+  }
   if (first && !lift && !sliding()) model.visible = false;
   renderer.render(scene, camera);
   model.visible = visible;
 }
 reset(true);
+const wonAt=rewardChest();
+if(wonAt)unlockBigster(wonAt,false);
 let prepared=false;
 let loadingFrame=false;
 const nextFrame=()=>new Promise<void>(resolve=>requestAnimationFrame(()=>resolve()));
@@ -2093,7 +2164,7 @@ function frame(now: number) {
         : boating
           ? "marine"
           : active
-            ? active.truck
+            ? active.truck && !active.root.userData.bigster
               ? "v8"
               : "auto"
             : inJet() ? "jet" : isHeli()
@@ -2136,7 +2207,7 @@ function frame(now: number) {
     subject ? (states.get(subject.root)?.damage ?? 0) : 0,
     !!active,
     !!active?.truck,
-    flying || upstairs || afloat(),
+    flying || upstairs || !!wall || afloat(),
   );
   draw();
   if(!ui("loading").hidden) ui("loading").hidden=true;

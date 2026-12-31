@@ -1,4 +1,10 @@
-# Monster Wheels · 0.22.0
+# Monster Wheels · 0.25.0
+
+0.25.0 gibt nur dem Krallenkönig die Wandfahrt. Gerade auf die Fassade eines Hochhauses oder die markierten Wände der Ultimativen Garage zufahren. Vorwärts geht es hoch, rückwärts wieder hinunter. Auf dem Dach ist Aussteigen möglich.
+
+0.24.0 schaltet mit der neunten Kiste den grauen Dacia Bigster mit Frontbügel und geschlossenem Dachzelt frei. Er erscheint neben der letzten Kiste und bleibt im selben Browser unter Auswahl › Monstertrucks verfügbar.
+
+0.23.0 bringt neun versteckte Schatzkisten. Tippe auf eine Kiste, um ihren Buchstaben für ABENTEUER zu finden. Der Fortschritt wird im Browser gespeichert.
 
 0.22.0 bringt Guld Korn GT und Guld Korn Bär in die Fahrzeugauswahl. Am Feenbaum neben dem Reitstall kannst du zu Fuß eine von zehn Feen auswählen oder zurücklassen. Die Fee begleitet dich auch beim Fahren und Fliegen.
 

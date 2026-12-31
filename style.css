@@ -1330,3 +1330,24 @@ nav #full:active {background:#d54b21}
 #panel .fairyGrid button{margin:0;padding:4px 0 7px;font-size:clamp(10px,2.4vw,14px);border:2px solid transparent;border-bottom-color:var(--fairy);background:linear-gradient(#372551,#162845)}
 #panel .fairyGrid button[aria-pressed=true],#panel .fairyGrid button:hover{border-color:var(--fairy);background:#644a81}
 .fairyGrid canvas{display:block;position:static;width:min(100%,17dvh);height:auto;margin:auto;pointer-events:none}
+#treasure {
+  position:fixed;right:max(10px,env(safe-area-inset-right));bottom:calc(6px + env(safe-area-inset-bottom));
+  display:flex;gap:2px;pointer-events:none;background:#142039e8;
+  border:1px solid #ffc460;border-radius:9px;padding:4px;
+  box-shadow:0 2px 6px #0005;font:900 clamp(12px,2.1vw,17px)/1 Arial,sans-serif;
+}
+#treasure span {
+  width:1.14em;height:1.33em;display:grid;place-items:center;
+  border-radius:4px;background:linear-gradient(#fff19c,#ffb331);color:#54200c;
+}
+#treasure span:empty {background:#080f23;box-shadow:inset 0 -2px #ad854a}
+@media (prefers-reduced-motion:no-preference){
+ .newLetter{animation:findLetter .54s ease-out}
+ @keyframes findLetter{40%{transform:translateY(-7px) scale(1.45)}}
+}
+@media (pointer:coarse),(max-width:800px){
+ #roadHud{bottom:calc(44px + env(safe-area-inset-bottom))}
+}
+@media (min-width:801px){footer{max-width:calc(100vw - 460px)}}
+#start:not([hidden]) ~ #treasure,body.selecting #treasure{display:none}
+.prize{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(102px + env(safe-area-inset-bottom));width:max-content;max-width:84vw;text-align:center;padding:11px 18px;font-weight:900;color:#ffdf80;background:#13243bee;border:2px solid #ffc460;border-radius:14px;pointer-events:none;z-index:7}

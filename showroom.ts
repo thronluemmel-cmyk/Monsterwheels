@@ -5,7 +5,7 @@ export const collections = [
   fleet.filter((c) => c.truck),
   stud,
   helicopters,
-];
+] as const;
 export type Choice = (typeof collections)[number][number];
 const ui = (id: string) => document.getElementById(id)!;
 const panel = ui("showroom"),
@@ -55,7 +55,7 @@ export function showroom(
             "Pegasus · Reiten & Fliegen",
             "Hubschrauber · 115 km/h",
           ][c.index]
-        : (c.truck ? "Monstertruck" : "Stadtflitzer") +
+        : (c.root.userData.bigster ? "Offroad-SUV" : c.truck ? "Monstertruck" : "Stadtflitzer") +
           " · " +
           Math.round(c.max * 3.6) +
           " km/h";

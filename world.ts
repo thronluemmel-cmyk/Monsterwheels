@@ -1303,6 +1303,16 @@ for(const z of [-413,-128])
 const aqua=0x22cbe8,red=0xe74736,teal=0x16877d;
 const blueFrame=0x125fd4, navyFrame=0x083584;
 buildSpiral(scene);
+export const wallZ=21.95,wallX=-6.6;
+for(const s of [-1,1]){
+  block(wallX,s*(wallZ-.22),6.2,.44,24.8,navyFrame);
+  for(const a of [-1,1]){
+    box(wallX+a*2.91,12.4,s*wallZ,.36,24.8,.21,orange);
+    box(wallX+a*1.41,12.4,s*wallZ,.8,24.8,.07,0x243450);
+    for(let i=0;i<6;i++)box(wallX+a*.62,2.15+i*4,s*(wallZ+.06),1.52,.26,.07,0xffcb29).rotation.z=-a*.55;
+  }
+  sign(fixed,"KRALLENKÖNIG",wallX,4,s*(wallZ+.09),5.41,.94,s<0?pi:0);
+}
 for(const [i,y] of [8.4,14,19.8].entries()){
   if(i)box(0,y-.2,0,30,.4,24,0x61758b);
   box(15.45,y-.2,0,.9,.4,14,orange);
