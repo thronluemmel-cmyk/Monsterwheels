@@ -98,12 +98,12 @@ for (const a of [0, pi])
     1.7,
     a,
   );
-for (let i = 0; i < 6; i++) {
-  const z = -441 + i * 12;
-  part(track, 455, 2.4, z, 1, 4.8, 11, night);
-  part(track, 451, 4.8, z, 10, 0.4, 12, i % 2 ? red : white);
-  part(track, 451, 2.4, z - 5.8, 9, 4.8, 0.24, night);
-  sign(track, "BOX 0" + (i + 1), 446, 4.5, z, 7, 1, -pi / 2);
+for (let i = 0; i < 10; i++) {
+  const z = -439 + i * 10;
+  part(track, 455, 2.4, z, 1, 4.8, 10, night);
+  part(track, 451, 4.8, z, 10, 0.4, 10, i % 2 ? red : white);
+  part(track, 451, 2.4, z - 4.88, 9, 4.8, 0.24, night);
+  sign(track, "BOX " + String(i + 1).padStart(2,"0"), 446, 4.5, z, 7, 1, -pi / 2);
 }
 part(track, 448, 0.75, -429, 1.3, 1.5, 2.6, night);
 part(track, 448, 2, -429, 0.32, 1.45, 3.1, 0x00d6cc);
@@ -199,11 +199,12 @@ function racer(i: number) {
   };
 }
 const racers = colors.map((_, i) => racer(i));
-for (let j = 0; j < 6; j++) {
+for (let j = 0; j < racers.length; j++) {
   const display = racers[j].root.clone();
   display.visible = true;
-  display.position.set(451, 0, -441 + j * 12);
+  display.position.set(451, 0, -439 + j * 10);
   display.rotation.y = -pi / 2;
+  batch(display);
   scene.add(display);
 }
 let opponents: {

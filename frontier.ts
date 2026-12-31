@@ -2,6 +2,7 @@ import * as T from "three";
 import {scene,part,sign,batch,pi,steel,glass,orange,white,black,annexBlocks,coast} from "./world";
 import {extras,hero,stud,trackTruck,shadow} from "./models";
 import {dog} from "./kennel";
+const ink=0x172b48,silver=0xabc8df,cream=0xfff0be;
 export const V=T.Vector3;
 export const red=0xe83740,blue=0x187ace,yellow=0xffc326,mint=0x20c999,pink=0xf460af,wood=0x945334;
 export const colors=[red,orange,yellow,mint,blue,0x9752ec,pink];
@@ -481,7 +482,6 @@ function detailBed(x:number,z:number){
 }
 // Neighbourhood details are folded into the same spatial batches as the buildings.
 const detail=(x:number,y:number,z:number,w:number,h:number,d:number,c:number,geo?:T.BufferGeometry)=>part(east,x,y,z,w,h,d,c,geo);
-const ink=0x172b48,silver=0xabc8df,cream=0xfff0be;
 const post=(x:number,z:number,h:number,c:number)=>detail(x,h/2,z,.24,h,.24,c);
 function gateway(x:number,z:number,title:string,c:number,w=16){
  for(const s of [-1,1]){

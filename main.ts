@@ -107,6 +107,12 @@ ui("quality").onclick = () => {
   quality = (quality + 1) % 3;
   resize();
 };
+// Navigation wraps to a different number of rows on tablets.
+const navigation=document.querySelector("nav")!;
+new ResizeObserver(()=>{
+ const edge=navigation.getBoundingClientRect().bottom;
+ if(edge>0)ui("meters").style.top=(edge+8)+"px";
+}).observe(navigation);
 window.onresize = resize;
 resize();
 const keys = new Set<string>(),
@@ -332,9 +338,11 @@ function fishingMenu(store:boolean,scroll=0){
    b.rod=true;fish.save();fishingMenu(true,panel.scrollTop)
   });
   rod.disabled=b.rod;top.append(rod);
+  if(b.rod&&b.owned.length)top.append(option("🚤 Zum Boot",()=>{travel(140,558);hero.position.y=.4;change()}));
+  else top.insertAdjacentHTML("beforeend",b.rod?"<span>👇 Köder wählen</span>":"<span>🎣 Angel holen</span>");
  }else if(b.rod&&b.owned.length){
   top.append(option("🎣 Auswerfen "+fish.icon(fish.bait[b.choice][0]),()=>{closePanel();first=false;speed=0;fish.cast()}));
- }else top.insertAdjacentHTML("beforeend","<span>🏠 🎣 Erst zum See-Shop</span>");
+ }else top.append(option("🎣 Zum See-Shop",()=>{travel(146,537,pi);fishingMenu(true)}));
  fish.bait.forEach(([name,types],i)=>{
   const has=b.owned.includes(i),selected=has&&i===b.choice;
   if(!store&&!has)return;
@@ -345,7 +353,19 @@ function fishingMenu(store:boolean,scroll=0){
   btn.setAttribute("aria-pressed",String(selected));grid.append(btn);
  });
  panel.insertAdjacentHTML("beforeend","<p>"+(store?"🎁 Alles gratis · ＋ Mitnehmen · 🎒 Im Rucksack · ✓ Ausgewählt":"🎣 Sinkt die Pose, tippe auf deine Figur!")+"</p>");
- if(b.fish.length)panel.insertAdjacentHTML("beforeend","<p>📖 Fangbuch · "+b.fish.length+" Fische<br>"+Array.from(new Set(b.fish)).join(" · ")+"</p>");
+ if(b.fish.length){
+  const book=document.createElement("section");
+  book.className="catchBook";
+  book.textContent="📖 Fangbuch · "+b.fish.length;
+  const counts=new Map<string,number>();
+  for(const name of b.fish)counts.set(name,(counts.get(name)??0)+1);
+  counts.forEach((count,name)=>{
+   const entry=document.createElement("span");
+   entry.textContent="🐟 "+name+" × "+count;
+   book.append(entry);
+  });
+  panel.append(book);
+ }
  panel.scrollTop=scroll;
 }
 function sprayShop(car:Car){
@@ -386,6 +406,11 @@ for(const s of [-1,1])part(tent,s*.77,.65,0,.05,.79,1.32,0x264557);
 for(const s of [-1,1])part(tent,1.37,-1,s*.38,.065,2.86,.066,0xc3cccc).rotation.z=.39;
 for(let i=0;i<8;i++)part(tent,.88+i*.13,.19-i*.32,0,.076,.065,.83,0xdddddd);
 let specialText="",specialAction=()=>{},parkTime=0;
+const biteCue=document.createElement("div");
+biteCue.id="biteCue";biteCue.hidden=true;
+biteCue.innerHTML='<svg viewBox="0 0 64 64" width="54" height="54" aria-hidden="true"><path fill="#ffcc37" stroke="#092844" stroke-width="3" d="M5 8Q5 3 12 3H52Q59 3 59 10V39Q59 45 52 45H42L32 60 22 45H12Q5 45 5 38Z"/><path fill="#123d59" d="M13 16L22 22Q34 7 50 25Q35 42 22 28L13 34Z"/><circle cx="40" cy="23" r="3" fill="white"/></svg>';
+document.body.append(biteCue);
+const cuePoint=new T.Vector3();
 const extra=ui("extra");
 extra.onclick=()=>specialAction();
 function startOuting(id:string){
@@ -402,7 +427,7 @@ function activity(){
  const [west,east]=park.docks;
  if(trip.outing)show("■ "+trip.outing+" beenden",()=>{trip.endRide();speed=0});
  else if(boating){
-  if(fish.tackle.visible)show(fish.result?fish.result+"! · Weiter":fish.bites()?"Jetzt Figur antippen!":"🎣 Einholen",()=>{
+  if(fish.tackle.visible)show(fish.result?"🐟 "+fish.result+"! · Weiter ›":fish.bites()?"👆 Figur antippen!":"🎣 Einholen",()=>{
    if(fish.bites())fish.hook();else fish.tackle.visible=false;
   });
   else if(slow)show("🎣 Angeln",()=>fishingMenu(false));
@@ -465,6 +490,7 @@ function adventureView(p:T.Vector3){
   ui("status").textContent=trip.outing==="Tauchen"?"Tiefe "+Math.round(-80-p.y)+" m":Math.floor(trip.progress*100)+" %";
  }else if(active===fleet[28]){
   ui("flight").hidden=false;
+  if(!flying&&!lift)ui("status").textContent=(!landed&&!roof&&(underRoof(p.x,p.z,1)||upstairs||inRamp(p.x,p.z)))?"🌈 Ins Freie fahren":"🌈 ↑ Fliegen halten";
   if(flying){ui("action").hidden=true;ui("status").textContent="🌈 "+Math.round(p.y)+" m"}
  }else if(boating&&fish.tackle.visible){
   const pos=(x:number,y:number,z:number)=>boat.localToWorld(new T.Vector3(x,y,z));
@@ -531,17 +557,17 @@ function destinations() {
     ["Militärbasis · Haupttor", -255, -270, -pi/2],
     ["Eurofighter · Startbahn", -445, -329, pi],
     ["🧚 Feenbaum · Reitstall",treeX-5,treeZ,pi/2],
-    ["Spielhalle", 83, -166, pi],
+    ["🕹 Spielhalle", 83, -166, pi],
     ["Einsatzleitstelle", -33, -206, pi],
     ["WKST", -25, -317, pi],
     ["Gruselhaus", 23, -41, pi],
     ["✦ Mode & Haare", 125, -158, pi],
-    ["Pfadfinderlager", 13, 329, pi],
-    ["Aquarium", 120, 547, pi],
-    ["See-Shop", 146, 537, pi],
+    ["⛺ Pfadfinderlager", 13, 329, pi],
+    ["🐠 Aquarium", 120, 547, pi],
+    ["🎣 See-Shop", 146, 537, pi],
     ["🚑 Krankenhaus", -117.55, -121.4, pi/2],
-    ["Feuerwehr", -68, -196, pi],
-    ["Polizei", 75, -476, pi],
+    ["🚒 Feuerwehr", -68, -196, pi],
+    ["🚓 Polizei", 75, -476, pi],
     ["Labor", -25, -396, pi],
     ["Garage · Spirale", -20, 17, pi],
     ["Tribüne ansehen", 0, 72, pi],
@@ -1114,8 +1140,8 @@ function indicators() {
       ui(k + "Value").textContent = value + " %";
     }
   }
-  ui("faultLabel").textContent =
-    active || boating || isHeli() ? "Defekt" : "Krankheit";
+  const label=active || boating || isHeli() ? "🔧 Defekt" : "🩺 Krankheit";
+  if(ui("faultLabel").textContent!==label)ui("faultLabel").textContent=label;
 }
 
 function awaken() {
@@ -2321,6 +2347,13 @@ function draw() {
   }
   adventureView(p);
   if (first && !lift && !sliding()&&!trip.outing&&!fish.tackle.visible) model.visible = false;
+  biteCue.hidden=!fish.bites();
+  if(!biteCue.hidden){
+    camera.updateMatrixWorld();
+    cuePoint.copy(hero.position);cuePoint.y+=2.35;cuePoint.project(camera);
+    biteCue.style.left=(cuePoint.x+1)*50+"%";
+    biteCue.style.top=(1-cuePoint.y)*50+"%";
+  }
   renderer.render(scene, camera);
   model.visible = visible;
 }

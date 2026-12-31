@@ -1,4 +1,6 @@
-# Monster Wheels · 0.28.3
+# Monster Wheels · 0.28.4
+
+0.28.4 · Ostpark-Startfehler behoben. See-Shop mit direktem Weg zum Boot, Bissanzeige und Fangbuch. PRISMA-Flughinweis, zehn Rennboxen und verbesserte Tablet-Anzeigen.
 
 0.28.3 · Bildauswahl für Angel und Köder im See-Shop und auf dem Boot.
 

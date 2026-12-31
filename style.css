@@ -1256,7 +1256,7 @@ header .wordmark {width:94px; margin:auto}
 #back .wordmark {width:88px}
 #loading .wordmark {width:min(65vw,360px)}
 #updateText .wordmark {display:inline-block;width:90px;vertical-align:middle}
-#list[data-tab="1"] {grid-template-rows:repeat(8,minmax(35px,1fr));min-height:0;overflow-y:auto;touch-action:pan-y}
+#list[data-tab="1"] {grid-template-rows:repeat(9,minmax(35px,1fr));min-height:0;overflow-y:auto;touch-action:pan-y}
 #list[data-tab="1"] * {touch-action:pan-y}
 @media (max-width:760px),(max-height:520px) {
   header .wordmark {width:70px}
@@ -1395,3 +1395,13 @@ nav #full:active {background:#d54b21}
 #panel .tackleGrid small{font-size:clamp(10px,1.65vw,13px);font-weight:500}
 @media(max-width:620px){.tackleGrid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:370px){.tackleGrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+#panel .tackleGrid *,#panel .tackleTop * {touch-action:pan-y}
+.tackleTop{flex-wrap:wrap}
+.tackleTop span{font-size:14px;color:#ffe79d}
+#panel .tackleTop button:last-child:not(:disabled){background:#056453;border:2px solid #65efce}
+.catchBook{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:7px;padding:8px;font-weight:bold}
+.catchBook span{padding:7px 10px;border-radius:12px;background:#1a4461;color:#ebfcff}
+#biteCue{position:fixed;z-index:2;pointer-events:none;transform:translate(-50%,-100%);filter:drop-shadow(0 3px 4px #062d3c88)}
+@media(prefers-reduced-motion:no-preference){#biteCue svg{animation:biteBob .55s ease-in-out infinite alternate}}
+@keyframes biteBob{to{transform:translateY(-9px)}}
+body:has(#panel:not([hidden])) #biteCue{display:none}

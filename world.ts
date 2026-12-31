@@ -1796,9 +1796,9 @@ for(const side of [-1,1]){
 }
 solids.push(
   [-75, -198.5, 1.2, 2.4, 3],
-  ...Array.from({ length: 6 }, (_, i) => [451, -441 + i * 12, 2.4, 1.15, 1.4]),
+  ...Array.from({ length: 10 }, (_, i) => [451, -439 + i * 10, 2.4, 1.15, 1.4]),
   [448, -429, 0.7, 1.4, 3],
-  [455, -411, 0.55, 36, 5],
+  [455, -394, 0.55, 50, 5],
 );
 // Perimeter plinths leave a central turning bay and the ramp clear.
 for(const side of [-1,1]){
@@ -2110,6 +2110,31 @@ block(146, 524.5, 10, 0.3, 4.5, wood);
 box(146, 4.6, 529, 11, 0.4, 10, teal);
 block(146, 527.8, 5, 1.2, 1.26, wood);
 clerk(146, 526.8);
+// Nautical storefront, built into the static scenery.
+const buoyRing=new T.TorusGeometry(.5,.105,8,28);
+const lureBall=new T.SphereGeometry(.5,12,8);
+for(const side of [-1,1]){
+ const x=146+side*3.6;
+ for(let k=0;k<11;k++)box(x,.15+.28*k,533.66,2.77,.264,.063,k%2?0xa66039:0xb76d45);
+ for(const offset of [-1.29,1.29])box(x+offset,1.55,533.74,.14,3.1,.19,0xffe6ad);
+ box(x,.24,533.73,2.82,.33,.23,teal);
+ box(x,2.82,533.76,2.39,.18,.21,0xffe6ad);
+ box(x,1.64,533.79,1.81,1.81,1,orange,buoyRing);
+ for(const d of [-1,1]){
+  box(x+d*.91,1.64,533.79,.4,.32,.4,white);
+  box(x,1.64+d*.91,533.79,.32,.4,.4,white);
+ }
+ box(x,1.64,533.86,.13,1.04,.13,white);
+ box(x,1.57,533.88,.42,.56,.42,side===1?red:teal,lureBall);
+ box(x,2.12,533.88,.14,.24,.14,red);
+ box(146+side*1.76,1.49,527.91,.54,.42,.55,teal);
+}
+box(146,1.29,527.8,5.25,.12,1.39,0xffe6ad);
+for(let k=0;k<21;k++){
+ const x=141+k*.5,c=k%2?teal:0xfff3ca;
+ box(x,4.52,534.18,.5,.13,1.26,c).rotation.x=.17;
+ box(x,4.34,534.78,.5,.22,.11,c);
+}
 sign(fixed, "SEE-SHOP", 146, 3.74, 533.8, 8, 1.32);
 for (const s of [-1, 1])
   for (let z = 546; z <= 565; z += 4)

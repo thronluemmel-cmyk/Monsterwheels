@@ -13,7 +13,10 @@ const key="mw.angler.1";
 export let bag={rod:false,owned:[] as number[],choice:0,fish:[] as string[]};
 try{
  const saved=JSON.parse(localStorage.getItem(key)||"{}");
- for(const field of Object.keys(bag))if(field in saved)Object.assign(bag,{[field]:saved[field]});
+ bag.rod=saved.rod===true;
+ if(Array.isArray(saved.owned))bag.owned=Array.from(new Set<number>(saved.owned.filter((n:unknown)=>typeof n==="number"&&Number.isInteger(n)&&n>=0&&n<bait.length)));
+ bag.choice=bag.owned.includes(saved.choice)?saved.choice:bag.owned[0]??0;
+ if(Array.isArray(saved.fish))bag.fish=saved.fish.filter((name:unknown)=>typeof name==="string"&&name.length>0);
 }catch{}
 export function save(){try{localStorage.setItem(key,JSON.stringify(bag))}catch{}}
 
@@ -24,6 +27,11 @@ const thread=line(tackle,tip,new V(4.5,0,2.1),.018,white);
 const float=group(4.5,2.1,tackle);
 part(float,0,.2,0,.29,.45,.29,orange,orb);part(float,0,.44,0,.09,.58,.09,white);
 part(float,0,.72,0,.13,.21,.13,0xff293a);
+// The ripple stays on the surface as the float dives.
+const ripple=new T.Mesh(new T.RingGeometry(.9,1,40),new T.MeshBasicMaterial({color:0xffffff,transparent:true,depthWrite:false,side:T.DoubleSide}));
+ripple.rotation.x=-Math.PI/2;
+tackle.add(ripple);
+const lineEnd=new V(),direction=new V(),vertical=new V(0,1,0);
 const catchModel=group(1.48,.06,tackle,2);
 const tail=group(0,0,catchModel);
 const profiles:Record<string,[number,number,number,number,number]>={
@@ -170,10 +178,18 @@ export function fishFrame(dt:number){
   tail.rotation.y=.51*Math.sin(age*9);
  }
  float.position.set(2.15+u*2.35,3.04*(1-u)+Math.sin(Math.PI*u)*.8+(elapsed>=bite?-1:.05*Math.sin(6*elapsed)),1.3+.8*u);
- const end=hooked?new V(.94,-.01,0).applyQuaternion(catchModel.quaternion).add(catchModel.position):float.position;
+ ripple.visible=!hooked&&u===1;
+ if(ripple.visible){
+  const diving=elapsed>=bite;
+  const phase=diving?((elapsed-bite)*1.6)%1:elapsed%1;
+  ripple.position.set(float.position.x,.07,float.position.z);
+  ripple.scale.setScalar(.23+phase*(diving?.84:.33));
+  ripple.material.opacity=(1-phase)*(diving?1:.6);
+ }
+ const end=hooked?lineEnd.set(.94,-.01,0).applyQuaternion(catchModel.quaternion).add(catchModel.position):float.position;
  thread.position.lerpVectors(tip,end,.5);
  thread.scale.y=tip.distanceTo(end);
- thread.quaternion.setFromUnitVectors(new V(0,1,0),end.clone().sub(tip).normalize());
+ thread.quaternion.setFromUnitVectors(vertical,direction.copy(end).sub(tip).normalize());
 
 }
 export function bites(){return tackle.visible&&!result&&elapsed>=bite}
