@@ -506,10 +506,13 @@ const stone = new T.DodecahedronGeometry(0.5);
 for (let i = 0; i < 78; i++) {
   const angle = (i * 2 * pi) / 78,
     h = 24 + rand() * 55;
+  // The western airfield extends past the original decorative mountain ring.
+  const ridgeX=115+620*Math.cos(angle),ridgeZ=120+1250*Math.sin(angle);
+  const behindBase=ridgeX< -225 && ridgeZ> -510 && ridgeZ< -30;
   box(
-    115 + 620 * Math.cos(angle),
+    behindBase?Math.min(ridgeX,-576):ridgeX,
     -5,
-    120 + 1250 * Math.sin(angle),
+    ridgeZ,
     80,
     h * 2,
     76,

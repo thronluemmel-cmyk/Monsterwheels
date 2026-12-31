@@ -70,15 +70,35 @@ export function mix(track: Track, slip: number, paused: boolean) {
   );
   layer.source.playbackRate.setTargetAtTime(0.87 + 0.25 * slip, t, 0.08);
 }
+// Filtered airflow and a turbine whine, generated once on first use.
+let turbine: {gain:GainNode,whine:OscillatorNode,filter:BiquadFilterNode}|undefined;
+function jetSound(ctx:AudioContext,on:boolean,speed:number){
+  if(on&&!turbine){
+    const gain=ctx.createGain(),whine=ctx.createOscillator(),mix=ctx.createGain(),filter=ctx.createBiquadFilter();
+    const noise=ctx.createBufferSource(),buffer=ctx.createBuffer(1,ctx.sampleRate,ctx.sampleRate);
+    const samples=buffer.getChannelData(0);
+    for(let i=0;i<samples.length;i++)samples[i]=Math.random()*2-1;
+    gain.gain.value=0;mix.gain.value=.049;
+    noise.buffer=buffer;noise.loop=true;noise.connect(filter).connect(gain);
+    whine.connect(mix).connect(gain);gain.connect(ctx.destination);
+    noise.start();whine.start();turbine={gain,filter,whine};
+  }
+  if(!turbine)return;
+  const t=ctx.currentTime;
+  turbine.gain.gain.setTargetAtTime(on?.23:0,t,.09);
+  turbine.whine.frequency.setTargetAtTime(175+speed*9,t,.17);
+  turbine.filter.frequency.setTargetAtTime(340+speed*27,t,.18);
+}
 let nextCall = 0;
 export function motor(
-  name: Track | undefined,
+  name: Track | "jet" | undefined,
   speed: number,
   paused: boolean,
   horse: boolean,
 ) {
   if (!context) return;
   const t = context.currentTime;
+  jetSound(context,name==="jet"&&mode!==2&&!paused&&!document.hidden,Math.abs(speed));
   for (const n of fx) {
     const l = layers.get(n);
     if (!l) continue;

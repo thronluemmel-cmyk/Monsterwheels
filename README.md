@@ -1,4 +1,6 @@
-# Monster Wheels · 0.20.0
+# Monster Wheels · 0.21.0
+
+0.21.0 bringt einen Hund als Begleiter auf Fußwegen und einen Eurofighter an der Militärbasis. Auf dem Stallvorplatz die Pfote antippen. Beim Einsteigen läuft der Hund zur Hütte zurück. Der Jet startet automatisch und bleibt im Vorwärtsflug. Zum Landen „Zur Landebahn“ oder E wählen.
 
 0.20.0 bringt die äußere Spiralrampe mit Abzweigen zu Waschstraße, Service und Autoausstellung. An der Westseite neben dem Heliport beginnt die Auffahrt. Mit dem Hubschrauber am T-Rex-Maul beginnt die Rutsche durch den Schwanz zur Straße.
 

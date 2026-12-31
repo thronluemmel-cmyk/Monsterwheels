@@ -1,3 +1,4 @@
+import {jet} from "./eurofighter";
 import {festivalTruck} from "./specials";
 import * as T from "three";
 import {
@@ -986,7 +987,7 @@ armyHeli.yaw=armyHeli.root.rotation.y=pi/2;
 armyHeli.home.copy(armyHeli.root.position);
 insignia(armyHeli.root,1.05,1.56,-.22);
 scene.add(armyHeli.root);
-export const mounts = [...horses, helicopters[0],armyHeli];
+export const mounts = [...horses, helicopters[0],armyHeli,jet];
 scene.add(mounts[4].root);
 export function trackTruck(i: number) {
   const [name, color, accent] = specs[[12, 14, 18][i]];

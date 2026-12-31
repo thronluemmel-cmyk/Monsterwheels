@@ -122,22 +122,91 @@ function pose(b:number,phase:number,rest=false){
 // A closed loop around the forecourt, always clear of the horse stalls.
 const route=new T.CatmullRomCurve3([[29,4.6],[31,2],[39,.2],[47,.6],[49,4.1],[46,6.6],[36,7],[30.4,6.3]]
   .map(([x,z])=>new T.Vector3(x,.049,z)),true);
-const tangent=new T.Vector3();
-export function stableDog(scene:T.Scene,t:number,p:T.Vector3){
-  if(!dog.parent)scene.add(dog);
-  dog.visible=(p.x-38)**2+(p.z-3)**2<93**2;
-  if(!dog.visible)return;
-  const u=Math.max(0,t-lapStart)/23%1;
-  route.getPointAt(u,dog.position);
-  route.getTangentAt(u,tangent);
-  dog.rotation.y=Math.atan2(tangent.x,tangent.z);
-  if(t<lapStart){
-    const toward=Math.atan2(p.x-dog.position.x,p.z-dog.position.z)-dog.rotation.y;
-    dog.rotation.y+=Math.atan2(Math.sin(toward),Math.cos(toward))*T.MathUtils.smoothstep(lapStart-t,0,.47);
-  }
-  pose(selected,t*9,t<lapStart);
+const tangent=new T.Vector3(),target=new T.Vector3();
+const trail:T.Vector3[]=[];
+let state:"yard"|"following"|"returning"="yard";
+let prevTime=0, patrol=0, gait=0, cursor=0;
+const control=document.getElementById("companion") as HTMLButtonElement;
+const paw='<g fill="#fff3cd"><path d="M7 25Q15 11 23 25Q31 37 15 33Q-1 37 7 25"/><ellipse cx="4" cy="18" rx="3.5" ry="5" transform="rotate(-23 4 18)"/><ellipse cx="11" cy="12" rx="3.5" ry="5"/><ellipse cx="20" cy="12" rx="3.5" ry="5"/><ellipse cx="27" cy="18" rx="3.5" ry="5" transform="rotate(23 27 18)"/></g>';
+const kid='<path fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" d="M63 21L57 34M63 23L72 33M54 23L62 15L73 19"/><path d="M60 12L68 14L66 25L56 23Z" fill="#ffb926"/><circle cx="66" cy="7" r="6" fill="#ffd49d"/><path d="M59 8Q57 0 66 0Q72 0 73 5L65 4Z" fill="#9b451f"/>';
+const house='<path fill="#ffe4a0" d="M53 16L65 4L77 16V33H53Z"/><path stroke="#ff733c" stroke-width="5" fill="none" d="M50 17L65 3L80 17"/><path fill="#452d24" d="M60 33V24A5 5 0 0 1 70 24V33Z"/>';
+function icon(){
+  const home=state==="following";
+  control.setAttribute("aria-label",home?"Hund zur Hütte schicken":"Hund mitnehmen");
+  control.innerHTML='<svg aria-hidden="true" viewBox="0 0 82 38" width="82" height="38">'+paw+
+    '<path d="M33 20H46M41 14L47 20L41 26" stroke="#ffe150" fill="none" stroke-linecap="round" stroke-width="4"/>'+(home?house:kid)+'</svg>';
 }
-
+export function sendDogHome(){
+  if(state==="following"){
+    state="returning";
+    // Only retrace the part the dog has already run.
+    trail.length=cursor;
+    icon();
+  }
+  control.hidden=true;
+}
+control.onclick=()=>{
+  if(state==="following"){sendDogHome();return}
+  if(state!=="yard"||control.hidden)return;
+  state="following";
+  trail.length=cursor=0;
+  trail.push(dog.position.clone());
+  icon();
+};
+icon();
+export function stableDog(scene:T.Scene,t:number,p:T.Vector3,walking=true){
+  if(!dog.parent)scene.add(dog);
+  const dt=Math.max(0,Math.min(.1,t-prevTime));prevTime=t;
+  if(!walking)sendDogHome();
+  if(state==="following"&&trail.length>1&&trail[trail.length-1].distanceTo(p)>12)sendDogHome();
+  if(state==="following"&&trail[trail.length-1].distanceToSquared(p)>.16)trail.push(p.clone());
+  let moved=0;
+  if(state==="yard"){
+    patrol=Math.max(0,t-lapStart)/23%1;
+    route.getPointAt(patrol,dog.position);
+    route.getTangentAt(patrol,tangent);
+    dog.rotation.y=Math.atan2(tangent.x,tangent.z);
+    if(t<lapStart){
+      const toward=Math.atan2(p.x-dog.position.x,p.z-dog.position.z)-dog.rotation.y;
+      dog.rotation.y+=Math.atan2(Math.sin(toward),Math.cos(toward))*T.MathUtils.smoothstep(lapStart-t,0,.47);
+    }else moved=dt*1.95;
+  }else{
+    const home=state==="returning";
+    let budget=dt*(home?7.3:7);
+    while(budget>0){
+      if(!home&&cursor>=trail.length-6&&p.distanceTo(dog.position)<1.65)break;
+      const next=home?trail[trail.length-1]:trail[cursor];
+      if(!next){
+        if(!home)break;
+        // Continue along the familiar forecourt loop to the kennel.
+        const step=Math.min(1-patrol,budget/route.getLength());
+        patrol+=step;
+        route.getPointAt(patrol,target);
+        if(patrol>=1-1e-6){
+          state="yard";lapStart=t+2;
+        }
+      }else target.copy(next);
+      tangent.subVectors(target,dog.position);
+      const d=tangent.length();
+      const keep=!home&&cursor===trail.length-1?1.52:0;
+      if(d>keep+.001){
+        const step=Math.min(d-keep,budget);
+        dog.position.addScaledVector(tangent,step/d);
+        dog.rotation.y=Math.atan2(tangent.x,tangent.z);
+        budget-=step;moved+=step;
+      }
+      if(!next||keep)break;
+      if(dog.position.distanceToSquared(next)<.00001){
+        if(home)trail.pop();else cursor++;
+      }else break;
+    }
+  }
+  const inYard=p.x>25&&p.x<50&&p.z>=-1.6&&p.z<9;
+  control.hidden=!walking || state==="returning" || (state==="yard"&&!inYard);
+  dog.visible=p.distanceToSquared(dog.position)<93**2;
+  gait+=Math.min(.63,moved*3.4);
+  if(dog.visible)pose(selected,gait,moved<.0001);
+}
 let portraits:HTMLCanvasElement[]=[];
 function makePortraits(renderer:T.WebGLRenderer){
   const studio=new T.Scene(),lens=new T.OrthographicCamera(-1.35,1.35,.95,-.95,.1,12);
@@ -195,6 +264,7 @@ export function chooseDog(renderer:T.WebGLRenderer,panel:HTMLElement,close:()=>v
     card.append(portraits[i],(i===selected?"✓ ":"")+name);
     card.onclick=()=>{
       selected=i;
+      state="yard";trail.length=cursor=0;icon();
       lapStart=performance.now()*.001+1.4;
       try{localStorage.setItem(storageKey,name);}catch{}
       close();

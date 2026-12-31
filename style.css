@@ -1324,3 +1324,5 @@ nav #full:active {background:#d54b21}
 .breeds canvas{width:100%;height:clamp(48px,15vh,110px);object-fit:contain;background:#c8eeea;border-radius:6px;pointer-events:none}
 @media(max-width:560px){.breeds{grid-template-columns:repeat(3,minmax(0,1fr))}}
 #panel .breeds .dogBack{justify-content:center;background:#152c42;font-size:16px}
+#roadHud #readouts #companion{background:linear-gradient(#117b92,#094562);border:2px solid #78f3ff;padding:4px 8px;box-shadow:0 3px 0 #092538}
+#companion svg{display:block;pointer-events:none}

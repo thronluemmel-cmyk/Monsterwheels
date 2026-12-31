@@ -1,5 +1,6 @@
+import {jet,mode as jetMode,pilot,launch,resetJet,returnJet} from "./eurofighter";
 import * as spiral from "./spiral";
-import {stableDog,chooseDog} from "./kennel";
+import {stableDog,chooseDog,sendDogHome} from "./kennel";
 import {deckAt, fitsDeck, type Deck} from "./world";
 import {beginSlide, endSlide, sliding, nearMouth, slideStep, slideCamera} from "./adventure";
 import {brakeForce,dirtGain,clock,helmets,autoIcon,handIcon} from "./controls";
@@ -119,6 +120,7 @@ let active: Car | undefined;
 let mount: (typeof mounts)[number] | undefined;
 let flying = false,
   magic = false;
+const inJet=()=>mount===jet;
 const isHeli = () => mount?.index === 4;
 import { life } from "./effects";
 import { bump, part } from "./world";
@@ -309,6 +311,7 @@ function destinations() {
   for (const [name, x, z, a] of [
     ["🏁 Boxengasse", 442, -429, pi / 2],
     ["Militärbasis · Haupttor", -255, -270, -pi/2],
+    ["Eurofighter · Startbahn", -445, -329, pi],
     ["Spielhalle", 83, -166, pi],
     ["Einsatzleitstelle", -33, -206, pi],
     ["WKST", -25, -317, pi],
@@ -584,6 +587,7 @@ const doors = [
 let door: (typeof doors)[number] | undefined;
 function visit() {
   if (!door || !portal.hidden) return;
+  sendDogHome();
   keys.clear();
   clearPad();
   drag = -1;
@@ -769,7 +773,7 @@ function service(root: T.Object3D, st: Condition, clean: boolean, field=false) {
 }
 function condition(dt: number) {
   const obj = current();
-  if (!obj) {
+  if (!obj || inJet()) {
     leaveStation();
     return;
   }
@@ -860,6 +864,7 @@ function awaken() {
 }
 ui("magic").onclick = awaken;
 function reset(returnCars = false) {
+  sendDogHome();
   landed=undefined;
   endSlide(mount?.root);
   leaveStation();
@@ -891,6 +896,7 @@ function reset(returnCars = false) {
     h.root.rotation.y = h.yaw = h===armyHeli ? pi/2 : 0;
     h.animate(0, 0, false);
   }
+  resetJet();
   if (returnCars) {
     for (const car of parked) car.root.removeFromParent();
     parked.clear();
@@ -952,6 +958,7 @@ function animal() {
   );
 }
 function change() {
+  if(inJet() && jetMode!=="parked"){returnJet();return;}
   if (sliding() || race.phase || afloat()) return;
   if (boating) {
     if (!nearPier() || Math.abs(speed) > 2) {
@@ -967,6 +974,7 @@ function change() {
     return;
   }
   if (!active && !mount && onPier() && nearPier()) {
+    sendDogHome();
     boating = true;
     heading = boat.rotation.y;
     speed = look = warning = 0;
@@ -1005,7 +1013,9 @@ function change() {
   }
   if (!active && (mount = animal())) {
     if (landed && mount.index === 1) magic = true;
-    hero.visible = !isHeli();
+    sendDogHome();
+    if(inJet())launch();
+    hero.visible = !isHeli()&&!inJet();
     mount.root.add(hero);
     hero.position.set(0, 0.94, 0);
     hero.rotation.y = 0;
@@ -1018,6 +1028,7 @@ function change() {
   if (!active) {
     active = nearby();
     if (!active) return;
+    sendDogHome();
     const seat = active.root.position;
     landed=undefined;
     upstairs=seat.y>.001 && Math.abs((spiral.level(seat.x,seat.z,seat.y)??-2)-seat.y)<.2;
@@ -1092,6 +1103,7 @@ const menu = showroom(renderer, (choice) => {
   change();
 });
 function openSelection() {
+  if(inJet()&&jetMode!=="parked")return;
   if (race.phase) return;
   if (lift) return;
   keys.clear();
@@ -1564,6 +1576,13 @@ function update(dt: number) {
     hero.rotation.y = heading;
     return;
   }
+  if(inJet()){
+    speed=pilot(dt,steer,drive,key("Space")-key("KeyF"));
+    heading=jet.yaw;
+    flying=jet.root.position.y>.1;
+    if(drag<0)look*=Math.exp(-dt*4);
+    return;
+  }
   if (mount) {
     ride(dt, steer, drive);
     return;
@@ -1740,7 +1759,7 @@ function draw() {
             ? 1.55
             : 1
           : 1.23;
-  const far = rescueView
+  const far = inJet()?22:rescueView
     ? 10
     : boating
       ? 8.3
@@ -1779,6 +1798,10 @@ function draw() {
     const space = camera.position.distanceTo(target);
     if (space < 6) camera.position.y += 6 - space;
   }
+  if(inJet()){
+    camera.position.set(p.x-22*Math.sin(angle),p.y+5+Math.tan(pitch)*12,p.z-22*Math.cos(angle));
+    target.y+=1.3;
+  }
   camera.lookAt(target);
   if (lift) {
     camera.position.set(0, 3.8, 0);
@@ -1791,12 +1814,12 @@ function draw() {
         ? 2.45
         : 1.32
       : mount
-        ? isHeli()
+        ? inJet()?3.2:isHeli()
           ? 1.85
           : 2.68
         : 1.81;
     camera.rotation.set(
-      0.16 - pitch - (active?.root.rotation.x || 0),
+      0.16 - pitch - (inJet()?jet.root.rotation.x:(active?.root.rotation.x || 0)),
       angle + pi,
       0,
       "YXZ",
@@ -1812,7 +1835,7 @@ function draw() {
   const time = performance.now() * 0.001;
   showGallery(p);
   animateTown(time, p);
-  stableDog(scene,time,p);
+  stableDog(scene,time,p,!active&&!boating&&!mount&&!flying&&!lift&&!landed&&!upstairs&&!race.phase);
   waterFrame(
     time,
     boating ? speed : 0,
@@ -1884,7 +1907,7 @@ function draw() {
         : isHeli()
           ? "Aussteigen"
           : "Absteigen"
-      : (horse.index === 4 ? "Einsteigen · " : "Aufsteigen · ") + horse.name;
+      : (horse.index >= 4 ? "Einsteigen · " : "Aufsteigen · ") + horse.name;
     if (mount && performance.now() < warning)
       action.textContent = flying
         ? "Freie Landefläche suchen"
@@ -1935,6 +1958,17 @@ function draw() {
       "WASD · Boot steuern   /   Leertaste · Bremsen   /   E · Am Steg ein- und aussteigen";
   }
   hud(p);
+  const lower=inJet()?"↓ Sinken":"↓ Landen",rise=inJet()?"↑ Steigen":"↑ Fliegen";
+  if(ui("lower").textContent!==lower){ui("lower").textContent=lower;ui("rise").textContent=rise;}
+  if(inJet()){
+    ui("zone").textContent={parked:"Militärbasis",roll:"Startlauf",climb:"Steigflug",cruise:"Eurofighter",
+      return:"Rückflug",approach:"Landeanflug",brake:"Ausrollen",taxi:"Zur Parkposition"}[jetMode];
+    ui("flight").hidden=jetMode!=="cruise";
+    action.hidden=jetMode!=="cruise"&&jetMode!=="parked";
+    action.textContent=jetMode==="parked"?"Aussteigen":"✈ Zur Landebahn";
+    ui("speed").textContent=Math.round(speed*3.6)+" km/h · "+Math.round(p.y)+" m";
+    document.querySelector("footer")!.textContent="A/D · Kurve   /   W/S · Tempo   /   Leertaste/F · Höhe   /   E · Rückflug oder aussteigen";
+  }
   if(landed) ui("zone").textContent=landed.garage?"Garagendach":"Hochhausdach";
   if (Math.hypot(p.x - 13, p.z - 316) < 17)
     ui("zone").textContent = "Pfadfinderlager";
@@ -2051,14 +2085,14 @@ function frame(now: number) {
             ? active.truck
               ? "v8"
               : "auto"
-            : isHeli()
+            : inJet() ? "jet" : isHeli()
               ? "rotor"
               : mount && !flying
                 ? "pony"
                 : undefined,
       speed,
       paused,
-      !!mount && !isHeli(),
+      !!mount && !isHeli() && !inJet(),
     );
   }
   if (!panel.hidden) {
@@ -2083,7 +2117,7 @@ function frame(now: number) {
     update(dt);
     remaining -= dt;
   }
-  const subject = active || (!isHeli() ? mount : undefined);
+  const subject = active || (!isHeli() && !inJet() ? mount : undefined);
   particles(
     elapsed,
     subject?.root,
