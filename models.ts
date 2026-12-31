@@ -1274,7 +1274,7 @@ function exhibit(i:number,x:number,y:number,z:number,yaw:number,scale:number){
 let slot=0;
 for(const side of [-1,1]){
   for(let n=-2;n<=2;n++){
-    exhibit([2,4,28,9,6,5,7,29,8,11][slot++],side*13.35,20.23,n*4.65,-side*1.35,.68);
+    if(side<0||Math.abs(n)===2)exhibit([2,4,28,9,6,5,7,29,8,11][slot++],side*13.35,20.23,n*4.65,-side*1.35,.68);
     exhibit(15+n+(side>0?5:0),n*4.5,20.25,side*13.5,side>0?pi:0,.56);
     exhibit([3,24,10,25,26][n+2],n*4.5,22.7,side*16.65,(side>0?pi:0)+.25,.56);
   }
@@ -1287,7 +1287,7 @@ for(const [geo,list] of instances){
 }
 instances.clear();
 export function showGallery(p:T.Vector3){
-  gallery.visible=p.y>8 && Math.hypot(p.x,p.z)<100;
+  gallery.visible=Math.hypot(p.x,p.z)<85 && (p.y>6 || Math.hypot(p.x,p.z)>25);
 }
 gallery.visible=false;
 

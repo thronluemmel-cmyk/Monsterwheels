@@ -1,3 +1,4 @@
+import {RoundedBoxGeometry} from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import * as T from "three";
 import { scene, part, batch, coast, lake, shore, clamp } from "./world";
 
@@ -153,196 +154,105 @@ export function sail(yaw: number, speed: number, dt: number) {
   return true;
 }
 
-// The coil clears the ramp, both garage entrances and the workshop.
-const dragon = new T.Group();
-scene.add(dragon);
-const emerald = 0x008349,
-  lime = 0x70ff14,
-  dark = 0x073834;
-const path = new T.CatmullRomCurve3(
-  [
-    [-11, 3, -16],
-    [-17, 7, -15],
-    [-19, 13, -5],
-    [-19, 15, 8],
-    [-15, 16, 16],
-    [0, 15, 20],
-    [17, 15, 16],
-    [19, 16, 1],
-    [19, 22, -16],
-    [0, 25, -23],
-    [-18, 24, -20],
-    [-20, 22, -4],
-    [-19, 22, 12],
-    [-13, 23, 19],
-    [-6, 24, 20],
-    [0, 25, 17],
-  ].map(
-    (a, i) =>
-      new T.Vector3(a[0], a[1] + Math.max(0, Math.min(11, (i - 8) * 3)), a[2]),
-  ),
-);
-const gem = new T.IcosahedronGeometry(1, 1),
-  spike = new T.ConeGeometry(1, 1, 7);
-const neon = new T.MeshStandardMaterial({
-  color: lime,
-  emissive: 0x55ff00,
-  emissiveIntensity: 1.75,
-});
-function scale(
-  parent: T.Group,
-  x: number,
-  y: number,
-  z: number,
-  w: number,
-  h: number,
-  d: number,
-  c: number,
-  geo: T.BufferGeometry = gem,
-) {
-  const m = part(parent, x, y, z, w, h, d, c, geo);
-  if (c === lime) m.material = neon;
+// The tail is also the centre line of the helicopter chute.
+const rex=new T.Group();
+scene.add(rex);
+const path=new T.CatmullRomCurve3([
+  [6,1,-24.5],[10,2,-24.6],[15,5,-24.6],[19,12,-22.6],
+  [21,18,-18],[20,23,-12],[18,26,-6],[16,27,1],[14,27.5,7],[12,29,11],[10,31,14]
+].map(([x,y,z])=>new T.Vector3(x,y,z)));
+const green=0x269453,belly=0xb9e777,mint=0x5ddd77,forest=0x105235,ink=0x142536;
+const sphere=new T.SphereGeometry(.5,16,12),tooth=new T.ConeGeometry(.5,1,7),
+  snout=new RoundedBoxGeometry(1,1,1,2,.19);
+const skins=new Map<number,T.MeshStandardMaterial>();
+function toy(g:T.Group,x:number,y:number,z:number,w:number,h:number,d:number,c:number,geo:T.BufferGeometry=sphere){
+  const m=part(g,x,y,z,w,h,d,c,geo);
+  if(!skins.has(c))skins.set(c,new T.MeshStandardMaterial({color:c,roughness:.36,metalness:.09}));
+  m.material=skins.get(c)!;
   return m;
 }
-for (let i = 0; i <= 106; i++) {
-  const u = i / 106,
-    p = path.getPointAt(u),
-    r = 0.21 + 1.62 * clamp(u * 4, 0, 1);
-  const q = new T.Quaternion().setFromUnitVectors(
-    new T.Vector3(0, 0, 1),
-    path.getTangentAt(u),
-  );
-  scale(
-    dragon,
-    p.x,
-    p.y,
-    p.z,
-    r,
-    r,
-    r + 1,
-    i % 3 === 0 ? 0x20cb39 : emerald,
-  ).quaternion.copy(q);
-  if (i % 2 === 0) {
-    scale(
-      dragon,
-      p.x,
-      p.y + r * 1.27,
-      p.z,
-      r * 0.54,
-      r * 1.78,
-      r * 0.52,
-      lime,
-      spike,
-    ).quaternion.copy(q);
-    for (const side of [-1, 1]) {
-      const v = new T.Vector3(side * r * 0.92, 0, 0).applyQuaternion(q).add(p);
-      scale(
-        dragon,
-        v.x,
-        v.y,
-        v.z,
-        0.23 * r,
-        0.34 * r,
-        0.85 * r,
-        lime,
-      ).quaternion.copy(q);
-    }
+const tailSkin=new T.TubeGeometry(path,76,1,14,false);
+const verts=tailSkin.attributes.position;
+const shades:number[]=[];
+for(let i=0;i<verts.count;i++){
+  const u=Math.floor(i/15)/76,center=path.getPointAt(u);
+  const n=new T.Vector3().fromBufferAttribute(verts,i).sub(center);
+  const r=.68+2.42*u+.085*Math.sin(110*u);
+  const v=n.clone().multiplyScalar(r).add(center);
+  verts.setXYZ(i,v.x,v.y,v.z);
+  shades.push(...new T.Color(n.y<-.46?belly:Math.floor(u*32)%4===0?0x208750:green).toArray());
+}
+tailSkin.setAttribute("color",new T.Float32BufferAttribute(shades,3));
+tailSkin.computeVertexNormals();
+const vinyl=new T.MeshStandardMaterial({vertexColors:true,roughness:.48});
+skins.set(-1,vinyl);
+rex.add(new T.Mesh(tailSkin,vinyl));
+for(let i=1;i<23;i++){
+  const u=i/24,p=path.getPointAt(u),r=.68+2.42*u;
+  const n=new T.Vector3(0,1,0).projectOnPlane(path.getTangentAt(u)).normalize();
+  p.addScaledVector(n,r+.18);
+  toy(rex,p.x,p.y,p.z,r*.63,r*.97,r*.68,forest,tooth).quaternion.setFromUnitVectors(new T.Vector3(0,1,0),n);
+}
+toy(rex,14.4,27.6,6.6,8.5,9.1,11,green).rotation.x=-.3;
+toy(rex,13.4,26.8,8.1,7,7.8,9,belly);
+toy(rex,11.8,30,11.4,6.6,8,7.6,green);
+const head=new T.Group(),jaw=new T.Group();
+rex.add(head);head.add(jaw);head.position.set(10,31,14);
+toy(head,0,1.66,0,8.55,7.48,7.88,green);
+toy(head,0,1.81,3.8,8.48,4.23,7.89,mint,snout).rotation.x=.067;
+toy(head,0,-.17,4,7.54,.48,7.52,0x762136,snout);
+toy(head,0,-1.03,1.14,6.9,3.55,1.7,0x4e1a31);
+jaw.position.set(0,-1.32,.63);
+toy(jaw,0,-.58,3.12,8.06,1.94,7.61,belly,snout);
+toy(jaw,0,.32,3.08,7.34,.53,7.4,0xab2844,snout);
+toy(jaw,0,.62,3.15,4.72,.59,5.75,0xf85b68);
+for(const s of [-1,1]){
+  // Hinged haunches, three toes and the two small clawed forearms.
+  const x=14.5+s*3.43;
+  toy(rex,x,26.35,5,4.5,7,5.47,green).rotation.x=-.47;
+  toy(rex,x,23.89,4.7,2.52,4.2,2.69,mint).rotation.x=.37;
+  toy(rex,x,22.26,5.78,3.95,1.77,5.17,green,snout);
+  for(let k=-1;k<=1;k++)toy(rex,x+k*1.14,22,8.51,.94,1.86,.93,white,tooth).rotation.x=1.86;
+  toy(rex,12+s*3.36,27.15,11.05,1.58,4.61,1.93,mint).rotation.x=-.52;
+  toy(rex,12+s*3.36,25.9,12.95,1.55,1.43,3.33,green);
+  for(const k of [-1,1])toy(rex,12+s*3.36+k*.4,25.43,14.39,.69,1.32,.67,white,tooth).rotation.x=2.53;
+  toy(head,s*3.04,4.01,2.4,2.51,2.84,2.34,forest);
+  toy(head,s*3.17,4.18,2.81,2.19,2.22,2.22,0xffc337);
+  toy(head,s*3.17,4.2,3.64,1.14,1.63,.88,ink);
+  toy(head,s*3,4.57,4.01,.44,.44,.31,white);
+  toy(head,s*2.99,5.17,2.83,3.32,1.13,2.61,mint).rotation.z=s*.32;
+  toy(head,s*2.35,3.4,6.23,1.26,.58,1.53,forest);
+  toy(head,s*2.35,3.6,6.36,.74,.46,.99,ink);
+  toy(head,s*2.67,1.96,7.66,1.15,.85,.39,forest);
+  toy(head,s*2.67,2.05,7.8,.72,.54,.27,ink);
+  toy(head,s*4.06,-.6,.59,.56,1.94,1.94,forest);
+  toy(head,s*4.36,-.6,.59,.29,1.12,1.12,0xffa722);
+  for(let k=0;k<5;k++){
+    toy(head,s*3.6,-.62,2+k*1.16,.9,k%2?1.09:1.55,.97,white,tooth).rotation.x=Math.PI;
+    toy(jaw,s*3.45,.77,1.8+k*1.08,.72,1.05,.8,white,tooth);
+  }
+  for(let k=0;k<3;k++){
+    toy(head,s*(.63+k*1.2),-.55,7.31,1.09,1.21+k*.23,1.12,white,tooth).rotation.x=Math.PI;
+    toy(jaw,s*(.52+k*1.14),.73,6.48,.78,.96,.78,white,tooth);
   }
 }
-const head = new T.Group();
-head.position.set(0, 36, 18);
-head.rotation.x = 0.39;
-dragon.add(head);
-scale(head, 0, 0, 0, 3.8, 3.35, 3.9, emerald);
-scale(head, 0, 0.13, 3, 3, 1.45, 3.24, 0x22db47);
-scale(head, 0, -1.23, 2.7, 2.8, 0.72, 2.8, dark);
-const jaw=new T.Group();
-jaw.position.set(0,-1.62,0);
-head.add(jaw);
-scale(jaw,0,-.63,2.75,2.8,.66,3,lime);
-scale(jaw,0,-.24,2.92,2.29,.34,2.56,0xa82255);
-for(const s of [-1,1]) for(let i=0;i<4;i++)
-  scale(jaw,s*(2.22-i*.17),.06,2.1+i*.84,.23,.95,.23,white,spike);
-batch(jaw);
-for (const s of [-1, 1]) {
-  scale(head, s * 2.78, 1.28, 1.9, 1.13, 0.91, 1.1, dark);
-  scale(head, s * 2.79, 1.29, 2.32, 0.97, 0.68, 1, lime);
-  scale(head, s * 2.8, 1.28, 3.27, 0.14, 0.54, 0.11, dark);
-  scale(head, s * 2.52, 2.1, 1.87, 1.75, 0.48, 1.32, emerald).rotation.z =
-    s * 0.39;
-  scale(head, s * 1.39, 0.94, 5.19, 0.47, 0.29, 0.49, dark);
-  const horn = scale(head, s * 3.1, 3.4, -1.2, 1.15, 6, 1.15, lime, spike);
-  horn.rotation.set(-0.72, 0, -s * 0.44);
-  for (let i = 0; i < 4; i++) {
-    scale(
-      head,
-      s * (2.5 - 0.14 * i),
-      -0.94,
-      2 + i * 0.93,
-      0.37,
-      1.43,
-      0.37,
-      white,
-      spike,
-    ).rotation.x = Math.PI;
-    scale(
-      head,
-      s * 3.47,
-      1 - i * 0.89,
-      -0.48,
-      0.78,
-      3.72,
-      0.88,
-      0x29dc50,
-      spike,
-    ).rotation.z = -s * 1.16;
-  }
-}
-batch(head);
-batch(dragon);
-const glow = new T.PointLight(0x71ff19, 135, 18);
-glow.position.set(0, 32, 17);
-dragon.add(glow);
-export function dragonFrame(t: number, p: T.Vector3) {
-  dragon.visible = p.lengthSq() < 240 * 240;
-  glow.visible = p.lengthSq() < 65 * 65;
+batch(head);batch(jaw);batch(rex);
+const bite=new T.Vector3(10,29.3,21.5);
+export function dinoFrame(t:number,p:T.Vector3){
+  rex.visible=p.lengthSq()<240*240;
   if(slideTime>=0)return;
-  jaw.rotation.x=0;
-  head.rotation.x = 0.39 + 0.045 * Math.sin(t * 1.3);
-  head.rotation.y = 0.18 * Math.sin(t * 0.72);
-  neon.emissiveIntensity = 1.6 + 0.37 * Math.sin(t * 2);
+  jaw.rotation.x=.25+.065*Math.sin(t*1.67)+.39*(1-T.MathUtils.smoothstep(p.distanceTo(bite),5,14));
+  head.rotation.x=.1+.033*Math.sin(t*1.3);
+  head.rotation.y=.095*Math.sin(t*.73);
 }
-// Soft halos around the luminous spines, independent of post-processing.
-const haloCanvas = document.createElement("canvas");
-haloCanvas.width = haloCanvas.height = 64;
-const ctx = haloCanvas.getContext("2d")!;
-const fade = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
-fade.addColorStop(0, "rgba(125,255,36,.66)");
-fade.addColorStop(0.4, "rgba(65,255,12,.26)");
-fade.addColorStop(1, "rgba(45,255,0,0)");
-ctx.fillStyle = fade;
-ctx.fillRect(0, 0, 64, 64);
-const points = [];
-for (let i = 8; i < 107; i += 2) {
-  const v = path.getPointAt(i / 106);
-  v.y += 2.75 * clamp(i / 26, 0, 1);
-  points.push(v);
+function cutaway(open:boolean){
+  for(const skin of skins.values()){
+    skin.transparent=open;
+    skin.depthWrite=!open;
+    skin.opacity=open?.24:1;
+    skin.needsUpdate=true;
+  }
 }
-dragon.add(
-  new T.Points(
-    new T.BufferGeometry().setFromPoints(points),
-    new T.PointsMaterial({
-      map: new T.CanvasTexture(haloCanvas),
-      size: 7,
-      blending: T.AdditiveBlending,
-      transparent: true,
-      depthWrite: false,
-    }),
-  ),
-);
-
-// A helicopter-only ride along the same arc-length curve as the dragon.
-const bite = new T.Vector3(0,31.9,22.4);
 const entrance = new T.Vector3();
 const landing = new T.Vector3();
 const spark = new T.Group();
@@ -364,6 +274,7 @@ export function endSlide(root?:T.Object3D){
     root.scale.setScalar(1);
     root.rotation.z=0;
   }
+  if(slideTime>=1.15)cutaway(false);
   slideTime=-1;
   spark.visible=false;
   jaw.rotation.x=0;
@@ -375,17 +286,15 @@ export function beginSlide(p:T.Vector3,exit:T.Vector3){
   landing.copy(exit);
 }
 function channel(u:number){
-  const pos=path.getPointAt(u);
-  const side=new T.Vector3(pos.x,0,pos.z).normalize();
-  return pos.addScaledVector(side,2.85*smooth(u,0,.24)).add(new T.Vector3(0,.27,0));
+  return path.getPointAt(u);
 }
 export function slideStep(dt:number,root:T.Object3D){
   const t=slideTime+=dt, p=root.position;
   head.rotation.y=0;
-  head.rotation.x=.39-.18*smooth(t,0,.38)+.18*smooth(t,.72,1.05);
-  jaw.rotation.x=1.04*(smooth(t,0,.32)-smooth(t,.63,.89));
-  glow.visible=true;
-  neon.emissiveIntensity=1.9+.36*Math.sin(6*t);
+  head.rotation.x=.1-.17*smooth(t,0,.38)+.17*smooth(t,.72,1.05);
+  jaw.rotation.x=.62+.34*smooth(t,0,.32)-.92*smooth(t,.63,.89);
+  if(t>=1.15 && t-dt<1.15)cutaway(true);
+  if(t>=8.56 && t-dt<8.56)cutaway(false);
   const size=1-.78*smooth(t,0,.69)+.78*smooth(t,8.48,9.52);
   root.scale.setScalar(size);
   const target=new T.Vector3();
@@ -424,7 +333,7 @@ export function slideStep(dt:number,root:T.Object3D){
 }
 export function slideCamera(camera:T.Camera,p:T.Vector3){
   const t=slideTime;
-  const offset=new T.Vector3(p.x,0,p.z).normalize();
+  const offset=new T.Vector3(Math.max(p.x,9),0,p.z).normalize();
   const far=1-smooth(t,.9,1.72);
   offset.multiplyScalar(10+4*far);
   offset.x+=7*far;

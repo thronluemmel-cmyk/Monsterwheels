@@ -1,3 +1,4 @@
+import {buildSpiral} from "./spiral";
 import {residents,sidewalk} from "./people";
 import { meadow } from "./meadow";
 import { daylight, terrainFinish, canopy, towerShade } from "./daylight";
@@ -598,7 +599,7 @@ export function deckAt(x:number,z:number){
 }
 export function fitsDeck(a:Deck,x:number,z:number,r:number) {
   if(Math.abs(x-a.x)>a.w-r || Math.abs(z-a.z)>a.d-r)return false;
-  if(a.garage && Math.abs(x)<4.1+r && Math.abs(z)<4.6+r)return false;
+
   if(a.x===-25 && a.z===-410){
     if(Math.hypot(x+25,z+406)<5.2+r)return false;
     if(Math.hypot(Math.abs(x+25)-6,z+410)<.9+r)return false;
@@ -869,6 +870,7 @@ for (const [x, z, yaw, label] of [
     );
   sign(fixed, label, x, 6.6, z, 15.6, 2.4, yaw, "#114677");
 }
+const navyBase=0x103e91;
 // Drive-through workshop
 box(0, 0.02, 0, 30, 0.04, 24, 0x717c82);
 box(0, 8.2, 0, 30, 0.4, 24, steel);
@@ -889,7 +891,7 @@ for(const side of [-1,1]){
   }
 }
 for (const s of [-1, 1]) {
-  block(15 * s, 0, 0.4, 24, 8, steel);
+  block(15 * s, 0, 0.4, 24, 8, navyBase);
   box(14.75 * s, 1.4, 0, 0.12, 0.55, 24, orange);
   brand(fixed,14.12*s,5.25,0,8.75,(-s*pi)/2);
   for (let z = -10; z <= 10; z += 5) {
@@ -1293,104 +1295,82 @@ for (const z of [bounds.north, bounds.south]) {
 }
 for(const z of [-413,-128])
   for(let x=-505;x<bounds.west;x+=5) barrier(x+2.5,z,5,false);
-function deckRail(x: number, z: number, len: number, alongZ = false) {
-  for (let d = -len / 2; d <= len / 2; d += 2)
-    box(
-      x + (alongZ ? 0 : d),
-      8.94,
-      z + (alongZ ? d : 0),
-      0.16,
-      1.08,
-      0.16,
-      steel,
-    );
-  for (const h of [0.3, 1.06])
-    box(x, 8.4 + h, z, alongZ ? 0.18 : len, 0.16, alongZ ? len : 0.18, orange);
-}
-deckRail(-15, -4.5, 15, true);
-deckRail(15, 0, 24, true);
-deckRail(0, 12, 30);
-deckRail(0, -12, 30);
-// The internal ramp occupies its own opening in the workshop floor.
-const aqua = 0x22cbe8,
-  red = 0xe74736,
-  teal = 0x16877d;
-const rise = 5.6,
-  run = 9,
-  inclination = Math.atan(rise / run);
-box(-5.5, 13.83, 0, 19, 0.34, 24, steel);
-for (const s of [-1, 1]) {
-  box(9.5, 13.83, s * 8.25, 11, 0.34, 7.5, steel);
-  if (s > 0) box(s * 14.8, 14, 0, 0.32, 11.2, 24, 0x405666);
-  else {
-    box(-14.8, 14, -4.5, 0.32, 11.2, 15, 0x405666);
-    box(-14.8, 16.8, 7, 0.32, 5.6, 10, 0x405666);
-  }
-  for (const z of [-11.8, -5, s > 0 ? 5 : 3, 11.8])
-    box(s * 14.5, 14, z, 0.52, 11.2, 0.52, 0x1b2c39);
-  for (const y of [s > 0 ? 8.7 : 14, 14.3, 19.5])
-    box(s * 15, y, 0, 0.25, 0.32, 24, orange);
-  for (const z of [-7, 0, 7])
-    for (const x of [-9, -2, 9]) {
-      if(z || x!==-2) box(x, 19.32, z, 5, 0.09, 0.36, white);
-      if (x < 0 || z !== 0) box(x, 13.57, z, 5, 0.09, 0.36, white);
+const aqua=0x22cbe8,red=0xe74736,teal=0x16877d;
+const blueFrame=0x125fd4, navyFrame=0x083584;
+buildSpiral(scene);
+for(const [i,y] of [8.4,14,19.8].entries()){
+  if(i)box(0,y-.2,0,30,.4,24,0x61758b);
+  box(15.45,y-.2,0,.9,.4,14,orange);
+  for(const s of [-1,1]){
+    box(0,y-.29,s*12,30.4,.53,.42,orange);
+    box(0,y-.14,s*12.23,30,.083,.045,0xffdb4d);
+    box(-15,y-.24,0,.38,.48,24.3,orange);
+    box(15,y-.24,0,.38,.48,24.3,orange);
+    if(i<2){
+      box(0,y+.53,s*11.88,30,1.05,.24,navyFrame);
+      box(0,y+1.09,s*11.88,30,.11,.29,orange);
+      box(14.86,y+.53,s*9.5,.24,1.05,5,blueFrame);
+      box(-14.86,y+.53,s*6,.24,1.05,12,blueFrame);
+      for(const x of [-9,0,9])box(x,y+5.1,s*6,5,.095,.34,white).material=railLight;
+      sign(fixed,i?"02  /  SERVICE":"01  /  WASCHSTRASSE",0,y+4.41,s*12.14,12,1.18,s<0?pi:0);
     }
-  box(0, 14.53, s * 11.9, 30, 1.06, 0.22, steel);
-  box(0, 15.08, s * 11.9, 30, 0.1, 0.24, orange);
-  box(0, 19.1, s * 11.9, 30, 1, 0.42, steel);
-  sign(fixed, "02  /  SERVICE", 0, 19.1, s * 12.14, 10, 1.22, s < 0 ? pi : 0);
-  sign(
-    fixed,
-    "01  /  WASCHHALLE",
-    0,
-    13.33,
-    s * 12.14,
-    10,
-    1.22,
-    s < 0 ? pi : 0,
-  );
+    box(15.7,y+2.35,s*6.86,.42,4.7,.45,blueFrame);
+    box(11.9,y+.035,s*5.82,7.8,.047,.19,orange);
+    for(const x of [6,10,14])
+      box(x,y+.046,s*.61,1.75,.045,.27,0xffcd28).rotation.y=-s*.69;
+  }
+  box(15.72,y+4.57,0,.42,1.25,14.18,navyFrame);
+  sign(fixed,["01   WASCHSTRASSE","02   SERVICE","03   AUTO-SHOW"][i],15.96,y+4.57,0,12.9,1.12,pi/2);
+  sign(fixed,i===2?"ZUR ABFAHRT":"WEITER NACH OBEN",15.45,y+4.57,0,12,1,-pi/2);
+  sign(fixed,["WASCHEN  →","SERVICE  →","DACH  →"][i],23.51,y+2.16,4.85,5.4,1,pi+.96,"#0b4189");
+}
+for(const side of [-1,1]){
+  // Blue lift towers with recessed bays and diagonal bracing.
+  for(const x of [-12.85,12.85]){
+    const z=side*10.48;
+    for(const dx of [-1.57,1.57]){
+      box(x+dx,10,z,.62,20,2.84,blueFrame);
+      box(x+dx,10,z+side*1.49,.18,20,.14,0x48aaff);
+      box(x+dx,1.27,z,1.02,2.54,3.17,navyFrame);
+    }
+    box(x,10,z-side*1.31,3.5,20,.28,navyFrame);
+    for(let k=0;k<8;k++){
+      const y=.42+k*2.42;
+      box(x,y,z,3.48,.24,2.98,blueFrame);
+      box(x,y+.08,z+side*1.51,2.67,.17,.12,0xffb521);
+      const paint=[0xff3d24,0xfbc321,0x17cab0,0x42a5ff][(k+(x>0?1:0))%4];
+      box(x,y+.65,z,2.26,.56,1.24,paint);
+      box(x,y+1.09,z,1.27,.45,1.15,glass);
+      box(x,y+1.31,z,1.38,.13,1.22,paint);
+      for(const a of [-1,1])box(x+a*.72,y+.42,z+side*.6,.61,.61,.21,black,stone);
+    }
+  }
+  for(const x of [-9,9]){
+    box(x,14,side*11.73,.46,12,.49,blueFrame);
+    box(x,10.06,side*11.73,.43,4.1,.46,blueFrame).rotation.z=Math.sign(x)*.68;
+  }
 }
 helipad(-7.65,19.8,0);
 helipad(7.65,19.8,0);
-// Workshop to sky deck, clear span between the two guard rails.
-for(const side of [-1,1]){
-  box(side*9.625,19.6,0,11.25,.4,24.5,steel);
-  box(0,19.6,side*8.375,8,.4,7.75,steel);
-  box(side*4,17.42,0,.14,.83,Math.hypot(9,5.8),orange).rotation.x=-Math.atan2(5.8,9);
-  box(side*4,20.23,0,.16,.86,9,steel);
-  box(side*4,20.7,0,.2,.1,9,aqua);
+box(20,20.23,7,8.2,.88,.25,orange);
+sign(fixed,"AUTO-SHOW  →",20,21,6.82,7,1.1,pi);
+for(const s of [-1,1]){
+  box(-20+s*4,2.22,9,.36,4.44,.36,blueFrame);
+  for(let k=0;k<4;k++)box(-20+s*4,.51+k*.74,9,.39,.27,.39,0xffcc24);
 }
-box(0,16.71,0,8,.32,Math.hypot(9,5.8),0x52667c).rotation.x=-Math.atan2(5.8,9);
-box(0,20.25,-4.5,8,.9,.16,orange);
-sign(fixed,"↑  AUTO-SHOW",0,18.55,-4.68,7,1.1,pi);
-for(let z=-3;z<=3;z+=2) for(const side of [-1,1]){
-  const m=box(.65*side,16.94+z*5.8/9,z,1.6,.035,.23,0xffd034);
-  m.rotation.set(-Math.atan2(5.8,9),side*.46,0);
-}
-box(13.45, 13.83, 0, 3.1, 0.34, 9, steel);
-box(8, 11.04, 0, 8, 0.32, Math.hypot(run, rise), 0x637886).rotation.x =
-  inclination;
-for (const x of [4, 12]) {
-  box(x, 11.2, 0, 0.18, 5.6, 9, steel);
-  box(x, 11.9, 0, 0.2, 0.22, Math.hypot(run, rise), orange).rotation.x =
-    inclination;
-  box(x, 14.56, 0, 0.19, 1.12, 9, steel);
-  box(x, 15.15, 0, 0.22, 0.11, 9, orange);
-}
-box(8, 14.55, 4.5, 8, 1.1, 0.22, steel);
-sign(fixed, "↑  SERVICE", 8, 13.35, 4.74, 7.5, 1.2);
-sign(fixed, "↓  WÄSCHE", 8, 18.3, -4.55, 7, 1, pi);
-for (let i = -3; i <= 3; i++)
-  for (const x of [6.6, 9.4])
-    box(x, 11.24 - (i * rise) / run, i, 0.25, 0.05, 0.79, white).rotation.x =
-      inclination;
-sign(fixed, "←  ZUM SERVICE", -7.5, 11.38, 11.65, 7, 1.12, pi);
-sign(fixed, "WERKSTATT  ←", 8, 16.75, -11.65, 7, 1.12);
-sign(fixed, "ZUR AUSFAHRT  →", 8, 11.38, 11.65, 7, 1.12, pi);
-for (const x of [-7.5, 8])
-  for (const k of [-1, 1]) box(x + k * 3, 10.05, 11.77, 0.12, 3.3, 0.12, steel);
-for (const k of [-1, 1]) box(8 + k * 3, 15.4, -11.77, 0.12, 2.8, 0.12, steel);
+sign(fixed,"AUFFAHRT  ↑",-20,4.64,9.3,8.5,1.05,0,"#083888");
+sign(fixed,"AUSFAHRT",-20,4.64,8.7,8.5,1.05,pi);
+for(let z=11;z<20;z+=3)for(const s of [-1,1])
+  box(-20+s*.76,.06,z,2,.048,.29,orange).rotation.y=-s*.61;
 // Drive-through wash tunnel with moving brushes and spray.
+function faceJunction(first:number,x:number){
+  const turn=new T.Quaternion().setFromAxisAngle(new T.Vector3(0,1,0),pi/2);
+  for(const item of fixed.children.slice(first)){
+    item.position.set(x+item.position.z,item.position.y,x-item.position.x);
+    item.quaternion.premultiply(turn);
+  }
+}
+const washStart=fixed.children.length;
 const brushes: T.Group[] = [];
 const barrel = new T.CylinderGeometry(0.5, 0.5, 1, 20);
 for (const s of [-1, 1]) {
@@ -1413,7 +1393,7 @@ for (const s of [-1, 1]) {
   const g = new T.Group();
   scene.add(g);
   brushes.push(g);
-  g.position.set(-7.5 + s * 2.34, 10.32, 0);
+  g.position.set(-7.5,10.32,-s*2.34);
   for (let j = 0; j < 14; j++) {
     const y = -1.52 + j * 0.235;
     part(g, 0, y, 0, 1.42, 0.235, 1.42, j % 2 ? aqua : 0x165ca2, barrel);
@@ -1433,6 +1413,7 @@ for (const s of [-1, 1]) {
   }
   batch(g);
 }
+faceJunction(washStart,-7.5);
 const spray = new T.Group();
 scene.add(spray);
 spray.visible = false;
@@ -1453,9 +1434,9 @@ const particle = new T.Object3D();
 export function washEffects(time: number, on: boolean, field=false) {
   spray.visible = on;
   if (!on) return;
-  spray.rotation.y=field?pi/2:0;
+  spray.rotation.y=pi/2;
   if(field) spray.position.set(-350,-8.4,-261.5);
-  else spray.position.set(0,0,0);
+  else spray.position.set(-7.5,0,-7.5);
   brushes.forEach((g, i) => (g.rotation.y = (i ? 1 : -1) * time * 6));
   for (const group of [foam, drops]) {
     for (let i = 0; i < group.count; i++) {
@@ -1481,6 +1462,7 @@ export function washEffects(time: number, on: boolean, field=false) {
   }
 }
 // Recessed drive-on lift and tool board.
+const serviceStart=fixed.children.length;
 for (const s of [-1, 1]) {
   const x = -8 + s * 3.1;
   box(x, 16, 0, 0.52, 4, 0.72, orange);
@@ -1493,6 +1475,7 @@ for (const s of [-1, 1]) {
   box(-8, 18.27, s * 2.4, 6.6, 0.94, 0.18, steel);
   sign(fixed, "HEBEBÜHNE", -8, 18.27, 2.52 * s, 6, 0.84, s < 0 ? pi : 0);
 }
+faceJunction(serviceStart,-8);
 box(-13.65, 14.75, 0, 1.5, 1.5, 10, red);
 box(-13.65, 15.56, 0, 1.8, 0.16, 10.4, 0xc0cbd2);
 box(-14.35, 17, 0, 0.18, 2.55, 10, 0x192833);
@@ -1719,16 +1702,6 @@ for (let i = 0; i < 400; i++) {
     continue;
   tree(x, z);
 }
-// Side ramp and rooftop display tiers
-for (const z of [3, 11]) {
-  for (let x = -39; x <= -15; x += 3)
-    box(x, (x + 39) * 0.35 + 0.53, z, 0.15, 1.06, 0.15, steel);
-  for (const h of [0.3, 1])
-    box(-27, 4.2 + h, z, 25.44, 0.15, 0.16, orange).rotation.z =
-      Math.atan(0.35);
-}
-box(-27, 4.04, 7, 25.44, 0.32, 8, steel).rotation.z = Math.atan(0.35);
-sign(fixed, "WÄSCHE ↑", -38, 5.7, 7, 7, 1, -pi / 2);
 // Layered enamel badge with swept flame tips on both approaches.
 const badgeCanvas=document.createElement("canvas");
 badgeCanvas.width=2048; badgeCanvas.height=320;
@@ -1752,8 +1725,8 @@ const enamel=new T.CanvasTexture(badgeCanvas);
 enamel.colorSpace=T.SRGBColorSpace;enamel.anisotropy=4;
 for(const side of [-1,1]){
   const plate=new T.Mesh(new T.PlaneGeometry(29,4.35),new T.MeshBasicMaterial({map:enamel,alphaTest:.35}));
-  plate.position.set(0,20.4,side*18.87);plate.rotation.y=side>0?0:pi;fixed.add(plate);
-  box(0,20.4,side*18.4,22,2.3,.46,steel);
+  plate.position.set(-7,31.2,12.7+side*.34);plate.rotation.y=side>0?0:pi;fixed.add(plate);
+  box(-7+side*7,26,12.7,.8,10,.64,orange).rotation.z=side*.19;
 }
 solids.push(
   [-75, -198.5, 1.2, 2.4, 3],
@@ -1765,11 +1738,16 @@ solids.push(
 for(const side of [-1,1]){
   box(0,19.6,side*13.7,30.5,.4,2.9,steel);
   for(const [depth,h] of [[13.52,20.25],[16.65,22.7]]){
-    box(0,(h+19.36)/2,side*depth,23,h-19.36,3.2,black);
-    box(0,h-.09,side*(depth-1.62),23,.15,.06,aqua);
+    box(0,h-.23,side*depth,23,.46,3.2,navyFrame);
+    if(h>21)for(const x of [-10.8,-5.7,0,5.7,10.8])
+      box(x,21,side*depth,.33,3.19,3.16,blueFrame);
+    for(const k of [-1,1])box(0,h-.09,side*(depth+k*1.62),23,.18,.06,orange);
   }
-  box(side*13.34,20,0,4,.45,24,black);
-  box(side*11.32,20.12,0,.06,.18,24,orange);
+  for(const k of [-1,1]){
+    const d=side>0?5.4:12;
+    box(side*13.34,20,k*(12-d/2),4,.45,d,navyFrame);
+    box(side*11.32,20.12,k*(12-d/2),.06,.18,d,orange);
+  }
 }
 // Civic buildings and the fashion district.
 const pink = 0xf747a8,

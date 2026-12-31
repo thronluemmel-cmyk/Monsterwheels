@@ -1,3 +1,4 @@
+import * as spiral from "./spiral";
 import {stableDog,chooseDog} from "./kennel";
 import {deckAt, fitsDeck, type Deck} from "./world";
 import {beginSlide, endSlide, sliding, nearMouth, slideStep, slideCamera} from "./adventure";
@@ -13,7 +14,7 @@ import { mix, startSound } from "./soundtrack";
 import { grip, slide, slip, printTracks } from "./drift";
 import { wildlife, spray } from "./wildlife";
 import { mudDepth, animateMud } from "./world";
-import { boat, moor, sail, waterFrame, dragonFrame } from "./adventure";
+import { boat, moor, sail, waterFrame, dinoFrame } from "./adventure";
 import { dock, shore } from "./world";
 let boating = false;
 function onPier() {
@@ -319,7 +320,7 @@ function destinations() {
     ["Feuerwehr", -68, -196, pi],
     ["Polizei", 75, -476, pi],
     ["Labor", -25, -396, pi],
-    ["Garage · Rampe", -44, 7, pi / 2],
+    ["Garage · Spirale", -20, 17, pi],
     ["Tribüne ansehen", 0, 72, pi],
     ...snacks.map(([x, z], i) => ["Imbiss " + (i + 1), x, z + 6, pi] as const),
   ] as const)
@@ -619,71 +620,35 @@ let roof = false, upstairs = false,
   workshop = false,
   washing = false,
   contact = false;
-function rampHeight(x: number) {
-  return clamp((x + 39) * 0.35, 0, 8.4);
+function inRamp(x:number,z:number){
+  return spiral.rampLevel(x,z,0)!==undefined;
 }
-function inRamp(x: number, z: number) {
-  return x >= -39 && x < -15 && z >= 3 && z <= 11;
-}
-function surface(p: T.Vector3) {
+function surface(p:T.Vector3){
   if(landed)return landed.y;
-  if (!upstairs) return ground(p.x, p.z);
-  if (roof) return 19.8;
-  if (workshop && Math.abs(p.x)<=4 && Math.abs(p.z)<=4.5)
-    return 14+(p.z+4.5)*5.8/9;
-  if (workshop) return 14;
-  if (p.x >= 4 && p.x <= 12 && Math.abs(p.z) <= 4.5)
-    return 8.4 + ((4.5 - p.z) * 5.6) / 9;
-  return rampHeight(p.x);
+  if(upstairs)return spiral.level(p.x,p.z,p.y) ?? p.y;
+  return ground(p.x,p.z);
 }
-function serviceAllowed(p: T.Vector3, x: number, z: number, r: number) {
-  if(landed)return fitsDeck(landed,x,z,r+.1);
-  const margin = r + 0.13;
-  const inLane = Math.abs(z - 7) <= 4 - margin;
-  if (upstairs) {
-    // A separate opening leads from the north side of the workshop to the roof.
-    if (workshop && Math.abs(x)<4+margin && Math.abs(z)<4.5+margin) {
-      if (Math.hypot(Math.abs(Math.abs(x)-4),Math.max(0,Math.abs(z)-4.5))<margin)
-        return false;
-      if (roof && z<4.5+margin && (p.z<4.5 || Math.abs(x)>4-margin)) return false;
-      if (!roof && p.z>4.5 && z<4.5+margin) return false;
-    }
-    if (roof) return Math.abs(x)<=11.3-margin && Math.abs(z)<=11.9-margin;
-    if (z < -12 + margin) return false;
-    if (x < -15 + margin) return !workshop && inLane;
-    // The upper landing is on the north side, the lower one on the south.
-    const lane = Math.abs(x - 8) <= 4 - margin;
-    if (Math.abs(x - 8) < 4 + margin && Math.abs(z) < 4.5 + margin) {
-      if (lane) {
-        if (workshop && p.z > 4.5 && z < 4.5 + margin) return false;
-
-        if (!workshop && z < -4.5 + margin && p.z < -4.5) return false;
-      } else if (
-        Math.hypot(
-          Math.max(0, Math.abs(x - 8) - 4),
-          Math.max(0, Math.abs(z) - 4.5),
-        ) < margin
-      )
-        return false;
-    }
-    if (workshop && x < -12.8 + r) return false;
-    for (const sign of [-1, 1]) {
-      const cx = (workshop ? -8 : -7.5) + 3.1 * sign;
-      if (Math.hypot(x - cx, Math.abs(z) - (workshop ? 0 : 3)) < r + 0.25)
-        return false;
-    }
-    if (Math.abs(x) > 15 - margin || z > 12 - margin) return false;
-    return true;
+function garageStep(p:T.Vector3,oldZ:number){
+  if(!upstairs){
+    if(oldZ<9 || p.z>=9 || Math.abs(p.x+20)>spiral.width || p.y>1)return;
+    upstairs=true;
+  }else if(p.y<.5 && p.z>=9 && Math.abs(p.x+20)<4.2){
+    upstairs=workshop=roof=false;
+    return;
   }
-  if (
-    Math.abs(z) < 3.3 + r &&
-    [52.05, 59.95, 62.05, 69.95].some((a) => Math.abs(a - x) < 0.65 + r)
-  )
-    return false;
-  if (x < -39 || x >= -15 || Math.abs(z - 7) > 4 + r) return true;
-  if (p.x < -39 && inLane) return true;
-  const headroom = r < 0.6 ? 2.16 : mount ? 3.1 : active?.truck ? 3.55 : 2.05;
-  return rampHeight(x - r) >= headroom + 0.36;
+  const h=surface(p);
+  roof=h>=19.79;
+  workshop=h>=13.99;
+}
+function serviceAllowed(p:T.Vector3,x:number,z:number,r:number){
+  if(landed)return fitsDeck(landed,x,z,r+.1);
+  if(upstairs){
+    if(p.y<.5&&Math.abs(x+20)<4.1-r&&z>=9&&p.z<9)return true;
+    return spiral.allowed(x,z,p.y,r+.08);
+  }
+  if(Math.abs(z)<3.3+r&&[52.05,59.95,62.05,69.95].some(a=>Math.abs(a-x)<.65+r))return false;
+  if(p.z>=9 && z<=9 && Math.abs(x+20)<=4.02-r)return true;
+  return spiral.clearance(x,z,0,r<.6?2.16:mount?3.1:active?.truck?3.55:2.05);
 }
 const parked = new Set<Car>();
 const racks = cars.map((car, i) => {
@@ -957,7 +922,7 @@ ui("stable").onclick = () => {
 };
 function free(x: number, z: number, r: number, onHoof = false) {
   const p = (active?.root || mount?.root || hero).position;
-  const y = onHoof ? ground(x, z) : p.y;
+  const y = landed?.y ?? (upstairs ? p.y : onHoof ? ground(x, z) : p.y);
   return (
     serviceAllowed(p, x, z, r) &&
     (race.phase !== "go" || inCircuit(x, z)) &&
@@ -1022,7 +987,7 @@ function change() {
       const a = heading + pi / 2 + (i * pi) / 8,
         x = p.x + (mount.radius + 0.83) * Math.sin(a),
         z = p.z + (mount.radius + 0.83) * Math.cos(a);
-      if (!free(x, z, 0.43) || Math.abs((landed?.y ?? ground(x, z)) - p.y) > 1) continue;
+      if (!free(x, z, 0.43) || Math.abs(surface(new T.Vector3(x,p.y,z)) - p.y) > 1) continue;
       mount.animate(0, 0, false);
       scene.add(hero);
       hero.visible = true;
@@ -1039,9 +1004,7 @@ function change() {
     return;
   }
   if (!active && (mount = animal())) {
-    upstairs =
-      inRamp(mount.root.position.x, mount.root.position.z) &&
-      mount.root.position.y >= rampHeight(mount.root.position.x) - 0.05;
+    if (landed && mount.index === 1) magic = true;
     hero.visible = !isHeli();
     mount.root.add(hero);
     hero.position.set(0, 0.94, 0);
@@ -1056,14 +1019,10 @@ function change() {
     active = nearby();
     if (!active) return;
     const seat = active.root.position;
-    roof = seat.y >= 19.79 && Math.abs(seat.x)<=15 && Math.abs(seat.z)<=12;
-    workshop =
-      seat.y >= 13.99 && Math.abs(seat.x) < 15 && Math.abs(seat.z) <= 12;
-    upstairs =
-      seat.y > 0 &&
-      ((inRamp(seat.x, seat.z) &&
-        Math.abs(seat.y - rampHeight(seat.x)) < 0.2) ||
-        (seat.y >= 8.39 && Math.abs(seat.x) <= 15 && Math.abs(seat.z) <= 12));
+    landed=undefined;
+    upstairs=seat.y>.001 && Math.abs((spiral.level(seat.x,seat.z,seat.y)??-2)-seat.y)<.2;
+    roof=upstairs&&seat.y>=19.79;
+    workshop=upstairs&&seat.y>=13.99;
     hero.visible = false;
     heading = active.yaw;
     look = 0;
@@ -1305,7 +1264,7 @@ function ride(dt: number, steer: number, drive: number) {
   const p = mount.root.position;
   if(isHeli() && flying && nearMouth(p)){
     // Stay on the asphalt beyond the tail and avoid occupied parking spots.
-    const exit=[[-4,-23],[3,-23],[-11,-23],[-17,-25],[0,-30],[6,-30],[-5,-32]]
+    const exit=[[2,-26],[-4,-25],[-11,-24],[-17,-25],[0,-30],[6,-30],[-5,-32]]
       .map(([x,z])=>new T.Vector3(x,ground(x,z),z))
       .find(q=>!blocked(q.x,q.z,mount!.radius,q.y) &&
         [...cars,...extras,...parked,...mounts].every(v=>v===mount ||
@@ -1320,6 +1279,11 @@ function ride(dt: number, steer: number, drive: number) {
   const sick = !isHeli() && (states.get(mount.root)?.damage ?? 0) >= 1;
   let climb = key("Space") - key("KeyF");
   if (sick) {
+    // A sick animal must return to street level, even if it sickens while on a roof.
+    if (landed) {
+      landed = undefined;
+      flying = true;
+    }
     climb = 0;
     if (flying) {
       if (!emergency) {
@@ -1329,6 +1293,7 @@ function ride(dt: number, steer: number, drive: number) {
               x = p.x + r * Math.sin(a),
               z = p.z + r * Math.cos(a);
             if (
+              !deckAt(x, z) &&
               !underRoof(x, z, 2) &&
               !inRamp(x, z) &&
               !dock(x, z) &&
@@ -1363,16 +1328,14 @@ function ride(dt: number, steer: number, drive: number) {
       }
     }
   } else emergency = undefined;
-  const onRamp = inRamp(p.x, p.z) && p.y >= rampHeight(p.x) - 0.08;
-
   if ((mount.canFly || magic) && climb > 0 && !flying) {
-    if (inRamp(p.x, p.z) && !onRamp) {
+    if (!landed && ((upstairs && !roof) || inRamp(p.x,p.z))) {
       speed = 0;
       warning = performance.now() + 900;
       mount.animate(dt, 0, false);
       return;
     }
-    if (!landed && underRoof(p.x, p.z, 0.65)) {
+    if (!landed && !roof && underRoof(p.x, p.z, 0.65)) {
       warning = performance.now() + 1200;
     } else {
       landed=undefined;
@@ -1393,16 +1356,11 @@ function ride(dt: number, steer: number, drive: number) {
     z = p.z + Math.cos(heading) * speed * dt;
   function clear(a: number, b: number, y: number) {
     return (
-      !(
-        inRamp(a, b) &&
-        y < rampHeight(a) - 0.001 &&
-        y + 3.45 > rampHeight(a)
-      ) &&
+      spiral.clearance(a,b,y,3.45) &&
       !blocked(a, b, mount!.radius, y) &&
       (!underRoof(a, b, isHeli() ? 3.72 : 0.65) ||
         y >= (Math.abs(a) < 19 && Math.abs(b)<16 ? 19.8 : 9.5)) &&
-      ((inRamp(a, b) && y >= rampHeight(a) - 0.001) ||
-        y > ground(a, b) + 3.5 ||
+      (y > ground(a, b) + 3.5 ||
         free(a, b, mount!.radius))
     );
   }
@@ -1411,7 +1369,7 @@ function ride(dt: number, steer: number, drive: number) {
       speed = 0;
       return;
     }
-    if (!upstairs) recoverFooting(p, heading + (speed < 0 ? pi : 0));
+    if (!upstairs && !landed) recoverFooting(p, heading + (speed < 0 ? pi : 0));
     const beforeX = p.x,
       beforeZ = p.z;
     moveAlongEdges(
@@ -1421,8 +1379,7 @@ function ride(dt: number, steer: number, drive: number) {
       hoofRadius,
       true,
     );
-    if (beforeX < -39 && inRamp(p.x, p.z)) upstairs = true;
-    if (p.x < -39) upstairs = false;
+    if(!landed)garageStep(p,beforeZ);
     if (Math.hypot(p.x - beforeX, p.z - beforeZ) < 0.00001) speed = 0;
   } else if (flying ? clear(x, z, p.y) : free(x, z, mount.radius)) {
     p.x = x;
@@ -1432,20 +1389,15 @@ function ride(dt: number, steer: number, drive: number) {
     else hitNow = true;
     speed = 0;
   }
-  const ramp = inRamp(p.x, p.z),
-    top = rampHeight(p.x);
-  const above = ramp && p.y >= top - 0.001;
-  const deck=flying && isHeli()?deckAt(p.x,p.z):undefined;
+  // All flying mounts use the same roof plane. Keep the rotor clearance for helicopters.
+  const deck = flying ? deckAt(p.x, p.z) : undefined;
   const overDeck=deck && p.y>=deck.y-.001;
-  const floor=overDeck ? deck.y : flying ? (above ? top : ground(p.x,p.z)) : surface(p);
+  const floor=overDeck ? deck.y : flying ? ground(p.x,p.z) : surface(p);
   if (flying) {
     let y = clamp(p.y + climb * 10 * dt, floor, 100);
-    if (ramp && !above && y + 3.45 > top) {
-      y = p.y;
-      if (climb > 0) impact();
-    }
     if(deck && overDeck && y<=deck.y+.001 && climb<=0){
-      const safe=fitsDeck(deck,p.x,p.z,deck.garage?3.2:3.35) &&
+      const clearance = isHeli() ? (deck.garage ? 3.2 : 3.35) : mount.radius + .25;
+      const safe = !sick && fitsDeck(deck,p.x,p.z,clearance) &&
         [...cars,...extras,...parked,...mounts].every(v=>v===mount ||
           v.root.position.distanceTo(p)>mount!.radius+v.radius);
       if(safe){
@@ -1469,11 +1421,9 @@ function ride(dt: number, steer: number, drive: number) {
       p.y <= floor + 0.001 &&
       climb <= 0 &&
       !overDeck && !underRoof(p.x, p.z, 0.65) &&
-      ((above && Math.abs(p.z - 7) <= 4 - mount.radius) ||
-        (!above && free(p.x, p.z, mount.radius, !isHeli())))
+      free(p.x,p.z,mount.radius,!isHeli())
     ) {
-      flying = false;
-      upstairs = above;
+      flying = upstairs = false;
       emergency = undefined;
     }
   }
@@ -1524,7 +1474,7 @@ function moveAlongEdges(
     p.x += bx;
     p.z += bz;
   }
-  if ((active || onHoof) && fraction < 0.65) {
+  if ((active || (onHoof && !landed)) && fraction < 0.65) {
     if (Math.abs(speed) > 2.2) impact();
     else hitNow = true;
   }
@@ -1651,6 +1601,13 @@ function update(dt: number) {
           : clamp(speed / 4, -1, 1)) *
         (2.2 - Math.abs(speed) * 0.025);
     }
+    if(upstairs && Math.abs(steer)<.16){
+      if(roof && p.x>13 && p.z>=-4.4 && p.z<6 && speed>0 && Math.cos(active.yaw)>-.28){
+        // The last turn feeds into the exhibition instead of a dead end.
+        const turn=Math.atan2(10-p.x,-p.z)-active.yaw;
+        active.yaw+=clamp(Math.atan2(Math.sin(turn),Math.cos(turn)),-2.14*dt,2.14*dt);
+      }else active.yaw=spiral.assist(p,active.yaw,speed,dt);
+    }
     heading = active.yaw;
     if (drag < 0) look *= Math.exp(-4 * dt);
     const asphalt =
@@ -1674,8 +1631,7 @@ function update(dt: number) {
     walk(phase, moving);
   }
   const r = active?.radius ?? 0.39;
-  const oldX = p.x,
-    oldZ = p.z;
+  const oldZ = p.z;
   moveAlongEdges(p, x, z, r);
   if (race.phase === "go") {
     lapStep(dt);
@@ -1699,16 +1655,8 @@ function update(dt: number) {
     else printTracks(p, heading, active.wheels);
   }
   if(landed && !active){p.y=landed.y+.05;return;}
-  if (oldX < -39 && inRamp(p.x, p.z)) upstairs = true;
-  if (p.x < -39) upstairs = false;
-  if (workshop && Math.abs(p.x)<=4) {
-    if (!roof && oldZ<=4.5 && p.z>4.5) roof=true;
-    else if (roof && oldZ>4.5 && p.z<=4.5) roof=false;
-  }
-  if (upstairs && !roof && p.x >= 4 && p.x <= 12) {
-    if (!workshop && oldZ >= -4.5 && p.z < -4.5) workshop = true;
-    else if (workshop && oldZ < -4.5 && p.z >= -4.5) workshop = false;
-  }
+  const wasAbove=upstairs;
+  garageStep(p,oldZ);
   let floor = surface(p);
   if (!active) {
     // Feet stay at the surface of mud, while tyres can sink into it.
@@ -1732,7 +1680,7 @@ function update(dt: number) {
   const prev = p.y;
   vy -= 22 * dt;
   p.y += vy * dt;
-  if (upstairs || (oldX >= -39 && p.x < -39 && Math.abs(p.z - 7) < 4)) {
+  if (upstairs || wasAbove) {
     p.y = floor;
     vy = 0;
   } else if (p.y <= floor) {
@@ -1741,13 +1689,8 @@ function update(dt: number) {
   }
   const sin = Math.sin(heading),
     cos = Math.cos(heading);
-  const slope = (a: number, b: number) =>
-    Math.atan2(ground(p.x + a, p.z + b) - ground(p.x - a, p.z - b), 2);
-  const internal =
-    upstairs && !workshop && Math.abs(p.x - 8) <= 4 && Math.abs(p.z) <= 4.5;
-  const incline = internal ? Math.atan(5.6 / 9) :
-    workshop && !roof && Math.abs(p.x)<=4 && Math.abs(p.z)<=4.5 ? -Math.atan(5.8/9) : 0;
-  const west = upstairs && inRamp(p.x, p.z) ? 0.337 : 0;
+  const sample=(x:number,z:number)=>upstairs ? spiral.level(x,z,p.y)??floor : ground(x,z);
+  const slope=(a:number,b:number)=>Math.atan2(sample(p.x+a,p.z+b)-sample(p.x-a,p.z-b),2);
   const rot = active.root.rotation;
   rot.y = heading;
   rot.x = T.MathUtils.damp(
@@ -1755,17 +1698,13 @@ function update(dt: number) {
     p.y > floor + 0.05
       ? -Math.atan2(vy, Math.abs(speed) + 1)
       : -slope(sin, cos) +
-          Math.atan2(heights[0] + heights[2] - heights[1] - heights[3], 6.16) +
-          cos * incline -
-          sin * west,
+          Math.atan2(heights[0] + heights[2] - heights[1] - heights[3], 6.16),
     10,
     dt,
   );
   rot.z = T.MathUtils.damp(
     rot.z,
     slope(cos, -sin) +
-      sin * incline +
-      cos * west +
       Math.atan2(heights[2] + heights[3] - heights[0] - heights[1], 5.6),
     10,
     dt,
@@ -1817,27 +1756,16 @@ function draw() {
   const dir = new T.Vector3(
     -Math.sin(angle),
     (rescueView ? Math.max(0.56, Math.tan(pitch)) : Math.tan(pitch)) +
-      (workshop && !roof && Math.abs(p.x)<4 && Math.abs(p.z)<5 ? Math.max(0,-Math.cos(angle)*.55) : upstairs && !workshop && Math.abs(p.x - 8) < 4 && Math.abs(p.z) < 5
-        ? Math.max(0, Math.cos(angle) * 0.55)
-        : 0),
+      (upstairs && inRamp(p.x,p.z) ? .08 : 0),
     -Math.cos(angle),
   );
   camera.position.copy(target).addScaledVector(dir, 0.25);
   for (let i = 0.3; i <= far + 0.01; i += 0.2) {
     const q = target.clone().addScaledVector(dir, i);
     if (
-      (upstairs &&
-        (!roof && ((q.y > 19.12 && !(workshop && Math.abs(q.x)<4 && (Math.abs(q.z)<4.5 || p.y>17))) ||
-          (!workshop &&
-            q.y > 13.45 &&
-            !(Math.abs(q.x - 8) < 4 && Math.abs(q.z) < 4.5) &&
-            p.y < 11) ||
-          (Math.abs(q.x - 8) < 4 &&
-            Math.abs(q.z) < 4.5 &&
-            q.y < 8.6 + ((4.5 - q.z) * 5.6) / 9)))) ||
-      (!upstairs &&
-        inRamp(q.x, q.z) &&
-        Math.abs(q.y - rampHeight(q.x) + 0.16) < 0.36) ||
+      (upstairs && !roof && Math.abs(q.x)<15 && Math.abs(q.z)<12 &&
+        q.y>(workshop?19.23:13.45)) ||
+      !spiral.clearance(q.x,q.z,q.y-.28,.48) ||
       blocked(q.x, q.z, 0.18, q.y, false, false, reef()) ||
       (flying &&
         underRoof(q.x, q.z) &&
@@ -1897,7 +1825,7 @@ function draw() {
   camping(time, p);
   audience(time, p);
   spray(time, active, speed);
-  dragonFrame(time, p);
+  dinoFrame(time, p);
   ui("zone").textContent =
     p.z > 526 && shore(p.x, p.z) < 55
       ? boating
@@ -1909,12 +1837,11 @@ function draw() {
         ? "Stadtpark"
         : p.x > 230 && p.z > 15 && p.z < 460
           ? "Bergpass"
+          : upstairs && inRamp(p.x,p.z) ? (spiral.landing(p.y)<0?"Spiralrampe":
+            ["Waschstraße","Service","Auto-Show"][spiral.landing(p.y)]+(Math.cos(heading)>0?" →":" ←"))
           : roof ? "3. OG · Autoausstellung" : workshop
             ? "2. OG · Werkstatt"
-            : upstairs
-              ? Math.abs(p.x - 8) < 4 && Math.abs(p.z) <= 4.5
-                ? "Rampe · Service"
-                : "1. OG · Waschhalle"
+            : upstairs ? "1. OG · Waschstraße"
               : Math.abs(p.z) < 6 && p.x > 51 && p.x < 71
                 ? p.x < 61
                   ? "Pflegeplatz"
@@ -1961,7 +1888,7 @@ function draw() {
     if (mount && performance.now() < warning)
       action.textContent = flying
         ? "Freie Landefläche suchen"
-        : underRoof(p.x, p.z, 0.65)
+        : !landed && !roof && underRoof(p.x, p.z, 0.65)
           ? "Erst ins Freie reiten"
           : "Anhalten und Platz suchen";
   }
@@ -2017,8 +1944,8 @@ function draw() {
     visible = model.visible;
   if(sliding()){
     slideCamera(camera,p);
-    ui("zone").textContent="Drachenrutsche";
-    ui("status").textContent="Drachenrutsche";
+    ui("zone").textContent="Dino-Rutsche";
+    ui("status").textContent="Dino-Rutsche";
     ui("speed").textContent="";
     action.hidden=ui("flight").hidden=ui("interact").hidden=true;
   }
@@ -2040,7 +1967,7 @@ async function prepareStart(){
   // Prepare only materials in the initial view. A scratch scene references
   // meshes without reparenting them or changing gameplay state.
   const origin=hero.position;
-  dragonFrame(0,origin);
+  dinoFrame(0,origin);
   animateTown(0,origin);
   wildlife(0,origin);
   camping(0,origin);

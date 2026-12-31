@@ -1,4 +1,8 @@
-# Monster Wheels · 0.19.0
+# Monster Wheels · 0.20.0
+
+0.20.0 bringt die äußere Spiralrampe mit Abzweigen zu Waschstraße, Service und Autoausstellung. An der Westseite neben dem Heliport beginnt die Auffahrt. Mit dem Hubschrauber am T-Rex-Maul beginnt die Rutsche durch den Schwanz zur Straße.
+
+0.19.1 erlaubt Einhörnern, Pegasus und Alihörnern das Landen, Reiten und erneute Abheben auf der Ultimativen Garage und auf Hochhausdächern. Die Drachenrutsche bleibt Hubschraubern vorbehalten.
 
 0.19.0 bringt eine Hundehütte mit Futter und Wasser auf den Vorplatz des Reitstalls. Zu Fuß an der Hütte lässt sich der Golden Retriever gegen zehn weitere Rassen austauschen. Die Auswahl wird lokal gespeichert.
 
@@ -42,7 +46,7 @@ In Version 0.6.1 hat der See Buchten und Landzungen. Robben und Capybaras wechse
 
 Neu in 0.6.0 sind der leuchtende Garagendrache, die erweiterte Spielwelt, der Bergpass und der See. „↺ See“ bringt dich direkt zum Steg. Mit E oder dem gelben Knopf einsteigen und zum Aussteigen am Steg anhalten. Der Pfeil zeigt zum Steg zurück. Fahrzeuge und Reittiere verwenden dieselben halbierten Raten für Schmutz und Schäden bzw. Krankheit.
 
-Die Stadt-Rampe führt zur Waschhalle. Hinter der Wäsche nach links fahren, dann die zweite Rampe in Gegenrichtung zur Werkstatt nehmen. Über die Hebebühne fahren, um Schäden zu beheben. Bei 100 % Defekt halbiert sich die Höchstgeschwindigkeit. Schmutz sammelt sich auf Matsch schneller als auf Gras und Asphalt. Pflegeplatz und Tierarztpraxis liegen ebenerdig neben dem Stall. Zum Reinigen oder Behandeln durch die passende Station reiten.
+Die Auffahrt beginnt neben dem Heliport. Zum Hochfahren geradeaus Gas geben. Auf der ersten Etage rechts zur Wäsche einbiegen, auf der zweiten rechts zur Werkstatt. Wer weiterfährt, erreicht die Dachausstellung. Über die Hebebühne fahren, um Schäden zu beheben. Bei 100 % Defekt halbiert sich die Höchstgeschwindigkeit. Schmutz sammelt sich auf Matsch schneller als auf Gras und Asphalt. Pflegeplatz und Tierarztpraxis liegen ebenerdig neben dem Stall. Zum Reinigen oder Behandeln durch die passende Station reiten.
 Beim Start passt sich die 3D-Figur sofort an deine Auswahl an. Zum Drehen mit dem Finger oder der Maus ziehen.
 Freies 3D-Fahren im Browser. In der Garage stehen die Monstertrucks Titan und Vortex vor dem Offroad-Tor. Dreh dich zum City-Tor um, um den Neon-Renner Pulse oder das Muscle-Car Fury zu nehmen. Alle Fahrzeuge dürfen durch beide Tore.
 
@@ -95,4 +99,4 @@ Wähle unter „Helis“ Lifeguard, Falke oder Seestern. Du sitzt direkt am Land
 
 ## 0.5
 C wechselt die Ansicht. E öffnet am Eingang das Gruselhaus oder REVIER bzw. den WKST-Katalog. Zurück über das Logo. Die eingebettete Kinder-Edition nutzt die veröffentlichten Dateien von gruselhaus-albersdorf.de. Bei neuen Dateinamen die Verweise in public/kids.html aktualisieren. WKST ist eine lokale Produktauswahl ohne Checkout, da die Shopseite das Einbetten verbietet.
-Die Rampe auf der Stadtseite führt zu Wäsche und Reparatur. Pflege und Tierarzt stehen östlich vom Stall. Nach der Fahrzeugauswahl E zum Einsteigen drücken. Der Startbildschirm speichert keine Daten.
+Die Spirale am Heliport führt zu Wäsche und Reparatur. Pflege und Tierarzt stehen östlich vom Stall. Nach der Fahrzeugauswahl E zum Einsteigen drücken. Der Startbildschirm speichert keine Daten.
