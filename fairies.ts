@@ -43,8 +43,9 @@ batch(grove);
 const names=["Rosa","Luna","Sunny","Minze","Iris","Ruby","Perla","Sky","Flora","Mira"];
 const colors=["#ff3994","#9865ff","#ffbd09","#1bdbb3","#3574ff","#ff394f","#f4edff","#4fd6ff","#8fe933","#ff7935"];
 const key="monster-wheels.fairy";
+const all=names.length;
 let chosen=-1,last=0;
-try{chosen=names.indexOf(localStorage.getItem(key) || "")}catch{}
+try{const saved=localStorage.getItem(key);chosen=saved==="*"?all:names.indexOf(saved||"")}catch{}
 function portrait(color:string,i:number){
  const pic=document.createElement("canvas");pic.width=pic.height=256;
  const c=pic.getContext("2d")!;
@@ -90,7 +91,7 @@ const fairies=colors.map((color,i)=>{
 export function fairyMenu(panel:HTMLElement,close:()=>void){
  function select(i:number){
   chosen=i;last=0;
-  try{localStorage.setItem(key,names[i]||"")}catch{}
+  try{localStorage.setItem(key,i===all?"*":names[i]||"")}catch{}
   close();
  }
  const grid=document.createElement("div");grid.className="fairyGrid";
@@ -99,9 +100,16 @@ export function fairyMenu(panel:HTMLElement,close:()=>void){
   b.style.setProperty("--fairy",colors[i]);b.setAttribute("aria-pressed",String(chosen===i));
   b.append(pic,(chosen===i?"✓ ":"")+names[i]);b.onclick=()=>select(i);grid.append(b);
  });
- panel.append(grid);
+ const group=document.createElement("button");
+ group.className="fairyAll";group.setAttribute("aria-pressed",String(chosen===all));
+ const strip=document.createElement("canvas");strip.width=704;strip.height=108;
+ const ctx=strip.getContext("2d")!;
+ fairies.forEach(({pic},i)=>ctx.drawImage(pic,i*66,0,108,108));
+ group.append(strip,chosen===all?"✓ Alle 10":"Alle 10");
+ group.onclick=()=>select(all);
+ panel.append(group,grid);
  if(chosen>=0){
-  const home=document.createElement("button");home.textContent="🌳 "+names[chosen]+" bleibt am Baum";
+  const home=document.createElement("button");home.textContent=chosen===all?"🌳 Alle bleiben am Baum":"🌳 "+names[chosen]+" bleibt am Baum";
   home.onclick=()=>select(-1);panel.append(home);
  }
  panel.scrollTop=0;
@@ -111,21 +119,24 @@ export function fairyFrame(t:number,p:T.Vector3,heading:number,reach:number,heig
  const near=Math.hypot(p.x-treeX,p.z-treeZ)<95;
  grove.visible=near;
  fairies.forEach(({sprite},i)=>{
-  const follows=i===chosen;
+  const flock=chosen===all,follows=flock||i===chosen;
   sprite.visible=near||follows;
   if(!sprite.visible)return;
   const phase=t*2.7+i*2.4;
   if(follows){
-   const side=reach*.73;
-   aim.set(p.x-reach*Math.sin(heading)+side*Math.cos(heading),
-    p.y+height+.17*Math.sin(phase),p.z-reach*Math.cos(heading)-side*Math.sin(heading));
+   const row=i>>1;
+   const side=flock?(i%2?1:-1)*reach*(.62+row*.239+.036*Math.cos(phase)):reach*.73;
+   const trail=flock?reach*(.68+row*.103):reach;
+   const lift=flock?reach*(.12+row*.058+(row%2)*.34+.055*Math.sin(phase)):.17*Math.sin(phase);
+   aim.set(p.x-trail*Math.sin(heading)+side*Math.cos(heading),
+    p.y+height+lift,p.z-trail*Math.cos(heading)-side*Math.sin(heading));
    if(!last||sprite.position.distanceTo(aim)>reach+6)sprite.position.copy(aim);
    else sprite.position.lerp(aim,1-Math.exp(-18*(t-last)));
   }else{
    const a=t*.49+i*Math.PI/5,r=2.65+.32*Math.sin(phase*.47);
    sprite.position.set(treeX+r*Math.sin(a),y+2.63+.94*Math.sin(i*4.3+t*.81)+.21*Math.sin(phase),treeZ+r*Math.cos(a));
   }
-  const size=follows?Math.max(.94,.31*reach):.88;
+  const size=!follows?.88:flock?Math.max(.59,.325*reach):Math.max(.94,.31*reach);
   sprite.scale.set(size*(.93+.07*Math.sin(13*t+i)),size,1);
   sprite.material.rotation=.12*Math.sin(phase);
  });

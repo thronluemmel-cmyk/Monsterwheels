@@ -788,12 +788,48 @@ for (let x = -200; x <= 200; x += 50) {
       }
       continue;
     }
+    const clinic=a===-125 && z===-130;
     sidewalk(a+((a+z/2)%4===0?16.25:-16.25),z);
-    box(a, 0.115, z, 34, 0.23, 24, 0xa7aab0);
-    solids.push([a, z, 16.3, 11.25, 1.3]);
+    if(clinic){
+      box(a-8.5,.115,z,17,.23,24,0xa7aab0);
+      solids.push([a-8.5,z,8,11.25,1.3]);
+      box(a+8.5,.012,z,17,.024,24,0x768390);
+    }else{
+      box(a, 0.115, z, 34, 0.23, 24, 0xa7aab0);
+      solids.push([a, z, 16.3, 11.25, 1.3]);
+    }
     for (const s of [-1, 1]) {
       const b = a + s * 7.7,
         h = 8 + Math.floor(rand() * 10) * 3;
+      if(clinic && s===1){
+        // Recess the east tower to leave an open ambulance apron at road level.
+        rand();
+        const teal=0x027b91, coral=0xea392c, front=z+3;
+        block(b,z-3,13,12,19,0xe5f2f6);
+        towerDeck(b,z-3,19,6.5,6);
+        for(let level=7;level<19;level+=3){
+          box(b,level,z-3,13.13,1.8,12.14,glass).material=facade;
+          box(b,level-.97,z-3,13.32,.19,12.3,teal);
+          for(let k=-2;k<=2;k++)box(b+k*2.35,level,front+.1,.12,1.8,.12,white);
+        }
+        for(const a of [-1,1]){
+          box(b+a*5.87,9.5,front+.12,.8,19,.48,teal);
+          box(b+a*2.75,1.73,front+.09,4.92,3.35,.17,glass);
+          box(b+a*1.04,1.62,front+.22,2,3.19,.08,0x52bbd5);
+          box(b+a*.17,1.34,front+.32,.065,.75,.07,white);
+          box(b+a*2.5,1.15,front+.29,4.94,.18,.05,white);
+          box(b+3.1+a*1.72,.035,z+8.8,.115,.045,6.38,white);
+          box(b-2+a*2.43,1.98,front+2.48,.21,3.96,.21,steel);
+        }
+        box(b,4.05,front+1.23,11.67,.42,2.88,teal);
+        sign(fixed,"NOTAUFNAHME",b-2,3.96,front+2.71,5.17,.82,0,"#c52622");
+        sign(fixed,"KRANKENHAUS",b,5.31,front+.33,10.75,1.48,0,"#00637e");
+        box(b,13,front+.28,5.1,5.1,.38,white);
+        box(b,13,front+.53,4.12,1.36,.18,coral);
+        box(b,13,front+.53,1.36,4.12,.18,coral);
+        for(let k=0;k<5;k++)box(b-1.6,.04,z+7+k*1.1,3.31,.04,.48,white);
+        continue;
+      }
       block(
         b,
         z,
@@ -834,7 +870,7 @@ for (let x = -200; x <= 200; x += 50) {
       box(a + 15 * s, 2.7, z - 10 * s, 0.17, 5.4, 0.17, steel);
       box(a + 15 * s, 5.4, z - 10 * s, 1.7, 0.2, 0.6, white);
     }
-    sign(
+    if(!clinic)sign(
       fixed,
       ["TURBO", "APEX", "MOTOR CO."][((-z - 50) / 40) % 3],
       a + 7,

@@ -13,7 +13,7 @@ import { camping } from "./camp";
 import { audience } from "./grandstand";
 import { roam } from "./nature";
 import { play } from "./arcade";
-import { engine, patrol, extras, armyHeli } from "./models";
+import { engine, patrol, extras, ambulance, armyHeli } from "./models";
 import { sirenActive, dispatch, clearCall, stepCall, respond } from "./rescue";
 import "./updates";
 import { mix, startSound } from "./soundtrack";
@@ -331,6 +331,7 @@ function destinations() {
     ["Pfadfinderlager", 13, 329, pi],
     ["Aquarium", 120, 547, pi],
     ["See-Shop", 146, 537, pi],
+    ["🚑 Krankenhaus", -117.55, -121.4, pi/2],
     ["Feuerwehr", -68, -196, pi],
     ["Polizei", 75, -476, pi],
     ["Labor", -25, -396, pi],
@@ -1815,7 +1816,7 @@ function draw() {
   indicators();
   const p = (mount?.root || active?.root || hero).position,
     angle = heading + look;
-  const rescueView = active === engine || active === patrol || !!active?.root.userData.army;
+  const rescueView = active === engine || active === ambulance || active === patrol || !!active?.root.userData.army;
   const target = p.clone();
   target.y += rescueView
     ? 2.45
@@ -2044,6 +2045,7 @@ function draw() {
   if(landed) ui("zone").textContent=landed.garage?"Garagendach":"Hochhausdach";
   if (Math.hypot(p.x - 13, p.z - 316) < 17)
     ui("zone").textContent = "Pfadfinderlager";
+  if(Math.hypot(p.x+117,p.z+128)<13)ui("zone").textContent="Krankenhaus";
   if (place === "Spielhalle" || place === "Leitstelle")
     ui("zone").textContent = place;
   const model = mount?.root || active?.root || hero,

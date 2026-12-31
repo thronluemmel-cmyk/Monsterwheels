@@ -1351,3 +1351,11 @@ nav #full:active {background:#d54b21}
 @media (min-width:801px){footer{max-width:calc(100vw - 460px)}}
 #start:not([hidden]) ~ #treasure,body.selecting #treasure{display:none}
 .prize{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(102px + env(safe-area-inset-bottom));width:max-content;max-width:84vw;text-align:center;padding:11px 18px;font-weight:900;color:#ffdf80;background:#13243bee;border:2px solid #ffc460;border-radius:14px;pointer-events:none;z-index:7}
+#panel .fairyAll{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin:0 auto 7px;padding:4px 8px;min-height:44px;background:linear-gradient(105deg,#413382,#802a76,#185481);border:2px solid #aa8eef;font-size:clamp(13px,3vw,17px)}
+#panel .fairyAll[aria-pressed=true]{border-color:#ffdf72;color:#ffdf72}
+.fairyAll canvas{width:min(66%,34dvh);height:auto;pointer-events:none}
+@media(max-height:500px){
+ #panel:has(.fairyAll){padding:8px 13px}
+ #panel:has(.fairyAll) h2{margin:0 0 5px;font-size:18px}
+ .fairyGrid canvas{max-width:13dvh}
+}

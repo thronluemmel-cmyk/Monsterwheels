@@ -1,4 +1,6 @@
-# Monster Wheels · 0.25.0
+# Monster Wheels · 0.26.0
+
+0.26.0 bringt am Feenbaum die Taste „Alle 10“. Am Krankenhaus im Westen der Stadt wartet ein fahrbarer Rettungswagen mit Blaulicht und Martinshorn.
 
 0.25.0 gibt nur dem Krallenkönig die Wandfahrt. Gerade auf die Fassade eines Hochhauses oder die markierten Wände der Ultimativen Garage zufahren. Vorwärts geht es hoch, rückwärts wieder hinunter. Auf dem Dach ist Aussteigen möglich.
 

@@ -50,6 +50,7 @@ export function atlas(p: { x: number; z: number }, north: boolean) {
  ${pin(444, -429, "Boxengasse", "#21eced", true)}
  <text x="270" y="-624">Nordring</text>
  ${pin(-25, -330, "WKST")}${pin(25, -50, "Gruselhaus")}
+ ${pin(-117,-130,"Krankenhaus","#ff6252",true)}
  ${pin(-75, -210, "Feuerwehr", "#ffbd51", true)}${pin(-33, -210, "Leitstelle", "#53eaff")}${pin(83, -170, "Spielhalle", "#ff47cf", true)}${pin(75, -490, "Polizei")}
  ${pin(125, -170, "Mode")}${pin(-25, -410, "Labor")}
  ${snacks.map(([x, z], i) => pin(x, z, "Imbiss " + (i + 1), "#ff8238")).join("")}`

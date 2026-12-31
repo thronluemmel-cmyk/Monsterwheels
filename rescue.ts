@@ -1,5 +1,5 @@
 import * as T from "three";
-import { engine, patrol } from "./models";
+import { engine, patrol, ambulance } from "./models";
 import { part, scene, sign } from "./world";
 import { horn } from "./soundtrack";
 const ui = (id: string) => document.getElementById(id)!;
@@ -114,7 +114,7 @@ export function clearCall() {
   lights = sound = helping = done = false;
   progress = 0;
   horn(false);
-  for (const car of [engine, patrol]) flash(car, false);
+  for (const car of [engine, patrol, ambulance]) flash(car, false);
 }
 function flash(car: typeof patrol, on: boolean) {
   for (const name of ["left", "right"]) {
@@ -154,10 +154,10 @@ ui("help").onclick = () => {
   if (!done) helping = true;
 };
 export function respond(car: typeof patrol | undefined, paused: boolean) {
-  const driving = car === engine || car === patrol;
+  const driving = car === engine || car === patrol || car === ambulance;
   controls.hidden = !driving || paused;
   horn(driving && sound && !paused);
-  for (const v of [engine, patrol]) flash(v, v === car && lights);
+  for (const v of [engine, patrol, ambulance]) flash(v, v === car && lights);
   ui("beacon").classList.toggle("on", lights);
   ui("horn").classList.toggle("on", sound);
   if (!driving) {
@@ -171,6 +171,11 @@ export function stepCall(
   car: typeof patrol | undefined,
   speed: number,
 ) {
+  if(car===ambulance){
+    ui("help").hidden=true;
+    ui("dispatch").textContent="Rettungsdienst · 112";
+    return;
+  }
   if (!vehicle && car !== engine && car !== patrol) return;
   const t = performance.now() / 1000;
   jet.visible = false;
@@ -244,5 +249,5 @@ export function stepCall(
 }
 
 export function sirenActive(car:typeof patrol|undefined) {
-  return sound && (car===engine || car===patrol);
+  return sound && (car===engine || car===patrol || car===ambulance);
 }

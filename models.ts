@@ -1207,7 +1207,65 @@ export const garrison=[
   armyVehicle(2,"Transport-LKW",-306,-231)
 ];
 
-export const extras = [cityRide, patrol, engine,...garrison];
+function rescueVan(){
+  const home=new T.Vector3(-114.2,0,-121.4),root=group(scene,home.x,0,home.z),body=group(root);
+  root.rotation.order="YXZ";
+  const red=0xf0341a,lime=0xeeff45,wheels:T.Group[]=[];
+  const shell=(x:number,y:number,z:number,w:number,h:number,d:number,c:number)=>
+    part(body,x,y,z,w,h,d,c,round);
+  shell(0,.52,0,1.97,.41,5.02,black);
+  shell(0,1.79,-.86,2.27,2.56,3.49,white);
+  shell(0,1.08,1.66,2.12,1.13,1.66,white);
+  shell(0,1.98,1.42,2.03,1.08,1.19,glass);
+  shell(0,2.54,1.35,2.13,.14,1.37,white);
+  shell(0,2.16,2.02,1.98,.76,.092,glass).rotation.x=-.24;
+  shell(0,1.56,2.27,2.06,.18,.63,red);
+  shell(0,.93,2.49,1.28,.58,.13,black);
+  for(let k=0;k<4;k++)shell(0,.74+k*.12,2.565,1.13,.034,.02,chrome);
+  shell(0,.52,2.5,2.15,.22,.21,red);
+  shell(0,3.087,-.86,1.2,.056,.38,red);
+  shell(0,3.087,-.86,.38,.056,1.2,red);
+  sign(body,"RETTUNG",0,2.8,.915,1.99,.36,0,"#cf281a");
+  sign(body,"112",0,1.15,2.579,.54,.21,0,"#bd2111");
+  for(const s of [-1,1]){
+    shell(s*1.143,1.2,-.84,.045,.58,3.45,red);
+    shell(s*1.143,2.88,-.84,.045,.118,3.45,red);
+    shell(s*1.166,.88,-.84,.04,.103,3.46,lime);
+    shell(s*1.166,1.94,.27,.059,.67,.24,red);
+    shell(s*1.166,1.94,.27,.059,.24,.67,red);
+    sign(body,"112",s*1.168,2.03,-1.34,1.42,.61,s*pi/2,"#ce2819");
+    sign(body,"RETTUNGSDIENST",s*1.18,1.21,-.84,3.24,.447,s*pi/2,"#cf2518");
+    shell(s*1.07,1.23,1.64,.046,.44,1.52,red);
+    shell(s*1.016,2,1.02,.087,1,.17,white);
+    shell(s*1.063,1.941,2.05,.11,1.1,.117,white).rotation.x=-.25;
+    shell(s*1.18,1.97,1.98,.32,.307,.185,black);
+    shell(s*.837,1.166,2.49,.348,.24,.08,0xfff8dd);
+    shell(s*.533,1.84,-2.62,1.03,2.15,.062,white);
+    shell(s*.533,2.21,-2.661,.813,.749,.041,glass);
+    shell(s*.996,.894,-2.702,.17,.48,.046,red);
+    shell(s*.531,1.53,-2.673,1.029,.365,.058,red);
+    sign(body,"112",s*.531,1.53,-2.71,.69,.27,pi,"#c82215");
+    for(let i=0;i<4;i++)shell(s*.52,.641+i*.18,-2.673,.864,.176,.045,i%2?red:lime).rotation.z=s*.26;
+    const lamp=part(root,s*.68,2.703,1.5,.702,.3,.422,0x226bea,round);
+    lamp.name=s===1?"right":"left";
+    (lamp as T.Mesh).material=new T.MeshBasicMaterial({color:0x1939bc});
+    const rear=part(root,s*.886,2.9,-2.603,.373,.21,.128,0x226bea,round);
+    rear.material=lamp.material;
+    for(const z of [-1.62,1.67]){
+      const w=group(root,s*1.027,.466,z);wheels.push(w);
+      for(const [offset,width,d,c] of [[0,.362,.932,black],[.19,.052,.597,chrome],[.22,.058,.241,steel]])
+        part(w,s*offset,0,0,d,width,d,c,disk).rotation.z=pi/2;
+      for(let j=0;j<6;j++)part(w,s*.223,.21*Math.cos(j*pi/3),.21*Math.sin(j*pi/3),.031,.078,.078,black,round);
+      batch(w);
+    }
+  }
+  batch(body);
+  const contact=new T.Mesh(new T.PlaneGeometry(5.3,7),shadow);
+  contact.rotation.x=-pi/2;contact.position.y=.044;root.add(contact);
+  return {root,home,yaw:0,wheels,truck:false,r:.466,radius:2.44,max:36,color:white,accent:red,name:"Rettungswagen"};
+}
+export const ambulance=rescueVan();
+export const extras = [cityRide, patrol, engine,...garrison,ambulance];
 for (const car of [engine, patrol]) {
   const g = car.root,
     fire = car === engine;
