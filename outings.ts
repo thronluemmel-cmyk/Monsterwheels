@@ -1,8 +1,8 @@
 import * as T from "three";
-import {group,line,V,orb,tow,bus,trash,tools,jetliner,cart,sub,abyss,ferry,docks,wheelSeat,wheelTime,rides,red,blue,wood,mint,yellow,colors,type Car} from "./frontier";
+import {group,line,V,orb,tow,bus,trash,tools,jetliner,stationCar,cart,sub,abyss,ferry,docks,wheelSeat,wheelTime,rides,red,blue,wood,mint,yellow,colors,type Car} from "./frontier";
 import {part,scene,sign,pi,glass,black,white,steel,deckAt,clamp} from "./world";
-import {patrol,engine,ambulance,fleet,hero,extras,horse} from "./models";
-import {earn} from "./angling";
+import {patrol,engine,ambulance,fleet,hero,extras,riderPose,horse} from "./models";
+
 export const dragons=[0x29b972,0xb94135,0x765ae5].map((c,i)=>{
  const dragon=horse(2,["Smaragd","Glut","Nebel"][i],c,0x233d46,yellow,red);
  const {root,head}=dragon;
@@ -28,20 +28,40 @@ let owner:T.Group=hero,seatIndex=0,from=0,rideSpeed=0;
 const skis=group(0,0,hero);
 for(const s of [-1,1])part(skis,s*.18,.04,0,.16,.08,2.16,red);
 skis.visible=false;
-let elapsed=0;
+let elapsed=0, lane=0,vehicle:Car|undefined;
+export let roadSpeed=0;
+export function enterTrack(car:Car,speed:number){
+ const {x,y,z}=car.root.position;
+ if(y>.5||speed<=0||Math.cos(car.yaw)>-.35)return false;
+ const arena=car.truck&&Math.abs(x-677)<4.6&&z<=112&&z>=89;
+ const cloud=Math.abs(x-796)<4&&z<=540&&z>=536;
+ if(!arena&&!cloud)return false;
+ beginRide(arena?"Arena":"Wolkenstraße",car);
+ lane=clamp(x-(arena?677:796),-2,2);
+ progress=((arena?112:540)-z)/rides[outing].getLength();
+ rideSpeed=speed;
+ origin.set(arena?677:796,0,arena?115:544);
+ return true;
+}
 export function beginRide(name:string,car?:Car){
  skis.visible=name==="Skiabfahrt";elapsed=0;
  seatIndex=(21-Math.round(wheelTime*.6))%12;
- outing=name;progress=rideSpeed=0;owner=car?.root||hero;
+ vehicle=car;lane=roadSpeed=0;outing=name;progress=rideSpeed=0;owner=car?.root||hero;
  origin.copy(owner.position);rideYaw=owner.rotation.y;offset.set(0,0,0);
  if(name==="Tauchen"){abyss.visible=true;sub.position.set(0,-95,0);rideYaw=0}
  if(name==="Fähre"){from=origin.x<140?0:1;ferry.position.x=docks[from]}
  if(name==="Flug"||name==="Tauchen")hero.visible=false;
+ stationCar.visible=name!=="Achterbahn";
  cart.visible=name==="Achterbahn"||name==="Wildwasser";
+ if(cart.visible)riderPose(true);
 }
 export function endRide(normal=false){
  if(!outing)return;
  if(!normal||["Tauchen","Riesenrad","Flug"].includes(outing))owner.position.copy(origin);
+ if(cart.visible){
+  riderPose(false);stationCar.visible=true;
+  if(normal&&outing==="Achterbahn")owner.position.set(630,.05,334);
+ }
  if(owner===hero)hero.visible=true;
  owner.rotation.set(0,rideYaw,0,"YXZ");
  jetliner.position.set(1010,0,235);jetliner.rotation.set(0,0,0);
@@ -68,26 +88,54 @@ export function moveRide(dt:number,steer:number,drive:number,climb:number){
  }
  const flight=outing==="Flug",path=flight?aircraft:rides[outing],car=owner!==hero;
  elapsed+=dt;
+ const coaster=outing==="Achterbahn";
  const v=flight?58:car?(outing==="Arena"?24:32):19;
- rideSpeed=T.MathUtils.damp(rideSpeed,v*(car?1+.31*drive:1),3,dt);
+ const here=path.getPointAt(progress);
+ if(car){
+  const stunt=outing==="Arena"&&here.x<691&&here.z<91&&here.z>8;
+  const target=stunt?Math.max(21,25+drive*6):drive<-.05||climb>0?0:drive>.05?v*(.45+.8*drive):14;
+  rideSpeed=T.MathUtils.damp(rideSpeed,target,target===0?6:2.5,dt);
+  roadSpeed=rideSpeed;
+  lane=clamp(lane+steer*dt*Math.min(6,rideSpeed),-2,2);
+  if(vehicle)for(const wheel of vehicle.wheels)wheel.rotation.x+=rideSpeed*dt/vehicle.r;
+ }else{
+  const target=coaster?(progress>.93?3:progress<.22?9:Math.sqrt(Math.max(80,610-19*here.y))):v;
+  rideSpeed=T.MathUtils.damp(rideSpeed,target,3,dt);
+ }
  progress=Math.min(1,progress+rideSpeed*dt/path.getLength());
  const q=path.getPointAt(progress),t=path.getTangentAt(progress),m=flight?jetliner:cart.visible?cart:owner;
- if(outing==="Arena"&&q.z<82&&q.z>64&&q.x<680)q.y=4+2.9*Math.sin((82-q.z)*pi/18);
+ if(outing==="Arena"&&q.z<81&&q.z>65&&q.x<680){
+  const f=(81-q.z)/16;
+  q.y=4+10*f*(1-f);
+  t.set(0,.625*(1-2*f),-1).normalize();
+ }
  const vertical=outing==="Arena"&&q.z<52&&q.z>10&&q.x<692;
  rideYaw=vertical?pi:Math.atan2(t.x,t.z);
  if(flight&&progress<.22)rideYaw=pi/2;
+ if(car){q.x-=Math.cos(rideYaw)*lane;q.z+=Math.sin(rideYaw)*lane;}
  m.position.copy(q);
  m.rotation.set(vertical?-Math.atan2(t.y,-t.z):-Math.asin(t.y),rideYaw-(flight?pi/2:0),0,"YXZ");
  if(flight)m.rotation.set(0,rideYaw-pi/2,Math.asin(t.y),"YXZ");
- if(m!==owner){p.copy(q);owner.rotation.y=rideYaw;if(!flight)p.y+=.87}
+ if(cart.visible){
+  const ahead=path.getTangentAt(Math.min(1,progress+.017));
+  cart.rotation.z=clamp((t.z*ahead.x-t.x*ahead.z)*1.5,-.4,.4);
+  p.set(0,.45,-.12).applyQuaternion(cart.quaternion).add(q);
+  owner.quaternion.copy(cart.quaternion);
+ }else if(flight){p.copy(q);owner.rotation.y=rideYaw}
  if(progress===1){if(car){
-  earn(5);let best=elapsed;
+  let best=elapsed;
   try{const id="mw-record-"+outing;best=Math.min(Number(localStorage.getItem(id))||elapsed,elapsed);localStorage.setItem(id,String(best))}catch{}
   notify(outing+" · "+elapsed.toFixed(2)+" s · Rekord "+best.toFixed(2)+" s");
  }endRide(true)}
 }
 export function rideCamera(cam:T.PerspectiveCamera){
  const p=owner.position;
+ if(cart.visible){
+  const path=rides[outing],back=path.getPointAt(Math.max(0,progress-7/path.getLength()));
+  if(progress*path.getLength()<7)back.addScaledVector(path.getTangentAt(0),progress*path.getLength()-7);
+  back.y=Math.max(back.y+3,p.y+1.6);cam.position.copy(back);
+  cam.lookAt(p.clone().addScaledVector(path.getTangentAt(progress),2).add(new V(0,1,0)));return;
+ }
  if(outing==="Riesenrad"){cam.position.copy(p).add(new V(4,4,15));cam.lookAt(p);return}
  const d=outing==="Flug"?43:outing==="Fähre"?20:11;
  let a=rideYaw;
@@ -181,7 +229,7 @@ export function tickDuty(dt:number,c:Car|undefined,speed:number){
   stage++;
   if(stage<route.length){dest.set(route[stage][0],0,route[stage][1]);return}
  }
- earn(15);clearDuty();notify("★ Geschafft! +15 Münzen");
+ clearDuty();notify("★ Geschafft!");
 }
 let until=0;
 export function notify(msg:string){

@@ -2511,6 +2511,89 @@ function airfield() {
   box(33,20,-118,.3,5,.3,white);
   box(33,22.7,-118,.65,.65,.65,red);
   solid(33,-118,10,10,23);
+  // Painted concrete aprons and inset joints beneath the hangars.
+  const sand=0xafac85,gunmetal=0x323d46,light=0xffedb5;
+  box(0,.045,-101,108,.016,55,0x646e73);
+  box(15,.046,-47,126,.015,15,0x4c5961);
+  box(0,.056,-63,14,.01,126,0x414951);
+  for(let n=0;n<12;n++){
+    box(0,.073,-4-10*n,.23,.012,4,white);
+    for(const a of [-1,1])box(a*6.6,.072,-5-10*n,.14,.012,9.95,white);
+  }
+  for(const a of [-1,1]){
+    for(let i=0;i<9;i++){
+      box(a*7.7,.45,-2-i*.95,.83,.88,.95,i%2?olive:cement);
+      box(a*7.7,.96,-2-i*.95,.82,.16,.95,i%2?yellow:dark);
+    }
+    box(a*8,6.98,0,1.44,.76,1.72,light);
+    box(a*8,8.52,0,1.55,.32,1.72,dark);
+    box(a*7,4.2,-4,.32,8,.35,white);
+    for(let i=0;i<5;i++)box(a*7,1.14+i*1.52,-4,.33,.79,.37,red);
+    for(let i=0;i<6;i++)box(a*(6+i*.38),.08,-11,.21,.019,2.1,yellow).rotation.y=.48;
+  }
+  for(let j=0;j<7;j++){
+    box(-60+j*13,.059,-100,.06,.008,52,gunmetal);
+    box(-13,.058,-81-j*7,80,.008,.062,gunmetal);
+  }
+  for(const [i,x] of [-53,-25,3].entries()){
+    const z=-142;
+    box(x,.049,z,21,.018,23,0x778686);
+    box(x,7.53,z+12.15,22.7,1.51,.18,0x304544);
+    box(x,6.76,z+12.41,22.6,.15,.19,yellow);
+    for(const a of [-1,1]){
+      const u=x+a*10.25;
+      box(u,3.54,z+12.42,1.69,7,.28,gunmetal);
+      for(let j=0;j<6;j++)box(u,.65+j*.9,z+12.61,1.7,.31,.11,yellow).rotation.z=a*.34;
+      box(u,6.28,z+12.59,1.29,.49,.22,light);
+      box(x+a*8.6,3.16,z+11.85,1.72,6.32,.56,olive);
+      for(let j=0;j<8;j++){
+        box(x+a*8.6,.57+j*.7,z+12.16,1.73,.11,.08,sand);
+        box(x+a*10.46,4,z-10+j*3,.35,8,.26,steel);
+        box(x+a*5.7,9.31,z-10+j*3,11.86,.13,.28,sand).rotation.z=-a*.18;
+      }
+      box(x+a*5,.07,z+21,.22,.022,31,yellow);
+      box(x+a*5,.07,z+35,2.6,.022,.22,yellow);
+      box(x+a*5.5,4,z-11.53,8.7,3.66,.25,glass);
+      for(let j=0;j<5;j++)box(x+a*(2+j*1.76),4,z-11.36,.18,3.7,.12,cement);
+    }
+    for(let j=0;j<3;j++)box(x,6.67,z-6+j*6,7,.12,.43,light);
+    box(x,10.32,z,.6,.35,25.4,gunmetal);
+    for(let j=0;j<5;j++)box(x,10.69,z-8+j*4,2.5,.57,1.7,cement);
+  }
+  // Reinforced bunker portals, service lamps, gantry rails and watchtower glazing.
+  for(const z of [-32,-75,-118]){
+    for(const a of [-1,1]){
+      box(-75.17,2.42,z+a*4.55,.77,4.84,1,gunmetal);
+      for(let j=0;j<5;j++)box(-74.76,.45+j*.89,z+a*4.55,.12,.34,.92,yellow);
+      box(-74.92,4.86,z+a*3.1,.42,.46,1.6,light);
+      box(-73,.059,z+a*4.51,5.7,.04,.22,white);
+    }
+    box(-75.45,5.1,z,.82,.43,10.3,gunmetal);
+    box(-75,2.19,z,.1,4.31,.15,steel);
+  }
+  for(let i=0;i<4;i++){
+    const a=pi*.5*i;
+    const side=(u:number,y:number,d:number,w:number,h:number,b:number,c:number)=>{
+      box(33+Math.cos(a)*u+Math.sin(a)*d,y,-118-Math.sin(a)*u+Math.cos(a)*d,w,h,b,c).rotation.y=a;
+    };
+    for(let k=-2;k<=2;k++)side(2.2*k,16,4.56,.21,3.16,.22,gunmetal);
+    for(let j=0;j<3;j++){
+      side(0,3+j*3.72,3.51,5.62,1.41,.2,glass);
+      side(0,3.82+j*3.72,3.77,6,.22,.7,sand);
+    }
+    side(0,14.4,5.5,11,.16,.16,yellow);
+    side(0,18.42,5.51,11,.17,.13,white);
+  }
+  for(const x of [-65,48])for(const z of [-22,-100,-158]){
+    box(x,6.25,z,.41,12.5,.41,gunmetal);
+    box(x,12.4,z,4,1.78,.65,gunmetal);
+    for(let k=-1;k<=1;k++)for(const a of [-1,1])box(x+k*1.24,12.43,z+a*.38,1.03,1.27,.14,light);
+  }
+  for(const a of [-1,1]){
+    box(72+12.25*a,.078,-100,.24,.018,174,white);
+    for(let j=0;j<33;j++)box(72+a*11.05,.08,-18-5*j,.6,.019,1.3,0x9bacb6);
+    for(let j=0;j<9;j++)box(72+a*7.6,.077,-26-18*j,1.47,.018,4,white);
+  }
   const rotation=new T.Quaternion().setFromAxisAngle(new T.Vector3(0,1,0),pi/2);
   const gate=new T.Vector3(-275,0,-270);
   for(const mesh of fixed.children.slice(first)){

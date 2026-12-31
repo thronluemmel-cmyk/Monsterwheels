@@ -1,4 +1,12 @@
-# Monster Wheels · 0.27.1
+# Monster Wheels · 0.28.3
+
+0.28.3 · Bildauswahl für Angel und Köder im See-Shop und auf dem Boot.
+
+0.28.2 · Ortsfester Regenbogen, automatischer Wetterschutz bei niedriger Bildrate und 18 Fischdesigns mit Fangansicht.
+
+0.28.1 · Im See-Shop sind Angel und Köder kostenlos. Fänge und Streckenrekorde bleiben gespeichert.
+
+0.28.0 · Durchs Starttor zur Monsterarena fahren. Auf der Bahn regelt der Joystick das Tempo und die Spur, bei Sprung und Looping hilft der Antrieb. In der Blitzbahn am Bahnhof einsteigen. Überarbeitete Straßen, Ostpark und Militärbasis.
 
 0.27.1 · Regenkleidung folgt der Outfitfarbe. Dächer halten Regen und Schnee ab.
 

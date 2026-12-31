@@ -1378,3 +1378,20 @@ nav #full:active {background:#d54b21}
 #panel hr{border:0;border-top:1px solid #57728b}
 #panel small{color:#d7f5ff}
 #news[hidden]{display:none}
+#panel:has(.tackleTop){width:min(94vw,800px);padding:0 12px 12px;background:#10293f}
+#panel:has(.tackleTop) h2{margin:10px 0 0;font-size:21px}
+.tackleTop{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:center;gap:8px;background:#10293f;padding:7px 0}
+#panel .tackleTop button{display:flex;justify-content:center;align-items:center;gap:6px;min-height:48px;margin:0;padding:4px 10px;font-size:clamp(12px,2.1vw,17px)}
+#panel .tackleTop button:nth-child(2){background:#087567;border:2px solid #65efce}
+#panel .tackleTop button:disabled{opacity:1}
+.tackleTop svg{width:44px;background:#def6ff;border-radius:8px}
+.tackleGrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px}
+#panel .tackleGrid button{margin:0;padding:5px;border:2px solid #38617c;display:flex;flex-direction:column;align-items:center;gap:3px;letter-spacing:0;text-transform:none;font-size:clamp(12px,2vw,16px);line-height:1.2;overflow-wrap:anywhere;white-space:normal}
+#panel .tackleGrid button[aria-pressed=true]{border-color:#76ffe3;background:#086153}
+.tacklePic{width:100%;position:relative;background:linear-gradient(#e7fbff,#aee0ef);border-radius:8px}
+.tacklePic svg{display:block;width:75%;max-height:82px;margin:auto}
+.tacklePic b{position:absolute;right:2px;top:2px;background:#155076;color:white;border-radius:50%;width:24px;height:24px;min-height:0;line-height:24px;font-size:16px}
+[aria-pressed=true] .tacklePic b{background:#087567}
+#panel .tackleGrid small{font-size:clamp(10px,1.65vw,13px);font-weight:500}
+@media(max-width:620px){.tackleGrid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:370px){.tackleGrid{grid-template-columns:repeat(2,minmax(0,1fr))}}

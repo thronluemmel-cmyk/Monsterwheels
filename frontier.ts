@@ -1,6 +1,6 @@
 import * as T from "three";
 import {scene,part,sign,batch,pi,steel,glass,orange,white,black,annexBlocks,coast} from "./world";
-import {extras,hero,stud,trackTruck} from "./models";
+import {extras,hero,stud,trackTruck,shadow} from "./models";
 import {dog} from "./kennel";
 export const V=T.Vector3;
 export const red=0xe83740,blue=0x187ace,yellow=0xffc326,mint=0x20c999,pink=0xf460af,wood=0x945334;
@@ -9,8 +9,9 @@ export const orb=new T.SphereGeometry(.5,12,8),cyl=new T.CylinderGeometry(.5,.5,
 export function group(x=0,z=0,parent:T.Object3D=scene,y=0){
  const g=new T.Group();g.position.set(x,y,z);parent.add(g);return g;
 }
+const pipe=new T.CylinderGeometry(.5,.5,1,6,1,true);
 export function line(g:T.Object3D,a:T.Vector3,b:T.Vector3,w:number,c:number){
- const p=a.clone().lerp(b,.5),m=part(g,p.x,p.y,p.z,w,a.distanceTo(b),w,c,cyl);
+ const p=a.clone().lerp(b,.5),m=part(g,p.x,p.y,p.z,w,a.distanceTo(b),w,c,pipe);
  m.quaternion.setFromUnitVectors(new V(0,1,0),b.clone().sub(a).normalize());return m;
 }
 export function label(g:T.Group,text:string,x:number,z:number,y=4,w=14){
@@ -20,33 +21,72 @@ export function label(g:T.Group,text:string,x:number,z:number,y=4,w=14){
 export const east=group();
 const tile=(x:number,z:number,w:number,d:number,c:number,h=.045)=>part(east,x,h-.025,z,w,.05,d,c);
 tile(880,395,800,1010,0x74b861,0);
-function street(x:number,z:number,l:number,vertical=false){
- const shape=(u:number,v:number,length:number,width:number,color:number,h:number)=>tile(x+(vertical?v:u),z+(vertical?u:v),vertical?width:length,vertical?length:width,color,h);
- shape(0,0,l,16,0x44566b,.047);
- for(const s of [-1,1])shape(0,s*7.6,l,.18,white,.056);
- for(let i=5;i<l;i+=10)shape(i-l/2,0,4,.21,yellow,.061);
+type Street={axis:number,lo:number,hi:number,v:boolean};
+const streets:Street[]=[];
+function road(axis:number,lo:number,hi:number,v=false){
+ streets.push({axis,lo,hi,v});
+}
+function pave(){
+ for(const r of streets){
+  const {axis,lo,hi,v}=r;
+  const strip=(a:number,b:number,o:number,w:number,c:number,h:number)=>{
+   if(b<=a)return;
+   const u=(a+b)/2;
+   tile(v?axis+o:u,v?u:axis+o,v?w:b-a,v?b-a:w,c,h);
+  };
+  strip(lo,hi,0,18,0x8995a0,.041);
+  strip(lo,hi,0,16,0x35475d,.05);
+  const crossings=streets.filter(q=>q.v!==v&&q.lo<=axis&&q.hi>=axis&&q.axis>=lo&&q.axis<=hi).sort((a,b)=>a.axis-b.axis);
+  function paint(a:number,b:number){
+   if(b-a<1)return;
+   for(const side of [-1,1]){
+    strip(a,b,side*7.42,.24,white,.067);
+    strip(a,b,side*7.93,.16,0x233145,.068);
+    for(let i=a+8;i<b-2;i+=20)strip(i,i+.65,side*7.08,.32,yellow,.078);
+   }
+   for(let i=a+2;i<b-1;i+=9)strip(i,Math.min(i+4,b),0,.22,0xffcb55,.073);
+  }
+  let a=lo;
+  for(const q of crossings){
+   paint(a,q.axis-9);a=q.axis+9;
+   if(v){
+    tile(axis,q.axis,18,18,0x35475d,.057);
+    if(axis>500&&q.axis>=170&&q.axis<=845)for(let k=-3;k<=3;k++)
+      tile(axis+k*1.94,q.axis-11,.92,3.2,0xe1e7eb,.078);
+   }
+  }
+  paint(a,hi);
+ }
 }
 export const stops:[string,number,number][]=[
- ["Monsterarena",644,110],["Baustelle",968,110],["Freizeitpark",686,355],["Flughafen",1000,355],
+ ["Monsterarena",664,133],["Baustelle",968,110],["Freizeitpark",634,338],["Flughafen",1000,355],
  ["Feenwasserfall",674,571],["Regenbogen",796,549],["Schneepark",977,573],["Hundespielplatz",639,798],["Camping",995,796]
 ];
-for(const z of [-70,170,395,620,845])street(z===-70?818:870,z,z===-70?742:678);
-for(const x of [540,860,1200])street(x,388,930,true);
-for(const [title,x,z] of stops){
- const end=[170,395,620,845].find(n=>n>z)!;
- street(x,(end+z)/2,end-z);
- label(east,title,x+16,z+5,4.2,15);
- sign(east,title,x+17,3,end-11,14,2.4,0);sign(east,title,x+17,3,end-11.1,14,2.4,pi);
- part(east,x+17,1.5,end-11,.33,3,.33,steel);
-}
+for(const z of [-70,170,395,620,845])road(z,z===-70?444:z===620?381:540,1200);
+for(const x of [540,860,1200])road(x,-70,845,true);
+export const access=stops.map(([title,x,z],i)=>{
+ const axis=i===0?677:i===2?685:x,entrance=i===2?359:z;
+ const end=[170,395,620,845].find(n=>n>entrance)!;
+ road(axis,entrance,end,true);
+ const width=i===2?154:i===0?94:i===3?172:56;
+ const depth=i===2?22:i===3?58:36;
+ const cx=i===3?1008:axis;
+ tile(cx,entrance,width+2,depth+2,0xbcc5cc,.066);
+ tile(cx,entrance,width,depth,0x536477,.076);
+ for(const side of [-1,1])for(let n=13;n<width*.5-2;n+=5)
+  tile(cx+side*n,entrance+depth/2-5,.14,9,white,.083);
+ if(i!==0&&i!==2)label(east,title,axis+16,entrance+4,4.2,15);
+ label(east,title,axis+18,end-13,3.6,15);
+ return [axis,entrance,end];
+});
 label(east,"OSTPARK",496,-70,7,21);for(const m of east.children.slice(-4)) {const p=m.position;p.set(496+(p.z+70),p.y,-70-(p.x-496));m.rotation.y+=pi/2}
-street(458,620,164);
-street(381,666,108,true);
 const west=140-coast(-pi/2)-7, right=140+coast(pi/2)+7;
 export const docks=[west,right];
-street((right+381)/2,706,381-right);street(-75,642,144,true);
-street((-75+west)/2,706,west+75);street(190,496,396);
-street(381,558,134,true);street(146,508,24,true);street(0,537,87,true);street(-37,577,91);
+road(381,496,706,true);road(706,right,381);
+road(-75,577,706,true);road(706,-75,west);
+road(496,0,381);road(146,496,518,true);road(0,496,577,true);road(577,-75,0);
+pave();
+tile(146,515,20,16,0x475465,.072);
 for(const x of docks){tile(x,706,14,19,wood,.09);label(east,"AUTOFÄHRE",x,696)}
 label(east,"TAUCHBASIS",right+14,717);
 export function building(x:number,z:number,w:number,d:number,h:number,name:string,c=blue){
@@ -54,6 +94,17 @@ export function building(x:number,z:number,w:number,d:number,h:number,name:strin
  part(east,x,h/2,z,w,h,d,white);part(east,x,h,z,w+1,.6,d+1,c);
  part(east,x,h*.49,z+d/2,w*.94,h*.65,.2,glass);
  for(let a=-w*.45;a<w*.48;a+=3)part(east,x+a,h*.49,z+d/2+.1,.13,h*.7,.18,c);
+ for(const a of [-1,1]){
+  part(east,x+a*w*.49,h/2,z,.49,h,d+.6,c);
+  part(east,x+a*w*.22,h*.37,z+d/2+.24,.17,h*.69,.28,white);
+  part(east,x+a*1.24,1.67,z+d/2+.32,2.38,3.34,.3,ink);
+  part(east,x+a*1.24,1.78,z+d/2+.52,2.02,2.71,.12,glass);
+  part(east,x+a*.31,1.38,z+d/2+.67,.08,.91,.14,yellow);
+ }
+ part(east,x,.36,z+d/2+.12,w,.68,.34,steel);
+ part(east,x,3.62,z+d/2+1.24,7.3,.34,2.89,c);
+ part(east,x,h+.68,z,w+.59,.21,d+.59,ink);
+ for(let i=0;i<3;i++)part(east,x-w*.26+i*2,h+1.1,z,1.76,.81,2.9,silver);
  sign(east,name,x,h*.87,z+d/2+.3,Math.min(w*.9,21),2.1,0);
 }
 function grove(x:number,z:number,k:number){
@@ -86,6 +137,11 @@ part(east,918,11,286,6,22,6,white,cyl);part(east,918,22,286,13,6,13,glass,cyl);
 part(east,918,25,286,14,1,14,orange,cyl);
 building(603,72,21,11,7,"FARBWERK",pink);
 tile(697,37,173,149,0xbb7449,.031);
+tile(677,112,94,12,0x535f70,.055);
+tile(677,113,9,7,orange,.087);
+tile(714,108,11,18,0x455b70,.079);
+tile(648,93,126,10,0x7d685e,.06);
+tile(603,86,24,16,0x7d685e,.06);
 for(const x of [615,778])for(let i=0;i<5;i++){
  part(east,x+(x<650?-1:1)*i*2,i+1,37,2,2,92,i%2?blue:orange);
  for(let j=0;j<20;j++)part(east,x+(x<650?-1:1)*i*2,i+2.3,j*4.5-6,.9,1.5,.95,colors[(i+j)%7],orb);
@@ -93,12 +149,15 @@ for(const x of [615,778])for(let i=0;i<5;i++){
 export const rides:Record<string,T.CatmullRomCurve3>={};
 function route(id:string,points:number[][],width:number,col:number,rainbow=false){
  const path=rides[id]=new T.CatmullRomCurve3(points.map(([x,y,z])=>new V(x,y,z)));
- const pts=path.getSpacedPoints(165);
+ path.arcLengthDivisions=900;
+ path.updateArcLengths();
+ const pts=path.getSpacedPoints(240);
  let side=new V(1,0,0);
  const edges:T.Vector3[][]=[];
  for(let i=0;i<pts.length;i++){
-  const t=path.getTangentAt(i/165);
-  side.addScaledVector(t,-t.dot(side)).normalize();
+  const t=path.getTangentAt(i/240);
+  if(id==="Arena"&&pts[i].x<691&&pts[i].z>10)side.set(-1,0,0);
+  else side.set(t.z,0,-t.x).normalize();
   const edge=[pts[i].clone().addScaledVector(side,-width/2),pts[i].clone().addScaledVector(side,width/2)];
   edges.push(edge);
   if(i){
@@ -106,17 +165,37 @@ function route(id:string,points:number[][],width:number,col:number,rainbow=false
    const geo=new T.BufferGeometry().setFromPoints([prev[0],prev[1],edge[1],prev[0],edge[1],edge[0]]);
    geo.computeVertexNormals();
    const m=new T.Mesh(geo,new T.MeshStandardMaterial({color:rainbow?colors[Math.floor(i/4)%7]:col,side:T.DoubleSide}));
-   if(!rainbow&&id==="Arena"&&pts[i].y>4&&pts[i].z>61)continue;
+   if(id==="Arena"&&pts[i].x<680&&pts[i].z>65&&pts[i].z<81)continue;
    east.add(m);
-   for(const a of [0,1])line(east,prev[a],edge[a],.2,white);
-   if(i%6===0&&pts[i].y>3&&id!=="Arena")line(east,pts[i],new V(pts[i].x,0,pts[i].z),.53,steel);
+   const normal=new V().crossVectors(t,side).normalize();
+   for(const a of [0,1]){
+    line(east,prev[a],edge[a],.26,id==="Arena"?0x172842:white);
+    if(id!=="Skiabfahrt"){
+     const u=edge[a].clone().addScaledVector(normal,.52);
+     line(east,u,prev[a].clone().addScaledVector(normal,.52),.16,i%12<6?yellow:white);
+     if(i%3===0)line(east,u,edge[a],.16,steel);
+    }
+   }
+   if(id==="Achterbahn"||id==="Arena"){
+    if(i%2===0)line(east,edge[0],edge[1],.13,id==="Arena"?0xffb126:0x9e1630);
+    if(id==="Achterbahn"){
+     for(const a of [-.88,.88])line(east,pts[i-1].clone().addScaledVector(side,a),pts[i].clone().addScaledVector(side,a),.19,white);
+     if(i%12===0&&pts[i].y>4)for(const d of [-4,4])line(east,pts[i].clone().addScaledVector(normal,-.28),new V(pts[i].x+d,.08,pts[i].z),.38,blue);
+    }
+   }
+   if(i%6===0&&pts[i].y>3&&id!=="Arena"){
+    const base=pts[i].clone();base.y=0;
+    line(east,pts[i].clone().addScaledVector(normal,-.3),base,.53,steel);
+    part(east,base.x,.29,base.z,1.58,.58,1.58,0x7b879a);
+   }
   }
  }
 }
-const loop=[[677,.12,102],[677,.12,90],[677,4,81],[677,6,73],[677,4,65],[677,.12,56]];
+annexBlocks.push([677,73,4.4,15.8,4],[680,29,8,11,2],[796,530,4,5,3]);
+const loop=[[677,.12,112],[677,.12,90],[677,4,81],[677,6,73],[677,4,65],[677,.12,56]];
 for(let k=0;k<=20;k++){const a=k*pi/10;loop.push([677+k*.35,.14+12*(1-Math.cos(a)),29-12*Math.sin(a)])}
 loop.push([684,.12,6],[702,.12,-13],[745,.12,12],[749,.12,68],[714,.12,99]);
-route("Arena",loop,7,orange);
+route("Arena",loop,9,orange);
 for(let i=0;i<5;i++){
  const z=67+i*3,x=677+Math.sin(i);
  part(east,x,.6,z,5,.82,2.1,colors[i]).rotation.z=.15*Math.cos(i);
@@ -132,7 +211,7 @@ for(const z of [74,69])for(let i=0;i<22;i++){
  const a=i*pi/11;part(east,677+4*Math.cos(a),7+4*Math.sin(a),z,.9,1.26,.65,i%2?orange:yellow,cone);
 }
 route("Wolkenstraße",[[796,.1,540],[796,9,493],[782,28,443],[712,44,448],[670,61,493],[629,51,534],[595,31,495],[594,15,453],[624,.1,425]],8,white,true);
-route("Achterbahn",[[626,.12,334],[626,26,275],[640,5,243],[668,20,230],[696,13,247],[672,6,279],[643,3,331]],3,red);
+route("Achterbahn",[[626,.38,334],[626,.38,319],[626,26,275],[639,5,239],[664,19,228],[673,16,247],[660,5,270],[680,14,291],[665,5,332],[647,1,349],[631,.4,348],[626,.38,342],[626,.38,334]],3,red);
 route("Wildwasser",[[761,.15,336],[761,15,297],[747,18,246],[782,5,217],[807,16,256],[800,1,314],[780,.14,335]],4,0x38caff);
 tile(723,319,50,53,0x63358b);
 for(let k=0;k<12;k++)for(const x of [698,748])part(east,x,.6,294+k*4,1,1.2,4,k%2?pink:yellow);
@@ -150,6 +229,7 @@ for(let i=0;i<4;i++)building(600+i*38,206,16,9,5,["POPCORN","EIS","TICKETS","ZUC
 const curtain=group(674,529);
 for(let i=0;i<21;i++){
  const x=674+(i-10)*5,h=24+6*Math.cos(i);
+ if(i===0)annexBlocks.push([642,529,24,6,18],[706,529,24,6,18]);
  if(Math.abs(x-674)>9)part(east,x,h*.31,529,13,h,15,0x587574,orb);
  else part(east,x,23,529,15,8,14,0x527675,orb);
 }
@@ -161,6 +241,7 @@ for(let i=0;i<22;i++){
 for(let i=0;i<9;i++){
  const a=i*.68,x=674+36*Math.sin(a),z=480+26*Math.cos(a);
  if(i===0)continue;
+ annexBlocks.push([x,z,2.7,2.7,6]);
  part(east,x,2.6,z,6,5.2,6,0xffe6ad,cyl);
  part(east,x,5.48,z,10,5.3,10,colors[i%7],orb);
  part(east,x,1.5,z+3,2,3,.18,wood);
@@ -169,6 +250,7 @@ for(let i=0;i<9;i++){
 }
 for(let i=0;i<6;i++){
  const x=932+i*37;
+ annexBlocks.push([x,719,3.3,1.45,3.3]);
  part(east,x,2,683,13,4,6,colors[i],cone).scale.y=6;
  part(east,x,1.5,719,6.6,2.96,2.9,white);
  part(east,x,1.9,720.47,5.8,1,.06,glass);
@@ -184,18 +266,40 @@ for(const z of [686,743])for(let i=0;i<8;i++)part(east,605+i*4,.94,z,.38,1.9,.38
 label(east,"PFOTENPARK",639,757);
 export type Car=typeof extras[number];
 const roundWheel=new T.CylinderGeometry(.5,.5,1,16).rotateZ(pi/2);
+function shade(parent:T.Group,w:number,d:number){
+ const m=new T.Mesh(new T.PlaneGeometry(w,d),shadow);
+ m.rotation.x=-pi/2;m.position.y=.107;parent.add(m);
+}
 function special(name:string,x:number,z:number,c:number,kind:string){
  const root=group(x,z),g=group(0,0,root),arm=group(0,0,root,1),wheels:T.Group[]=[];
  const small=["snow","kart","cart"].includes(kind),l=small?2.5:5,w=small?1.52:2.23,r=small?.28:.49;
+ shade(root,w*2,l*1.52);
  const b=(x:number,y:number,z:number,w:number,h:number,d:number,c:number)=>part(g,x,y,z,w,h,d,c);
  b(0,r,0,w,.35,l,steel);b(0,r+.34,0,w,.46,l,c);
  for(const side of [-1,1]){
   for(const z of [-1,1]){
    const wh=group(side*w*.46,z*l*.31,root,r);wheels.push(wh);
-   part(wh,0,0,0,r*2,.4,r*2,black,roundWheel);part(wh,.21*side,0,0,r,.04,r,white,roundWheel);
+   part(wh,0,0,0,r*2,.4,r*2,black,roundWheel);part(wh,.21*side,0,0,r*1.3,.04,r*1.3,steel,roundWheel);
+   part(wh,.241*side,0,0,r*.8,.06,r*.8,c,roundWheel);
+   for(let j=0;j<10;j++)part(wh,0,r*Math.sin(j*pi/5),r*Math.cos(j*pi/5),.44,r*.24,.08,black).rotation.x=-j*pi/5;
+   batch(wh);
   }
   b(side*w*.36,r+.4,l*.5,.34,.18,.09,white);
   b(side*w*.36,r+.4,-l*.5,.34,.18,.09,red);
+ }
+ b(0,r+.12,l*.51,w*.94,.16,.17,black);
+ for(let j=-2;j<=2;j++)b(j*.13,r+.36,l*.51,.07,.29,.07,steel);
+ if(!small){
+  for(const a of [-1,1]){
+   b(a*1.1,2.1,2.32,.13,1.1,.16,c);
+   b(a*1.26,2.15,2.22,.39,.11,.08,steel);
+   b(a*1.43,2.05,2.22,.15,.41,.13,black);
+   b(a*1.01,2.91,1.46,.21,.23,.21,yellow);
+   b(a*1.17,.82,.39,.25,.13,.98,steel);
+   b(a*1.12,1.55,1.06,.08,.08,.39,black);
+  }
+  b(0,1.28,2.47,1.28,.34,.15,black);
+  for(let i=-1;i<=1;i++)b(0,1.28+i*.1,2.555,1.2,.03,.04,steel);
  }
  if(small){
   b(0,1,-.28,1,.65,.78,glass);
@@ -235,8 +339,8 @@ function special(name:string,x:number,z:number,c:number,kind:string){
  const car={root,wheels,home:root.position.clone(),r,truck:false,max:kind==="snow"?34:kind==="kart"?13:26,radius:small?1.24:2.2,color:c,accent:white,name,yaw:0};
  root.userData.kind=kind;extras.push(car);return {car,arm};
 }
-for(const [i,x,z] of [[0,650,106],[2,789,546]]){
- const v=trackTruck(i);v.home.set(x,0,z);v.root.position.copy(v.home);
+for(const [i,x,z] of [[0,667,133],[2,789,546]]){
+ const v=trackTruck(i);v.home.set(x,0,z);v.root.position.copy(v.home);v.root.userData.trackStart=i===0?Math.atan2(10,-21):pi;v.yaw=v.root.rotation.y=v.root.userData.trackStart;shade(v.root,6.6,7.4);
  extras.push({...v,max:33,color:orange,accent:white});
 }
 export const tools=[special("Bagger",938,82,yellow,"dig"),special("Radlader",958,82,orange,"load"),special("Mobilkran",978,82,red,"crane"),special("Kipper",998,82,yellow,"dump")];
@@ -286,7 +390,23 @@ const fish=Array.from({length:42},(_,i)=>{
  part(f,0,0,0,2,.86,.61,colors[i%7],orb);part(f,-1,0,0,.89,.86,.34,colors[i%7],cone).rotation.z=pi/2;return f;
 });
 export const cart=group();cart.visible=false;
-part(cart,0,.55,0,2,.96,3,orange);part(cart,0,1,0,1.61,.71,2.1,glass);
+function wagon(g:T.Group){
+ part(g,0,.37,0,2,.42,3.3,blue);
+ part(g,0,.68,1.14,2.05,.61,1.12,orange);
+ part(g,0,.96,-.73,1.5,1.35,.38,0x243650);
+ part(g,0,.68,-.18,1.51,.27,1.06,black);
+ part(g,0,1.36,.41,1.87,.15,.15,yellow);
+ for(const a of [-1,1]){
+  part(g,a*.94,.73,0,.24,.68,3.21,red);
+  part(g,a*.94,1.14,.42,.12,.59,.13,yellow);
+  part(g,a*.62,.69,1.71,.41,.19,.09,white);
+  for(const z of [-1,1])part(g,a*.89,.21,z,.39,.39,.32,black,cyl).rotation.z=pi/2;
+ }
+ batch(g);
+}
+wagon(cart);
+export const stationCar=group(626,334,scene,.38);
+stationCar.rotation.y=pi;wagon(stationCar);
 export const pet=dog.clone(),pony=stud[0].root.clone(),playDog=dog.clone();
 scene.add(pet,pony,playDog);pet.scale.setScalar(.54);pony.scale.setScalar(.56);
 pet.position.set(613,.07,758);pony.position.set(619,.08,758);playDog.position.set(640,.08,747);
@@ -322,6 +442,236 @@ export function parkFrame(t:number,p:T.Vector3,dt:number){
  ball.position.z=trick?748:u<.27?747-14*u/.27:u<.5?733:playDog.position.z+.62;
  ball.position.y=trick?.3:u<.27?.32+4*Math.sin(pi*u/.27):u<.5?.3:.74;
 }
+// Paved links from arrival bays to the activities.
+tile(1005,105,182,30,0xb99770,.042);
+tile(1012,282,30,105,0x646e79,.04);
+tile(1036,280,76,15,0x646e79,.038);
+for(let i=0;i<10;i++)tile(1012,246+i*8,.29,5,yellow,.07);
+for(let i=0;i<8;i++){
+ const x=950+i*11;
+ tile(x,323,.24,16,white,.089);
+}
+tile(678,303,194,88,0x56865a,.012);
+tile(627,326,31,42,0xc0ad8e,.06);
+tile(689,346,175,12,0xc69075,.046);
+tile(689,303,13,91,0xdfba89,.048);
+tile(687,222,194,12,0xdfba89,.047);
+tile(759,341,16,17,0xc69075,.046);
+tile(995,758,13,77,0xaa8763,.047);
+tile(1021,742,217,12,0xc8a777,.049);
+tile(1021,702,217,10,0xc8a777,.049);
+tile(1101,722,10,40,0xc8a777,.048);
+tile(966,770,42,9,0xc8a777,.049);
+tile(997,773,12,36,0xc8a777,.049);
+tile(639,763,10,55,0xd7b47e,.042);
+tile(674,547,9,37,0x82c4b8,.043);
+for(let i=0;i<8;i++){
+ const x=608+22*i;
+ for(const z of [339,354]){
+  if(Math.abs(x-626)<8||Math.abs(x-685)<12||Math.abs(x-761)<10)continue;
+  detailBed(x,z);
+ }
+}
+function detailBed(x:number,z:number){
+ part(east,x,.36,z,7,.72,2.3,0x845447);
+ for(let i=-2;i<=2;i++){
+  part(east,x+i*1.33,.82,z,2.3,1.52,2,0x318e52,orb);
+  part(east,x+i*1.33,1.57,z,.68,.5,.68,i%2?pink:yellow,orb);
+ }
+}
+// Neighbourhood details are folded into the same spatial batches as the buildings.
+const detail=(x:number,y:number,z:number,w:number,h:number,d:number,c:number,geo?:T.BufferGeometry)=>part(east,x,y,z,w,h,d,c,geo);
+const ink=0x172b48,silver=0xabc8df,cream=0xfff0be;
+const post=(x:number,z:number,h:number,c:number)=>detail(x,h/2,z,.24,h,.24,c);
+function gateway(x:number,z:number,title:string,c:number,w=16){
+ for(const s of [-1,1]){
+  const u=x+s*w/2;
+  annexBlocks.push([u,z,.82,.82,8.5]);
+  detail(u,3.8,z,1.3,7.6,1.45,ink);
+  detail(u,3.8,z+.73,.66,7.3,.15,c);
+  for(let i=0;i<4;i++)detail(u,i*.72+.55,z+.87,1.3,.29,.12,yellow).rotation.z=s*.28;
+  detail(u,8.24,z,1.3,1.3,1.3,yellow,orb);
+  detail(u,1,z,2,2,2,steel);
+ }
+ detail(x,7.45,z,w+2,2.4,1.4,ink);
+ detail(x,8.83,z,w+2.6,.41,1.74,c);
+ for(let i=-6;i<=6;i++)detail(x+i*w/14,8.83,z+.88,.24,.24,.16,cream,orb);
+ sign(east,title,x,7.53,z+.74,w-1,2,0,"#112c48");
+}
+gateway(677,106,"MONSTER ARENA",orange);
+gateway(714,100,"ZIEL",blue,12);
+gateway(685,350,"STERNENPARK",pink,19);
+gateway(796,542,"SKY RUSH",0x913cf8,12);
+for(const [x,z] of [[677,110],[714,100],[796,543]]){
+ for(let i=-5;i<=5;i++)for(let j=0;j<3;j++)
+  tile(x+i*.8,z+j*.8,.8,.8,(i+j)%2?white:ink,.156);
+}
+for(const s of [-1,1]){
+ for(let i=0;i<7;i++){
+  const z=91-i*5.7;
+  detail(677+s*5.3,1,z,1.27,2,5.6,i%2?white:red);
+  detail(677+s*5.3,2.03,z,1.3,.18,5.65,ink);
+ }
+ for(let i=0;i<5;i++){
+  const z=118+i*5;
+  detail(677+s*1.1,.118,z,.61,.038,3.1,yellow).rotation.y=s*.75;
+ }
+ for(let i=0;i<6;i++){
+  const x=696+s*74,z=-8+18*i;
+  post(x,z,12,ink);
+  detail(x,11.7,z,4,.9,.16,colors[i]);
+  detail(x,10.75,z,4,.93,.16,white);
+  if(i%2===0){
+   detail(x,13,z,.45,3.2,6,ink);
+   for(let j=0;j<4;j++)for(let k=0;k<2;k++)
+    detail(x-s*.27,12.4+k*1.4,z+j*1.48-2.2,.3,1.16,1.16,cream);
+  }
+ }
+ for(const x of [675,686]){
+  line(east,new V(x,0,29+s*21),new V(x,14,29+s*12),1.25,ink);
+  detail(x,.53,29+s*21,2.2,1.06,2.2,silver);
+ }
+}
+for(const z of [69,74]){
+ const ring=new T.TorusGeometry(4,.25,6,32);
+ detail(677,7,z,1,1,1,0xff5221,ring);
+ for(let i=0;i<22;i++){
+  const a=i*pi/11;
+  detail(677+4.42*Math.cos(a),7.4+4.42*Math.sin(a),z,.55,1.2+Math.sin(i*18)*.5,.51,0xffad21,cone).rotation.z=.28*Math.sin(i);
+ }
+}
+for(let i=0;i<5;i++){
+ const x=677+Math.sin(i),z=67+i*3;
+ for(const a of [-1,1])for(const b of [-1,1]){
+  detail(x+a*1.6,.46,z+b*1.1,.47,.47,.09,silver,orb);
+  detail(x+a*2.49,.63,z+b*.66,.14,.29,.45,a>0?yellow:red);
+ }
+}
+// Station platforms, roof stripes, brass railings and queue lights.
+for(const [x,z,title,c] of [[626,334,"BLITZBAHN",red],[761,336,"WILDWASSER",blue]] as const){
+ tile(x+4,z,13,22,0xc0ad8e,.105);
+ for(let i=-8;i<=8;i++)tile(x+4,z+i,12.8,.075,0x765540,.12);
+ for(const a of [-1,1])for(const b of [-1,1]){
+  const u=x+2+a*5,v=z+b*8;
+  detail(u,2.7,v,.52,5.4,.52,ink);
+  detail(u,.5,v,.9,1,.9,c);
+  detail(u,4.6,v,1.2,.48,1.2,yellow);
+ }
+ for(let i=0;i<12;i++)
+  detail(x-3.5+i,5.5,z,1.01,.44,18.3,i%2?cream:c);
+ detail(x+2,5.14,z+9,13,1.84,.49,ink);
+ sign(east,title,x+2,5.17,z+9.26,10,1.7);
+ for(let j=-6;j<=6;j+=2){
+  post(x-2.6,z+j,1.3,ink);
+  detail(x-2.6,1.37,z+j,.49,.5,.49,yellow,orb);
+ }
+ detail(x-2.6,1.1,z,.16,.17,12,orange);
+ tile(x+2.2,z,.35,17,yellow,.13);
+}
+for(let i=0;i<48;i++){
+ const a=i*pi/24;
+ part(wheel,19*Math.cos(a),19*Math.sin(a),.31,.53,.53,.53,i%2?yellow:red,orb);
+}
+for(const s of [-1,1])part(wheel,0,0,s*.48,5,5,.9,blue,orb);
+for(let j=0;j<5;j++){
+ const x=710+j*8;
+ detail(x,4.7,293,.21,9.4,.21,ink);
+ detail(x,8,319,.14,.17,52,silver);
+ for(let i=0;i<8;i++)detail(x,7.82,296+i*6,.59,.78,.59,colors[(i+j)%7],orb);
+}
+for(let j=0;j<10;j++){
+ const x=921+j*25;
+ for(const s of [-1,1]){
+  detail(x,.17,235+s*14,.45,.37,.45,0x20ddff,orb);
+  tile(x,235+s*13.4,24.9,.26,white,.09);
+ }
+}
+for(let i=0;i<14;i++){
+ const a=i*pi/7;
+ detail(918+Math.sin(a)*6.45,22,286+Math.cos(a)*6.45,.31,6,.31,ink);
+}
+detail(918,27,286,.42,5,.42,steel);
+detail(918,29,286,.76,.76,.76,red,orb);
+for(const x of [944,1040]){
+ for(const a of [-1,1])for(const b of [-1,1])post(x+a*1.35,22+b*1.35,26,yellow);
+ for(let i=0;i<9;i++){
+  detail(x,i*3+1.5,22,.24,4,.24,orange).rotation.z=i%2?.73:-.73;
+  detail(x,i*3+3,22,3,.18,3,yellow);
+ }
+ detail(x+6,26,22,32,1.8,1.9,yellow);
+ for(let j=0;j<15;j++)detail(x-8+j*2,26,23,.21,2.2,.16,ink).rotation.z=j%2?.8:-.8;
+ detail(x-8,25,22,4,3,3,steel);detail(x+3,24,22,3,2.5,3,glass);
+ detail(x+18,18,22,.13,15,.13,ink);detail(x+18,10,22,1.31,1.45,.76,orange);
+}
+for(let i=0;i<16;i++){
+ const x=929+10*i;if(Math.abs(x-968)<10)continue;
+ detail(x,.84,100,6,1.68,.64,i%2?orange:white);
+ for(const s of [-1,1])detail(x+s*2,1.82,100,.46,.54,.46,yellow,orb);
+}
+for(let i=0;i<6;i++){
+ const x=932+i*37;
+ for(const a of [-1,1]){
+  const u=x+a*9;
+  detail(u,1.23,694,.17,2.46,.17,wood);
+  detail(u,2.46,694,.57,.67,.57,yellow,orb);
+  line(east,new V(u,2.37,694),new V(x,2,694),.045,ink);
+  for(let j=1;j<5;j++)detail(x+a*j*1.73,1.97+j*.063,694,.29,.45,.29,colors[(i+j)%7],orb);
+ }
+ detail(x,3.2,719,7,.35,3.4,colors[i]);
+ detail(x+2,1.35,720.57,1.43,2.5,.26,cream);
+ detail(x+2,1.8,720.76,.81,.76,.17,glass);
+ detail(x,2.94,722.8,7.1,.15,4.7,colors[i]).rotation.x=.1;
+ for(const s of [-1,1])post(x+s*3.47,725,2.75,white);
+ detail(x,1,728,4,.18,2,wood);
+ for(const s of [-1,1])detail(x,.57,728+s*1.54,4,.26,.56,wood);
+ for(const s of [-1,1])detail(x+s*1.25,.48,728,.25,.96,2,ink);
+}
+for(let i=0;i<5;i++){
+ const x=611+i*13;
+ detail(x,1.55,738,1,1,1,colors[i],new T.TorusGeometry(1.38,.21,6,24));
+ post(x-1.6,738,2,wood);post(x+1.6,738,2,wood);
+}
+for(let j=0;j<9;j++){
+ const x=655+j*8;
+ detail(x,1.42,766,7.8,.24,.29,wood);
+ detail(x,.64,766,7.8,.24,.29,wood);
+ post(x-4,766,1.81,wood);
+}
+for(let j=0;j<86;j++){
+ const angle=j*2.4,x=674+45*Math.cos(angle),z=481+31*Math.sin(angle);
+ detail(x,.38,z,.14,.74,.14,mint);
+ detail(x,.81,z,.79,.64,.78,colors[j%7],orb);
+}
+for(const [x,z] of [[570,264],[795,682],[1121,825-36],[571,63],[805,301],[574,300],[1173,310],[574,753],[804,742],[905,718],[1154,746],[745,480],[604,492],[1135,474],[916,501],[1124,42]]){
+ for(let i=0;i<24;i++){
+  const a=2.4*i,r=5+Math.sqrt(i)*6,u=x+Math.sin(a)*r,v=z+Math.cos(a)*r;
+  grove(u,v,i);
+  detail(u,.048,v,5,.03,4,0x41784b,cyl);
+ }
+}
+for(const z of [-70,170,395,620,845])for(let x=564;x<1200;x+=56){
+ if(access.some(([a,,end])=>end===z&&Math.abs(a-x)<19)||Math.abs(x-860)<17)continue;
+ post(x,z+11,6.1,ink);
+ detail(x,6,z+9, .25,.23,4,ink);
+ detail(x,5.85,z+7.5,.92,.28,2.1,cream);
+ detail(x,.55,z+11,.74,1.1,.74,silver);
+}
+
+// Ground contact for buildings and props, in one instanced pass.
+const pads=new T.InstancedMesh(new T.PlaneGeometry(1,1),shadow,160);
+const pad=new T.Object3D();pad.rotation.x=-pi/2;
+let padCount=0;
+function contactPatch(x:number,z:number,w:number,d:number){
+ pad.position.set(x,.097,z);pad.scale.set(w,d,1);pad.updateMatrix();
+ pads.setMatrixAt(padCount++,pad.matrix);
+}
+for(const [x,z,w,d] of annexBlocks)if(x>480)contactPatch(x,z,w*3.35,d*3.45);
+for(let i=0;i<6;i++){
+ contactPatch(932+i*37,685,18,10);
+ contactPatch(932+i*37,727,9,6);
+}
+for(const [x,z] of [[688,253],[626,334],[761,336],[918,286],[1010,235],[944,22],[1040,22]])contactPatch(x,z,24,15);
+pads.count=padCount;scene.add(pads);
 batch(wheel);
 // Merge opaque scenery per neighbourhood, so only nearby geometry is submitted.
 import {mergeGeometries} from "three/examples/jsm/utils/BufferGeometryUtils.js";
@@ -338,7 +688,19 @@ for(const mesh of east.children.slice()){
  if(!cells.has(id))cells.set(id,[]);
  cells.get(id)!.push(geo);east.remove(mesh);
 }
-const baked=new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide});
+const baked=new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.73});
+baked.onBeforeCompile=shader=>{
+ shader.vertexShader="varying vec3 parkPos;\n"+shader.vertexShader.replace("#include <begin_vertex>","#include <begin_vertex>\nparkPos=position;");
+ shader.fragmentShader="varying vec3 parkPos;\n"+shader.fragmentShader.replace("#include <color_fragment>",`
+ #include <color_fragment>
+ if(parkPos.y<.14){
+   vec2 q=parkPos.xz;
+   float grit=fract(52.982*fract(dot(floor(q*13.),vec2(.06711,.005837))));
+   float mottling=sin(q.x*.54+cos(q.y*.63))*cos(q.y*.78+sin(q.x*.26));
+   diffuseColor.rgb*=.96+.12*grit+(parkPos.y<.02?.105:.038)*mottling;
+ }
+ `);
+};
 for(const list of cells.values()){
  const m=new T.Mesh(mergeGeometries(list),baked);m.receiveShadow=true;east.add(m);
 }

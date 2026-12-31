@@ -304,9 +304,10 @@ import * as sky from "./climate";
 const near=(x:number,z:number,r:number)=>{const p=(active?.root||mount?.root||hero).position;return Math.hypot(p.x-x,p.z-z)<r};
 function skyMenu(){
  popup("Wetter & Tageszeit");
+ if(quality===1||sky.limited)panel.insertAdjacentHTML("beforeend","<p>"+(quality===1?"Im Akku-Modus bleibt das Wetter aus.":"Wetter für flüssigeres Spielen pausiert. Zum Neustart Wetter wählen.")+"</p>");
  ["🌓 Tageslauf","☀ Tag","☾ Nacht"].forEach((s,i)=>option(s,()=>{sky.daylight(i);closePanel()}));
  panel.append(document.createElement("hr"));
- sky.skies.forEach((s,i)=>option(s,()=>{sky.setSky(i);closePanel()}));
+ sky.skies.forEach((s,i)=>option((i===sky.weather&&!sky.limited&&quality!==1?"✓ ":"")+s,()=>{sky.setSky(i);closePanel()}).disabled=quality===1&&i!==6);
  option("Zurück",closePanel)
 }
 ui("skyMenu").onclick=skyMenu;
@@ -315,28 +316,37 @@ function eastMap(){
  option("Stadt",()=>showMap(true));option("Bergsee",()=>showMap(false));option("Schnellreise",destinations);option("Zurück",closePanel);
  const p=(active?.root||mount?.root||hero).position;
  panel.insertAdjacentHTML("beforeend",'<svg class="atlas" viewBox="260 -135 1040 1055"><rect x="260" y="-135" width="1040" height="1055" fill="#204039"/><path d="M260 496H381V706H285M381 620H1200M441 -70H1200V845H540V-70M540 170H1200M540 395H1200M860 -70V845" fill="none" stroke="#77cddd" stroke-width="12"/><g fill="white" font-size="26" text-anchor="middle" stroke="#132432" stroke-width="6" paint-order="stroke">'+
- park.stops.map(([s,x,z],i)=>'<path stroke="#77cddd" stroke-width="10" d="M'+x+' '+z+'V'+[170,395,620,845].find(n=>n>z)+'"/><circle cx="'+x+'" cy="'+z+'" r="10" fill="orange"/><text x="'+x+'" y="'+(z-(i===5?56:18))+'">'+s+'</text>').join("")+
+ park.stops.map(([s,x,z],i)=>'<path stroke="#77cddd" stroke-width="10" d="M'+park.access[i][0]+' '+park.access[i][1]+'V'+park.access[i][2]+'"/><circle cx="'+x+'" cy="'+z+'" r="10" fill="orange"/><text x="'+x+'" y="'+(z-(i===5?56:18))+'">'+s+'</text>').join("")+
  '<text x="390" y="-90">← Stadt</text><text x="390" y="750">Fähre · U-Boot</text></g><circle cx="'+p.x+'" cy="'+p.z+'" r="14" fill="#ff4281" stroke="white" stroke-width="5"/></svg>');
  panel.scrollTop=0;
 }
-function fishingMenu(store:boolean){
+function fishingMenu(store:boolean,scroll=0){
  const b=fish.bag;
- popup((store?"See-Shop":"Angelbox")+" · "+b.coins+" 🪙");
- option("Zurück",closePanel);
- if(!b.rod&&store)option("🎣 Angel kaufen · 10 🪙",()=>{b.rod=true;b.coins-=10;fish.save();fishingMenu(true)});
- if(b.rod&&b.owned.length&&!store)option("🎣 Auswerfen · "+fish.bait[b.choice][0],()=>{closePanel();first=false;speed=0;fish.cast()});
- panel.insertAdjacentHTML("beforeend","<p>"+(store?"Einmal kaufen, immer wieder benutzen. Jeder Fisch bringt 6 Münzen.":!b.rod||!b.owned.length?"Besuche zuerst den See-Shop für Angel und Köder.":"Sinkt die Pose, tippe auf deine Figur!")+"</p>");
- fish.bait.forEach(([name,types],i)=>{
-  const has=b.owned.includes(i);
-  if(!store&&!has)return;
-  const btn=option((has?(i===b.choice?"✓ ":""):"3 🪙 ")+name+"<br><small>"+types+"</small>",()=>{
-    if(!has){if(!b.rod||b.coins<3)return;b.coins-=3;b.owned.push(i)}
-    b.choice=i;fish.save();fishingMenu(store)
+ popup(store?"See-Shop":"Angelbox");
+ const top=document.createElement("div"),grid=document.createElement("div");
+ top.className="tackleTop";grid.className="tackleGrid";
+ panel.append(top,grid);
+ top.append(option("↩ Zurück",closePanel));
+ if(store){
+  const rod=option(fish.icon("Angel")+(b.rod?"✓ Angel":"＋ Angel mitnehmen"),()=>{
+   b.rod=true;fish.save();fishingMenu(true,panel.scrollTop)
   });
-  btn.disabled=!has&&(!b.rod||b.coins<3);
+  rod.disabled=b.rod;top.append(rod);
+ }else if(b.rod&&b.owned.length){
+  top.append(option("🎣 Auswerfen "+fish.icon(fish.bait[b.choice][0]),()=>{closePanel();first=false;speed=0;fish.cast()}));
+ }else top.insertAdjacentHTML("beforeend","<span>🏠 🎣 Erst zum See-Shop</span>");
+ fish.bait.forEach(([name,types],i)=>{
+  const has=b.owned.includes(i),selected=has&&i===b.choice;
+  if(!store&&!has)return;
+  const btn=option('<span class="tacklePic">'+fish.icon(name)+'<b>'+(selected?"✓":has?"🎒":"＋")+'</b></span>'+name+'<small>🐟 '+types.split(",").join(", ")+'</small>',()=>{
+   if(!has)b.owned.push(i);
+   b.choice=i;fish.save();fishingMenu(store,panel.scrollTop)
+  });
+  btn.setAttribute("aria-pressed",String(selected));grid.append(btn);
  });
- if(b.fish.length)panel.insertAdjacentHTML("beforeend","<p>Fangbuch · "+b.fish.length+" Fische<br>"+Array.from(new Set(b.fish)).join(" · ")+"</p>");
- panel.scrollTop=0;
+ panel.insertAdjacentHTML("beforeend","<p>"+(store?"🎁 Alles gratis · ＋ Mitnehmen · 🎒 Im Rucksack · ✓ Ausgewählt":"🎣 Sinkt die Pose, tippe auf deine Figur!")+"</p>");
+ if(b.fish.length)panel.insertAdjacentHTML("beforeend","<p>📖 Fangbuch · "+b.fish.length+" Fische<br>"+Array.from(new Set(b.fish)).join(" · ")+"</p>");
+ panel.scrollTop=scroll;
 }
 function sprayShop(car:Car){
  popup("Farbwerk · Lack & Aufkleber");
@@ -392,7 +402,7 @@ function activity(){
  const [west,east]=park.docks;
  if(trip.outing)show("■ "+trip.outing+" beenden",()=>{trip.endRide();speed=0});
  else if(boating){
-  if(fish.tackle.visible)show(fish.result?fish.result+"! +6 🪙 · Weiter":fish.bites()?"Jetzt Figur antippen!":"🎣 Einholen",()=>{
+  if(fish.tackle.visible)show(fish.result?fish.result+"! · Weiter":fish.bites()?"Jetzt Figur antippen!":"🎣 Einholen",()=>{
    if(fish.bites())fish.hook();else fish.tackle.visible=false;
   });
   else if(slow)show("🎣 Angeln",()=>fishingMenu(false));
@@ -400,6 +410,9 @@ function activity(){
   if(foot&&near(146,531,7))show("🎣 See-Shop",()=>fishingMenu(true));
   else if(foot&&near(east+12,715,14))show("U-Boot",()=>startOuting("Tauchen"));
   else if(vehicle&&slow&&(near(east,706,19)||near(west,706,19)))show("⛴ Fähre",()=>startOuting("Fähre"));
+  else if(foot&&near(626,334,16))show("🎢 Einsteigen",()=>startOuting("Achterbahn"));
+  else if(foot&&near(761,336,12))show("🌊 Wildwasser",()=>startOuting("Wildwasser"));
+  else if(foot&&near(688,253,23))show("🎡 Riesenrad",()=>startOuting("Riesenrad"));
   else if(vehicle&&slow&&near(645,75,60))show("Arena · Farbwerk",()=>{popup("Monsterarena");if(vehicle.truck)option("🔥 Looping & Sprung",()=>startOuting("Arena"));option("🎨 Lackieren",()=>sprayShop(vehicle));option("Zurück",closePanel)});
   else if(vehicle&&slow&&near(796,548,30))show("🌈 Wolkenstraße",()=>startOuting("Wolkenstraße"));
   else if(foot&&near(1015,567,61))show("⛷ Skiabfahrt",()=>startOuting("Skiabfahrt"));
@@ -449,15 +462,21 @@ function adventureView(p:T.Vector3){
   ui("flight").hidden=trip.outing!=="Tauchen";
   if(trip.outing==="Tauchen"){ui("rise").textContent="↑ Hoch";ui("lower").textContent="↓ Tief"}
   ui("zone").textContent=trip.outing;
+  ui("status").textContent=trip.outing==="Tauchen"?"Tiefe "+Math.round(-80-p.y)+" m":Math.floor(trip.progress*100)+" %";
  }else if(active===fleet[28]){
   ui("flight").hidden=false;
   if(flying){ui("action").hidden=true;ui("status").textContent="🌈 "+Math.round(p.y)+" m"}
  }else if(boating&&fish.tackle.visible){
   const pos=(x:number,y:number,z:number)=>boat.localToWorld(new T.Vector3(x,y,z));
-  camera.position.copy(pos(1,4.6,-6.8));camera.lookAt(pos(1.9,1,1));ui("action").hidden=true;
+  const u=fish.reveal;
+  camera.position.copy(pos(1+.65*u,4.6-2.4*u,-6.8+3.9*u));
+  camera.lookAt(pos(1.9-.25*u,1+1.03*u,1-u));ui("action").hidden=true;
  }else if(p.x>480){
   const loc=park.stops.find(([,x,z])=>near(x,z,96));
   ui("zone").textContent=loc?loc[0]:"Ostpark";
+  if(!active&&!mount&&near(664,123,25))ui("status").textContent="Monstertruck am Start →";
+  if(active?.truck&&near(677,117,25))ui("status").textContent="Durch das Starttor fahren";
+  if(active&&near(684,350,48))ui("status").textContent="Für Fahrgeschäfte aussteigen";
  }
  activity();trip.notices();
 }
@@ -1151,7 +1170,7 @@ function reset(returnCars = false) {
   }
   if (returnCars) for (const car of [...cars, ...extras]) {
     car.root.position.copy(car.home);
-    car.yaw = car.root.userData.army ? pi/2 : car.truck || extras.includes(car) ? 0 : pi;
+    car.yaw = car.root.userData.trackStart ? car.root.userData.trackStart : car.root.userData.army ? pi/2 : car.truck || extras.includes(car) ? 0 : pi;
     car.root.rotation.set(0, car.yaw, 0, "YXZ");
   }
   active = undefined;
@@ -1387,6 +1406,13 @@ window.onkeydown = (e) => {
   if (!panel.hidden) {
     if (e.code === "Escape") closePanel();
     return;
+  }
+  if(!menu.open&&!e.repeat){
+    if(e.code==="Escape"&&trip.outing){trip.endRide();speed=0;return;}
+    if(e.code==="KeyE"&&!active&&!mount&&!boating&&!trip.outing&&
+       (near(626,334,16)||near(761,336,12)||near(688,253,23))){
+      startOuting(near(626,334,16)?"Achterbahn":near(761,336,12)?"Wildwasser":"Riesenrad");return;
+    }
   }
   if (!menu.open && e.code === "KeyE" && !e.repeat && (place || race.phase)) {
     locationAction();
@@ -1770,7 +1796,7 @@ function moveAlongEdges(
 function update(dt: number) {
   if(trip.outing){
     trip.moveRide(dt,clamp(dx+key("KeyD")-key("KeyA"),-1,1),clamp(dy+key("KeyW")-key("KeyS"),-1,1),key("Space")-key("KeyF"));
-    heading=trip.rideYaw;if(active)active.yaw=heading;speed=0;return;
+    heading=trip.rideYaw;if(active)active.yaw=heading;speed=active&&trip.outing?trip.roadSpeed:0;return;
   }
   trip.tickDuty(dt,active,speed);
   if(sliding() && mount && isHeli()){
@@ -1944,6 +1970,9 @@ function update(dt: number) {
   const r = active?.radius ?? 0.39;
   const oldZ = p.z;
   moveAlongEdges(p, x, z, r);
+  if(active&&!flying&&!race.phase&&trip.enterTrack(active,speed)){
+    first=false;look=vy=0;grip();return;
+  }
   if (race.phase === "go") {
     lapStep(dt);
     if (String(race.phase) === "finish") speed = 0;
@@ -2127,7 +2156,7 @@ function draw() {
   followLight(p);
   const time = performance.now() * 0.001;
   const skyDt=clamp(time-lastSky,0,.1);lastSky=time;parkTime=time;
-  park.parkFrame(time,p,skyDt);sky.sky(skyDt,time,p,active,speed,flying,park.abyss.visible);
+  park.parkFrame(time,p,skyDt);sky.sky(skyDt,time,p,active,speed,flying,park.abyss.visible,angle,quality===1);
   showGallery(p);
   animateTown(time, p);
   treasureFrame(time,p);
@@ -2379,6 +2408,7 @@ function frame(now: number) {
     requestAnimationFrame(frame);
     return;
   }
+  sky.monitor((now-last)/1000,start.hidden&&panel.hidden&&portal.hidden&&!menu.open&&!document.hidden&&!lift,quality===1);
   let remaining = Math.min(0.1, (now - last) / 1000);
   last = now;
   if (start.hidden || editing) {

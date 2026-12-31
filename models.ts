@@ -653,7 +653,7 @@ gradient.addColorStop(0.6, "#0008");
 gradient.addColorStop(1, "#0000");
 ctx.fillStyle = gradient;
 ctx.fillRect(0, 0, 128, 128);
-const shadow = new T.MeshBasicMaterial({
+export const shadow = new T.MeshBasicMaterial({
   map: new T.CanvasTexture(mask),
   transparent: true,
   depthWrite: false,
@@ -1201,6 +1201,25 @@ function armyVehicle(kind:number,name:string,x:number,z:number){
       b(0,2.51,-.61,1.92,.1,2.25,steel);
       b(0,2.71,-.89,1.54,.35,1.41,tan);
       insignia(body,1.1,1.25,.28);
+    }
+  }
+  for(const side of [-1,1]){
+    const z=tank?2.75:cargo?3.07:2.33;
+    b(side*.84,1.18,z,.54,.064,.16,deep);
+    b(side*.84,.84,z,.54,.064,.16,deep);
+    for(let j=-1;j<2;j++)b(side*.84+j*.18,1,z,.028,.34,.08,steel);
+    b(side*.79,.94,-z,.19,.16,.1,orange);
+    if(tank){
+      for(let j=-3;j<=3;j++)b(side*1.83,1.13,j*.68,.046,.086,.36,tan);
+      b(side*1.25,1.96,-.52,.19,.58,1.45,deep);
+      for(let j=0;j<5;j++)b(side*1.36,1.98,-1.03+j*.26,.08,.42,.13,tan);
+    }else{
+      b(side*.89,.83,z+.04,.67,.14,.27,steel);
+      b(side*.87,1.29,z,.32,.12,.12,orange);
+      if(cargo)for(let j=0;j<5;j++){
+        b(side*1.369,2.1,-2.46+j*.71,.04,.99,.43,j%2?0x52654d:0x485c49);
+        b(side*1.398,1.47,-2.46+j*.71,.04,.11,.19,tan);
+      }
     }
   }
   batch(body);
