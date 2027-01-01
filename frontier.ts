@@ -682,6 +682,83 @@ for(let i=0;i<5;i++){
   detail(x+a*2.49,.63,z+b*.66,.14,.29,.45,a>0?yellow:red);
  }
 }
+// Covered fan sections on the infield, facing the launch ramp.
+function crew(x:number,y:number,z:number,c:number,helmet=false){
+ const skin=[0xb86c43,0xffc692,0x904933,0xffae78][Math.abs(Math.floor(x+z))%4];
+ for(const d of [-1,1]){
+  detail(x+d*.14,y+.32,z,.21,.63,.24,ink);
+  detail(x+d*.14,y+.08,z+.04,.25,.16,.34,black);
+  detail(x+d*.36,y+(helmet?.89:1.28),z,.17,.62,.22,c).rotation.z=helmet?d*.17:-d*.52;
+  detail(x+d*(helmet?.42:.53),y+(helmet?.57:1.61),z,.19,.2,.22,skin);
+ }
+ detail(x,y+.91,z,.59,.65,.34,c);
+ detail(x,y+1.47,z,.45,.46,.43,skin);
+ detail(x,y+1.72,z,.52,.17,.5,helmet?yellow:ink);
+ detail(x,y+1.65,z+.23,.53,.065,.22,helmet?yellow:c);
+ if(helmet){
+  for(const a of [-1,1])detail(x+.18*a,y+.95,z,.071,.58,.36,cream);
+  detail(x,y+.78,z,.61,.09,.38,cream);
+  for(const a of [-1,1])detail(x+.095*a,y+1.47,z+.22,.046,.067,.04,ink);
+ }
+}
+for(const s of [-1,1]){
+ const x=677+s*20;
+ annexBlocks.push([x+s*3,67,4.7,18,11]);
+ for(let row=0;row<4;row++){
+  const u=x+s*row*2;
+  detail(u,row*.63+.67,67,2.1,1.3+row*1.26,36,row%2?ink:blue);
+  for(let i=0;i<16;i++){
+   const z=51.5+i*2.08;
+   if(i===7||i===8)continue;
+   detail(u+s*.61,row*1.26+1.78,z,.23,1.1,1.37,s===1?orange:red);
+   crew(u,1.31+row*1.26,z,colors[(i*3+row*5+(s+1))%7]);
+  }
+ }
+ for(const v of [50,61,73,84]){
+  detail(x+s*7,5,v,.42,10,.42,ink);
+  line(east,new V(x+s*7,6,v),new V(x-s*2,10,v),.24,silver);
+  line(east,new V(x+s*7,9,v),new V(x-s*2,10,v),.27,ink);
+ }
+ detail(x+s*2,10,67,11.8,.47,37,ink).rotation.z=-s*.12;
+ for(let j=0;j<12;j++){
+  const v=50.5+j*3;
+  detail(x-s*3.9,10.66,v,.4,.88,2.98,j%2?white:s===1?blue:red);
+  detail(x-s*3.9,10.12,v,.45,.2,2.6,cream);
+  detail(x-s*1.1,.84,v,.46,1.68,2.94,j%2?white:ink);
+ }
+ for(let i=0;i<5;i++){
+  const z=85+i*4,u=677+s*9.7;
+  for(let j=0;j<3;j++)detail(u,.42+j*.79,z,2.48,.8,2.48,j===1?orange:black,cyl);
+  detail(u,2.43,z,1.3,.04,1.3,ink,cyl);
+  annexBlocks.push([u,z,1.2,1.2,2.45]);
+ }
+ // Tyre pylons with machined hubs, tread blocks and checkered flags.
+ const u=677+s*14;
+ annexBlocks.push([u,105,3.8,1.65,11]);
+ detail(u,1.08,105,7,2.12,3,ink);
+ detail(u,1.88,105,7.2,.31,3.3,orange);
+ detail(u,5.1,105,1,1,1,black,new T.TorusGeometry(2.42,1.03,8,32));
+ for(let j=0;j<24;j++){
+  const a=j*pi/12;
+  detail(u+3.4*Math.cos(a),5.1+3.4*Math.sin(a),105,.45,.61,2.05,0x303542).rotation.z=a;
+ }
+ for(const [z,r,c] of [[105,3.35,silver],[106,2.9,red],[106.16,1.44,ink],[106.33,.81,yellow]])
+  detail(u,5.1,z,r,z===105?1.95:.24,r,c,cyl).rotation.x=pi/2;
+ for(let j=0;j<8;j++)detail(u+Math.cos(j*pi/4),5.1+Math.sin(j*pi/4),106.19,.25,.25,.23,cream,orb);
+ post(u,104,13,steel);
+ for(let a=0;a<6;a++)for(let b=0;b<4;b++)
+  detail(u+s*(a+.5)*.81,10.3+b*.81,104+.4*Math.sin(a),.84,.82,.16,(a+b)%2?white:black);
+}
+for(let i=0;i<11;i++){
+ const a=i*pi/10;
+ for(const d of [-1,1]){
+  const x=680.5+d*9;
+  const z=29-14*Math.cos(a),y=12+14*Math.sin(a);
+  detail(x,y,z,.77,1.3,4.5,i%2?orange:ink).rotation.x=a;
+  detail(x,y,z,1,1,1,cream,orb);
+  if(i%2===0)line(east,new V(x,y,z),new V(x,0,z),.42,ink);
+ }
+}
 // Station platforms, roof stripes, brass railings and queue lights.
 for(const [x,z,title,c] of [[626,334,"BLITZBAHN",red],[761,336,"WILDWASSER",blue]] as const){
  tile(x+4,z,13,22,0xc0ad8e,.105);
@@ -793,7 +870,7 @@ for(const z of [-70,170,395,620,845])for(let x=564;x<1200;x+=56){
 }
 
 // Ground contact for buildings and props, in one instanced pass.
-const pads=new T.InstancedMesh(new T.PlaneGeometry(1,1),shadow,160);
+const pads=new T.InstancedMesh(new T.PlaneGeometry(1,1),shadow,256);
 const pad=new T.Object3D();pad.rotation.x=-pi/2;
 let padCount=0;
 function contactPatch(x:number,z:number,w:number,d:number){
@@ -827,9 +904,10 @@ for(const s of [-1,1]){
   detail(u,y+1.23,z,.78,.26,.78,colors[(j+3)%7],crowdHead);
   for(const a of [-1,1])line(east,new V(u,y+.31,z+a*.28),new V(u-.25*s,y+.65+.7*(j%2),z+a*.64),.19,cream);
  }
- const u=677+s*13;
- for(let k=0;k<4;k++){
-  const z=91+k*6;
+ const u=677+s*16;
+ for(let k=0;k<3;k++){
+  const z=88+k*5.7;
+  annexBlocks.push([u,z,1.9,1.9,6]);
   for(let j=0;j<3;j++){
    detail(u,1.1+j*1.94,z,3.8,1.92,3.8,ink,cyl);
    detail(u,1.35+j*1.94,z,3.86,.25,3.86,j%2?white:orange,cyl);
@@ -840,6 +918,9 @@ for(const s of [-1,1]){
 }
 for(const s of [-1,1]){
  const x=677+s*6;
+ detail(x,3.15,106.51,1.07,6.31,.74,ink);
+ detail(x,6.22,106.51,1.32,.19,1,orange);
+ annexBlocks.push([x,106.51,.54,.42,6.3]);
  for(let j=0;j<4;j++)detail(x,1.1+j*1.38,106.98,.65,.65,.37,j<2?mint:red,orb);
  for(let j=0;j<6;j++)for(let k=0;k<3;k++)
   detail(677+s*(8.4+j*.65),7.88-k*.65,106,.65,.65,.23,(j+k)%2?white:ink);
@@ -1059,6 +1140,32 @@ for(const d of [-1,1]){
 }
 part(roof,0,3.45,-6,23,6,.24,white);
 for(let i=-1;i<=1;i++)part(roof,i*6,3.86,-5.84,4.5,2.55,.19,glass);
+// Finish each bay as the roof comes down.
+for(let i=0;i<4;i++){
+ const x=-8.55+i*5.7;
+ part(roof,x,3.44,5.84,5.4,5.9,.25,0x307199);
+ for(let j=0;j<12;j++)part(roof,x,.73+j*.45,6.01,5.18,.065,.09,0x1d526c);
+ for(let j=-1;j<=1;j++){
+  part(roof,x+j*1.58,4.59,6.1,1.39,.82,.16,silver);
+  part(roof,x+j*1.58,4.59,6.2,1.23,.66,.08,glass);
+ }
+ part(roof,x,5.91,6.21,1.96,.14,.44,cream);
+ part(roof,x,1.34,6.11,.7,.14,.15,ink);
+ for(let j=0;j<8;j++)part(soil,x-1.6+j*.46,.21,0,.24,.055,12,0x573922);
+}
+for(const side of [-1,1]){
+ for(let j=0;j<12;j++){
+  part(roof,side*11.72,3.45,j-5.5,.18,6,.12,ink);
+  part(roof,side*11.87,4.91,j-5.5,.13,1.56,.86,glass);
+ }
+ part(roof,side*11.76,1.18,0,.18,.65,12,orange);
+ for(let i=0;i<4;i++){
+  const x=side*(1.4+i*2.9);
+  part(roof,x,7.53,3.3,2.69,.13,4.87,0x173554).rotation.x=.17;
+  for(let j=-1;j<=1;j++)part(roof,x,7.62-j*.27,3.3+j*1.56,2.66,.08,.063,silver);
+ }
+}
+part(roof,0,7.65,0,25.3,.24,.5,ink);
 sign(roof,"BAUTEAM",0,6.65,6.82,11,1.16);
 for(const g of stages){batch(g);g.visible=false}
 for(let i=0;i<4;i++){
@@ -1093,6 +1200,81 @@ for(let i=0;i<8;i++){
 }
 annexBlocks.push([950,52,3.8,3.5,6.6],[1024,65,3.5,3,3.3],[918,54,.15,44,2.6],[1091,54,.15,44,2.6]);
 
+// Site cabins, formwork, rebar, drum mixer and safety crew.
+for(let level=0;level<2;level++){
+ const y=level*3.8;
+ detail(979,y+1.98,30,22,3.7,6,level?0x147493:0x175080);
+ for(let j=0;j<44;j++)detail(968.25+j*.5,y+2,33,.08,3.45,.09,0x29679a);
+ for(const d of [-1,1]){
+  detail(979,y+2+d*1.78,30,22.3,.18,6.3,cream);
+  detail(979+d*10.91,y+2,33,.23,3.63,.18,yellow);
+ }
+ for(const u of [971,975,983,987]){
+  detail(u,y+2.18,33.13,3,1.92,.17,white);
+  detail(u,y+2.18,33.27,2.7,1.64,.18,glass);
+  detail(u,y+2.18,33.4,.09,1.7,.1,white);
+  detail(u,y+2.8,33.39,2.6,.18,.04,silver);
+ }
+ detail(979,y+1.53,33.2,1.71,2.92,.26,yellow);
+ detail(979,y+2.08,33.41,1.38,1.2,.16,glass);
+ detail(979.58,y+1.31,33.48,.29,.12,.19,ink);
+}
+annexBlocks.push([979,30,11.2,3.5,7.9],[992.5,30,1.8,3.5,6]);
+sign(east,"BAULEITUNG",979,8.35,33.1,12,1.65);
+for(let i=0;i<11;i++){
+ detail(992.5,.36*i+.25,32.5-i*.5,2.8,.32,.54,steel);
+ detail(993.85,.36*i+.79,32.5-i*.5,.1,1.19,.1,yellow);
+}
+line(east,new V(993.85,1.38,32.6),new V(993.85,5,27.5),.13,yellow);
+for(const [x,z] of [[961,58],[1003,52]]){
+ annexBlocks.push([x,z,2.2,7.2,9]);
+ for(let j=0;j<4;j++){
+  const v=z-6+j*4;
+  for(const d of [-1,1]){
+   const u=x+d*1.85;
+   detail(u,4.55,v,.17,9.1,.17,silver);
+   if(j<3)for(let k=0;k<3;k++){
+    line(east,new V(u,k*2.6+.1,v),new V(u,k*2.6+2.63,v+4),.12,steel);
+    line(east,new V(u,k*2.6+2.63,v),new V(u,k*2.6+.1,v+4),.12,steel);
+   }
+  }
+ }
+ for(let k=1;k<=3;k++){
+  detail(x,k*2.6,z,4.15,.22,12.6,wood);
+  detail(x,k*2.6+.21,z+6.26,4.22,.28,.18,yellow);
+  for(const d of [-1,1])detail(x+d*1.85,k*2.6+1.14,z,.14,.12,12,orange);
+ }
+ crew(x,5.32,z+4,orange,true);
+ crew(x-.6,7.92,z-2,yellow,true);
+}
+for(const [x,z] of [[952,70],[1007,72],[945,44]]){
+ annexBlocks.push([x,z,2.5,1.8,2]);
+ for(let k=0;k<4;k++){
+  detail(x,k*.54+.2,z,4.6,.27,2.7,wood);
+  for(let a=0;a<6;a++)detail(x+a*.74-1.86,k*.54+.48,z,.7,.27,2.64,k%2?0xb04522:0xd06839);
+ }
+ for(const d of [-1,1])detail(x+d*1.43,1.13,z,.16,2.27,2.81,cream);
+}
+for(const [x,z] of [[957,65],[1005,62]]){
+ detail(x,.91,z,2.1,.24,1.5,steel);
+ for(const d of [-1,1]){
+  detail(x+d*.88,.56,z,.36,1.06,1.06,black,orb);
+  detail(x+d*.89,1.44,z,.18,1.44,.2,ink);
+ }
+ detail(x,2,z,1.88,2.2,1.88,orange,cyl).rotation.x=1;
+ detail(x,2.62,z+.97,1.72,.24,1.72,ink,cyl).rotation.x=1;
+ detail(x,2.74,z+1.13,1.29,.08,1.29,black,cyl).rotation.x=1;
+ crew(x+1.94,.1,z,orange,true);
+ annexBlocks.push([x+.6,z,1.88,1.5,2.8]);
+}
+for(const u of [945,991]){
+ for(let j=0;j<8;j++){
+  const z=71+j*2;
+  for(const d of [-1,1])for(let n=0;n<3;n++)tile(u+d*1.31,z+n*.3,.79,.19,0x9e7148,.084).rotation.y=d*.45;
+ }
+}
+for(const [x,z,w,d] of [[979,30,36,13],[961,58,9,24],[1003,52,9,24],[950,52,15,12],[957,65,6,5],[1005,62,7,5],[952,70,8,7],[1007,72,8,7],[945,44,8,7]])contactPatch(x,z,w,d);
+pads.count=padCount;
 // Fields beyond the old road edge keep the ground continuous under the flight path.
 tile(390,124,2720,2500,0x67954c,-1.34);
 for(let i=0;i<10;i++)for(let j=0;j<7;j++){

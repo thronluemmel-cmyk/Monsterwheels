@@ -16,7 +16,7 @@ const stone=new T.IcosahedronGeometry(.5,0),round=new T.SphereGeometry(.5,10,7);
 const tube=new T.CylinderGeometry(.3,.52,1,7);
 const beds=[0xf65a68,0xff9634,0xe54493,0x9861d8,0x24bba5];
 const sand=(x:number,z:number)=>-124+3*Math.sin(x*.087)*Math.cos(z*.091)+2*Math.cos(z*.18+x*.065)+
-  18*T.MathUtils.smoothstep(Math.hypot(x,z),76,112)+14*Math.exp(-((x-9)**2+(z+26)**2)/560);
+  18*T.MathUtils.smoothstep(Math.hypot(x,z),146,190)+14*Math.exp(-((x-9)**2+(z+26)**2)/560);
 let seed=149;
 const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
 const schools:T.Group[]=[],jellies:T.Group[]=[],gems:T.Group[]=[];
@@ -25,8 +25,62 @@ let initialized=false,vertical=0,velocity=0;
 export let found=0;
 const hull=new V();
 const pillars:{x:number,z:number,top:number}[]=[];
+const radius=99*Math.sqrt(3);
+const outskirts=Array.from({length:8},(_,i)=>{
+ const a=i*pi/4,r=i%2?146:118;
+ return {x:r*Math.sin(a),z:r*Math.cos(a),style:i%3};
+});
+const outcrops:T.Group[]=[];
+const bubbles:T.Points[]=[];
+const hoop=new T.TorusGeometry(6,.65,6,36);
+function shoal(x:number,z:number,style:number){
+ const g=new T.Group();
+ g.position.set(x,0,z);ocean.add(g);outcrops.push(g);
+ const put=(u:number,y:number,v:number,w:number,h:number,d:number,c:number,geo?:T.BufferGeometry)=>part(g,u,y,v,w,h,d,c,geo);
+ const at=(u:number,v:number)=>sand(x+u,z+v);
+ const base=at(0,0);
+ // A clear central passage connects the beacon and the two terraces.
+ for(const side of [-1,1])for(let i=-1;i<=1;i++){
+  const u=side*(11+2*Math.cos(i*3)),v=i*11,y=at(u,v);
+  const height=11+4*Math.cos(i*4+side);
+  if(style===0){
+   const cap=base+15;
+   put(u,(cap+y)/2,v,3,cap-y,3,0x93b9aa,tube);
+   for(const k of [y+1,cap-1,cap]){
+    put(u,k,v,4.6,1,4.6,0xcac89d);
+    put(u,k+.55,v,4,.26,4,0xe89c35);
+   }
+   for(let j=0;j<4;j++)put(u,cap-3-j*2.35,v,2.9,.26,2.9,0x388d91);
+   put(u,cap+1,v,4.1,1.3,11,0x48827f);
+   put(u-side*1.6,cap-2,v,1.2,2,1.2,0x52fff6,stone);
+   pillars.push({x:x+u,z:z+v,top:cap+2});
+  }else if(style===1){
+   put(u,y+height*.42,v,7,height*1.2,7,0x343550,tube);
+   for(let j=0;j<5;j++)put(u,y+height*(.35+j*.15),v,6-j*.45,1.8,6-j*.45,j===4?0xff6532:0x54406b,stone);
+   put(u,y+height,v,3.8,.7,3.8,0xffc442,round);
+   pillars.push({x:x+u,z:z+v,top:y+height+.5});
+   const pts=[];
+   for(let k=0;k<52;k++)pts.push(x+u+random()*3-1.5,y+height+random()*12,z+v+random()*3-1.5);
+   const plume=new T.Points(new T.BufferGeometry().setAttribute("position",new T.Float32BufferAttribute(pts,3)),mist);
+   bubbles.push(plume);ocean.add(plume);
+  }else{
+   put(u,y+height*.34,v,7,height,6,0x30496a,stone);
+   for(let j=0;j<8;j++){
+    const a=j*2.4,b=u+Math.sin(a)*2,c=v+Math.cos(a)*2,k=y+3+j*1.1;
+    put(b,k,c,5,.88,4,beds[j%5],round);
+    for(let n=-1;n<=1;n++)put(b+n,k+1,c,.54,2.6,.59,0xffb95c,tube).rotation.z=-n*.43;
+   }
+   pillars.push({x:x+u,z:z+v,top:y+13});
+  }
+ }
+ const ring=put(0,base+12,0,1,1,1,[0xffc358,0xff682f,0x59ffcd][style],hoop);
+ ring.rotation.y=Math.atan2(x,z);
+ batch(g);
+}
+const mist=new T.PointsMaterial({color:0xc2ffff,size:.28,opacity:.65,transparent:true,depthWrite:false});
+
 function build(){
- const floor=new T.PlaneGeometry(270,270,135,135).rotateX(-pi/2);
+ const floor=new T.PlaneGeometry(460,460,210,210).rotateX(-pi/2);
  const pos=floor.attributes.position,tints=[];
  for(let i=0;i<pos.count;i++){
   const x=pos.getX(i),z=pos.getZ(i),y=sand(x,z);
@@ -46,7 +100,7 @@ function build(){
   `);
  };
  ocean.add(new T.Mesh(floor,mat));
- const surface=new T.Mesh(new T.PlaneGeometry(310,310,64,64).rotateX(pi/2),new T.ShaderMaterial({
+ const surface=new T.Mesh(new T.PlaneGeometry(490,490,40,40).rotateX(pi/2),new T.ShaderMaterial({
   uniforms:{tide:wave,water:{value:color}},
   vertexShader:`varying vec3 wp;void main(){wp=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
   fragmentShader:`varying vec3 wp;uniform float tide;uniform vec3 water;
@@ -62,12 +116,12 @@ function build(){
  }));
  surface.position.y=sea;ocean.add(surface);
  const bubbleGeo=new T.BufferGeometry(),pts=[];
- for(let i=0;i<4500;i++)pts.push(random()*216-108,random()*48-130,random()*216-108);
+ for(let i=0;i<10500;i++)pts.push(random()*364-182,random()*48-130,random()*364-182);
  bubbleGeo.setAttribute("position",new T.Float32BufferAttribute(pts,3));
  plankton=new T.Points(bubbleGeo,new T.PointsMaterial({color:0x9de8e8,size:.083,transparent:true,opacity:.7}));
  ocean.add(plankton);
- for(let i=0;i<290;i++){
-  const a=random()*pi*2,r=4+random()*104,x=Math.cos(a)*r,z=Math.sin(a)*r,y=sand(x,z);
+ for(let i=0;i<720;i++){
+  const a=random()*pi*2,r=i<290?4+random()*104:Math.sqrt(91**2+random()*(181**2-91**2)),x=Math.cos(a)*r,z=Math.sin(a)*r,y=sand(x,z);
   const h=1+random()*3;
   part(reef,x,y,z,h*1.8,h,h*1.5,i%2?0x527787:0x437579,stone).rotation.y=a;
   if(i%3===0){
@@ -113,7 +167,8 @@ function build(){
   }
  }
  batch(reef);
- for(let i=0;i<9;i++){
+ for(const {x,z,style} of outskirts)shoal(x,z,style);
+ for(let i=0;i<21;i++){
   const school=new T.Group();schools.push(school);ocean.add(school);
   for(let j=0;j<10;j++){
    const x=random()*13-6,y=random()*4-2,z=random()*8-4,c=[0xffcf34,0xff6a2a,0x3c9fee][i%3];
@@ -124,14 +179,14 @@ function build(){
   }
   batch(school);
  }
- for(let i=0;i<15;i++){
+ for(let i=0;i<30;i++){
   const g=new T.Group();jellies.push(g);ocean.add(g);
-  g.position.set(Math.sin(i*2)*31,0,Math.cos(i*3)*38);
+  const r=i<15?34:99+i*2;g.position.set(Math.sin(i*2)*r,0,Math.cos(i*2)*r);
   part(g,0,0,0,2.2,1.48,2.2,0xee8ef9,round);
   for(let j=-2;j<=2;j++)part(g,j*.33,-1,0,.1,1.8+.58*Math.cos(j*3),.12,0xffbdff,tube);
   batch(g);
  }
- for(const [x,z,h] of [[0,2,11],[0,12,31],[-38,-8,40],[42,40,22],[10,-40,15]]){
+ for(const [x,z,h] of [[0,2,11],[0,12,31],[-38,-8,40],[42,40,22],[10,-40,15],...outskirts.map(({x,z})=>[x,z,sea-sand(x,z)-12])]){
   const g=new T.Group();g.position.set(x,sea-h,z);ocean.add(g);gems.push(g);
   const ring=new T.Mesh(new T.TorusGeometry(1.34,.12,8,32),new T.MeshBasicMaterial({color:0xffb11c}));
   g.add(ring,new T.Mesh(new T.OctahedronGeometry(.78),new T.MeshBasicMaterial({color:0xffed75})));
@@ -172,7 +227,7 @@ export function dive(sub:T.Group,yaw:number,dt:number,drive:number,climb:number,
  const archWall=belowArch&&(Math.abs(x+38)>6||q.y>sand(-38,z)+9);
  const mast=Math.abs(Math.abs(x)-5)<5&&Math.abs(z-20)<4&&q.y<sand(0,20)+18;
  const rock=pillars.some(p=>q.y<p.top+2&&(x-p.x)**2+(z-p.z)**2<32);
- if(Math.hypot(x,z)<99&&!mast&&!archWall&&!rock){q.x=x;q.z=z}
+ if(Math.hypot(x,z)<radius&&!mast&&!archWall&&!rock){q.x=x;q.z=z}
  const wreck=Math.abs(q.x)<13&&Math.abs(q.z-20)<6;
  const arch=Math.abs(q.x+38)<14&&q.z> -29&&q.z<6;
  let shelf=-140;
@@ -191,9 +246,13 @@ export function view(sub:T.Group,cam:T.PerspectiveCamera,yaw:number,t:number,fir
  const depth=clamp((sea-q.y)/44,0,1);
  color.setHex(0x067f9f).lerp(hullColor,depth);
  sky.intensity=2.2-depth*.94;sun.intensity=2.3-depth;
+ outcrops.forEach(g=>g.visible=Math.hypot(q.x-g.position.x,q.z-g.position.z)<113);
+ bubbles.forEach((g,i)=>g.position.y=1.5*Math.sin(t*1.8+i));
  schools.forEach((g,i)=>{
   const a=t*.22+i*1.93;
-  g.position.set(Math.sin(a)*(16+i*7),-91-i*3+Math.sin(t+i),Math.cos(a)*(16+i*7));
+  const x=Math.sin(a)*(16+i*7),z=Math.cos(a)*(16+i*7);
+  g.visible=Math.hypot(x-q.x,z-q.z)<95;
+  g.position.set(x,Math.max(sand(x,z)+6,-91-i%9*3+Math.sin(t+i)),z);
   g.rotation.y=a;
  });
  jellies.forEach((g,i)=>{g.position.y=-94-i%6*3+Math.sin(t*.82+i);g.scale.y=1+.17*Math.sin(3*t+i)});
@@ -213,8 +272,8 @@ export function view(sub:T.Group,cam:T.PerspectiveCamera,yaw:number,t:number,fir
 const hullColor=new T.Color(0x05294d);
 export function sonar(q:T.Vector3,yaw:number){
  const nearest=gems.filter(g=>g.visible).sort((a,b)=>a.position.distanceToSquared(q)-b.position.distanceToSquared(q))[0];
- if(!nearest)return "🏆 5/5";
+ if(!nearest)return "🏆 "+found+"/"+gems.length;
  const v=nearest.position.clone().sub(q),angle=Math.atan2(v.x,v.z)-yaw;
  const arrow=["↑","↖","←","↙","↓","↘","→","↗"][(Math.round(angle*4/pi)%8+8)%8];
- return "💎 "+found+"/5  "+arrow+" "+Math.round(v.length())+" m "+(Math.abs(v.y)<3?"":v.y>0?"⬆ höher":"⬇ tiefer");
+ return "💎 "+found+"/"+gems.length+"  "+arrow+" "+Math.round(v.length())+" m "+(Math.abs(v.y)<3?"":v.y>0?"⬆ höher":"⬇ tiefer");
 }

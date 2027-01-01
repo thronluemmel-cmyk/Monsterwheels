@@ -1,4 +1,8 @@
-# Monster Wheels · 0.30.1
+# Monster Wheels · 0.31.0
+
+Dreifache Tauchfläche mit acht neuen Zielen und insgesamt 13 Kristallen. Neue Tribünen, Reifenportale und Streckendetails in der Monsterarena. Bauleitung, Gerüste, Baustoffe und Hallentore auf der Baustelle.
+
+## 0.30.1
 
 Fähre direkt nach Schnellreise und Ankunft nutzen. Am Start von Monsterarena und Wolkenstraße gelangst du per Knopfdruck zum Truck. Verbesserte Touch-Steuerung bei mehreren Fingern.
 
