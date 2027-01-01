@@ -47,6 +47,7 @@ export function atlas(p: { x: number; z: number }, north: boolean) {
  <path d="M-461 -342H-287" stroke="#34404d" stroke-width="26"/>
  <path d="M-461 -342H-287" stroke="white" stroke-dasharray="9 7" stroke-width="3"/>
  <path d="M0 -270H-307" stroke="#cdf987" stroke-width="9"/>
+ ${pin(0,-90,"Zeitmaschine","#38eaca",true)}
  ${pin(-275,-270,"Militärbasis","#c2f577",true)}
  ${pin(444, -429, "Boxengasse", "#21eced", true)}
  <text x="330" y="-30">Ostpark →</text><text x="270" y="-624">Nordring</text>

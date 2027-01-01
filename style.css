@@ -1405,3 +1405,19 @@ nav #full:active {background:#d54b21}
 @media(prefers-reduced-motion:no-preference){#biteCue svg{animation:biteBob .55s ease-in-out infinite alternate}}
 @keyframes biteBob{to{transform:translateY(-9px)}}
 body:has(#panel:not([hidden])) #biteCue{display:none}
+
+body:not(.prehistoric) #valleyControls,.prehistoric :is(#roadHud,#radio,#meters,#treasure,#food,footer),
+.prehistoric nav button:not(#full):not(#quality):not(#sound){display:none!important}
+body.prehistoric #valleyControls{
+ display:flex!important;position:fixed;z-index:18;bottom:max(15px,env(safe-area-inset-bottom));
+ left:clamp(128px,24vw,240px);right:12px;gap:7px;justify-content:center;align-items:center;flex-wrap:wrap;
+ pointer-events:none
+}
+#valleyControls button,#valleySpeed{
+ font:bold clamp(12px,1.8vw,16px) Arial;color:white;padding:10px;border-radius:13px;
+ background:#102a31eb;border:2px solid #6be6d6
+}
+#valleyControls button{pointer-events:auto;min-height:44px;touch-action:manipulation}
+#valleyControls #swapRex{background:#ffad33;color:#11292c;border-color:#ffe295}
+#valleySpeed{border:0}
+@media(max-width:540px){#valleySpeed{display:none}#valleyControls button{padding:6px}}

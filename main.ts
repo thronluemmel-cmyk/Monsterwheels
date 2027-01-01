@@ -1,3 +1,4 @@
+import {clock as timeGate,buildValley} from "./prehistory";
 import {venueFrame} from "./venues";
 import {annexBlocks} from "./world";
 import "./climate";
@@ -530,6 +531,40 @@ function holidayFrame(dt:number,t:number){
  if(viewWork>0)viewWork=Math.max(0,viewWork-dt);
 }
 
+let valley:ReturnType<typeof buildValley>|undefined;
+let prehistoric=false;
+function clearTimeInput(){
+  keys.clear();clearPad();drag=-1;speed=0;
+}
+function jumpTime(){
+ if(prehistoric||!near(0,-90,20)||mount||boating||trip.outing||race.phase)return;
+ clearTimeInput();
+ valley??=buildValley();
+ valley.enter(active?.truck?active:fleet[0]);
+ prehistoric=true;document.body.classList.add("prehistoric");
+}
+function returnNow(){
+ prehistoric=false;clearTimeInput();document.body.classList.remove("prehistoric");
+}
+ui("present").onclick=returnNow;
+ui("swapRex").onclick=()=>valley?.swap();
+ui("valleyHome").onclick=()=>valley?.home();
+function valleyFrame(dt:number){
+ if(!valley)return;
+ const drive=clamp(dy+key("KeyW")-key("KeyS"),-1,1);
+ const steer=clamp(dx+key("KeyD")-key("KeyA"),-1,1);
+ while(dt>0){
+   const delta=Math.min(dt,1/60);
+   valley.step(delta,drive,steer,!!key("Space"));dt-=delta;
+ }
+ const species=valley.nearby();
+ ui("zone").textContent=species?"🦕 "+species:"🌋 Urzeit";
+ ui("swapRex").textContent=valley.rex?"🛻 Monstertruck":"🦖 Dino-Truck";
+ ui("valleySpeed").textContent=valley.name+" · "+Math.round(Math.abs(valley.speed)*3.6)+" km/h";
+ motor("v8",valley.speed,false,false);
+ valley.render(renderer);
+}
+
 function activity(){
  specialText="";
  const show=(label:string,fn:()=>void)=>{specialText=label;specialAction=fn};
@@ -543,7 +578,8 @@ function activity(){
   });
   else if(slow)show("🎣 Angeln",()=>fishingMenu(false));
  }else if(!race.phase&&!lift&&!wall&&!flying&&!landed&&!upstairs){
-  if(foot&&near(146,531,7))show("🎣 See-Shop",()=>fishingMenu(true));
+  if((vehicle||foot)&&near(0,-90,20))show("🦖 Zeitreise",jumpTime);
+  else if(foot&&near(146,531,7))show("🎣 See-Shop",()=>fishingMenu(true));
   else if(foot&&near(east+14,716,10)&&hero.position.z>711)show("🤿 U-Boot",()=>startOuting("Tauchen"));
   else if((vehicle||foot)&&slow&&atFerry((vehicle?.root||hero).position))show("⛴ Fähre",()=>startOuting("Fähre"));
   else if(foot&&near(677,126,24))show("🛻 Arena-Truck",()=>enterTrackTruck(667,133));
@@ -691,6 +727,7 @@ ui("places").onclick = () =>
 function destinations() {
   popup("Schnellreise");
   for (const [name, x, z, a] of [
+    ["🦖 Zeitmaschine",0,-76,pi],
     ...park.stops.map(([name,x,z])=>[name,x,z,pi] as const),
     ["🍄 Feenwelt · Feendorf",674,496,pi],
     ["🤿 U-Boot",park.docks[1]+14,716,-pi/2],["⛴ Autofähre",park.docks[1]+22,706,-pi/2],
@@ -717,6 +754,7 @@ function destinations() {
     option(name, () => {
       travel(x, name.includes("Freizeitpark")?374:z, a);
       if (name === "Tribüne ansehen") pitch = -0.27;
+      if(name.includes("Zeitmaschine"))pitch=.025;
       if(name.includes("Skigebiet")){pitch=.05;hero.rotation.y=heading=2.75}
       if(name.includes("Freizeitpark")||name.includes("Monsterarena")||name.includes("Baustelle")||name.includes("Feen"))pitch=.06;
       if(name.includes("U-Boot")){heading=hero.rotation.y=-1.87;pitch=.36}
@@ -1575,6 +1613,14 @@ function openSelection() {
 ui("browse").onclick = openSelection;
 ui("action").onclick = change;
 window.onkeydown = (e) => {
+  if(prehistoric){
+    if(e.code==="Escape")returnNow();
+    else if(e.code==="KeyM"&&!e.repeat)valley?.swap();
+    else if(e.code==="KeyR")valley?.home();
+    else keys.add(e.code);
+    e.preventDefault();return;
+  }
+  if(e.code==="KeyE"&&!e.repeat&&panel.hidden&&!menu.open&&specialAction===jumpTime&&!extra.hidden){jumpTime();return}
   if (!start.hidden || !portal.hidden || lift) return;
   if (!panel.hidden) {
     if (e.code === "Escape") closePanel();
@@ -1616,8 +1662,14 @@ window.onkeyup = (e) => keys.delete(e.code);
 let tapX = 0,
   tapY = 0;
 canvas.onpointerup = (e) => {
+  if(prehistoric)return;
   if (drag !== e.pointerId || Math.hypot(e.clientX - tapX, e.clientY - tapY) > 8) return;
   if (!start.hidden || menu.open || !panel.hidden || !portal.hidden || lift) return;
+  if(!extra.hidden&&specialAction===jumpTime){
+    const hit=new T.Raycaster();
+    hit.setFromCamera(new T.Vector2(2*e.clientX/innerWidth-1,1-2*e.clientY/innerHeight),camera);
+    if(hit.ray.intersectsBox(new T.Box3(new T.Vector3(-8,0,-91),new T.Vector3(8,12,-89)))){jumpTime();return}
+  }
   if(fish.tackle.visible){
     const q=hero.position.clone();q.y+=1;q.project(camera);
     if(Math.hypot((q.x+1)*innerWidth/2-e.clientX,(1-q.y)*innerHeight/2-e.clientY)<Math.max(46,innerHeight*.16))fish.hook();
@@ -1659,6 +1711,7 @@ canvas.onpointerdown = (e) => {
 canvas.onpointermove = (e) => {
   if (drag !== e.pointerId) return;
   const delta = (e.clientX - px) * 0.006;
+  if(prehistoric){valley?.drag(delta,(e.clientY-py)*.004);px=e.clientX;py=e.clientY;return}
   if (active || mount || boating) look -= delta;
   else heading -= delta;
   pitch = clamp(pitch + (e.clientY - py) * 0.004, -0.31, 0.55);
@@ -2369,6 +2422,7 @@ function draw() {
     speed,
   );
   animateMud(time);
+  timeGate.spin.rotation.z=time;
   venueFrame(p,time);
   wildlife(time, p);
   camping(time, p);
@@ -2616,6 +2670,7 @@ function frame(now: number) {
   }
   let remaining = Math.min(0.1, (now - last) / 1000);
   last = now;
+  if(prehistoric){valleyFrame(remaining);requestAnimationFrame(frame);return}
   if (start.hidden || editing) {
     const paused =
       !start.hidden || menu.open || !portal.hidden || !!lift || !panel.hidden;

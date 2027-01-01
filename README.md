@@ -1,3 +1,7 @@
+# Monster Wheels · 0.38.0
+
+🦖 Am leuchtenden Zeitportal auf der Stadtstraße oder über Karte → Schnellreise → Zeitmaschine die Zeitreise antippen. Im Urwald mit dem eigenen Monstertruck oder TITAN fahren, mit M zu REX wechseln, mit R zurück zum Tor und mit Escape zurück in die Stadt.
+
 # Monster Wheels · 0.37.0
 
 Feen wechseln die Seite, umkreisen dich und hinterlassen beim Fliegen Sternenstaub.
