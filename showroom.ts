@@ -1,3 +1,4 @@
+import {classes,bikes} from "./bikes";
 import * as T from "three";
 import { fleet, stud, helicopters, hero } from "./models";
 import {bigster} from "./bigster";
@@ -43,14 +44,18 @@ export function showroom(
     dragging = false,
     prev = 0,
     category = 0;
-  const selected = [0, 0, 0, 0];
-  const current = () => collections[category][selected[category]];
+  const selected = [0,0,0,0,0,0,0];
+  const tabs=Array.from(ui("tabs").children),labels=tabs.map(t=>t.textContent);
+  const items=()=>category>=4?bikes(category-4):collections[category];
+  const current = () => items()[selected[category]];
   function pick(i: number) {
     selected[category] = i;
 
     const c = current();
-    angle = c.root.userData.kobold ? 2.26 : .98;
+    angle = category>=4?1.19:c.root.userData.kobold ? 2.26 : .98;
     ring.material.color.setHex(c.accent);
+    stage.scale.set(category>=4?.61:1,1,category>=4?.61:1);
+    ring.scale.setScalar(category>=4?.61:1);
     ui("modelName").textContent = c.name;
     ui("detail").textContent =
       "index" in c
@@ -61,7 +66,7 @@ export function showroom(
             "Pegasus · Reiten & Fliegen",
             "Hubschrauber · 115 km/h",
           ][c.index]
-        : c.name==="PRISMA" ? "🦄 Fliegen · ↑ halten" : (c.root.userData.kobold ? "🍀 Goldtransport" : c.root.userData.bigster ? "SUV mit Dachzelt" : c.truck ? "Monstertruck" : "Stadtflitzer") +
+        : category>=4?classes[category-4]+" · "+Math.round(c.max*3.6)+" km/h": c.name==="PRISMA" ? "🦄 Fliegen · ↑ halten" : (c.root.userData.kobold ? "🍀 Goldtransport" : c.root.userData.bigster ? "SUV mit Dachzelt" : c.truck ? "Monstertruck" : "Stadtflitzer") +
           " · " +
           Math.round(c.max * 3.6) +
           " km/h";
@@ -77,14 +82,20 @@ export function showroom(
   }
   function show(tab: number) {
     category = tab;
+    tabs.forEach((el,i)=>{
+      (el as HTMLElement).hidden=tab>=4&&i===3;
+      el.textContent=tab>=4?classes[i]||"":labels[i];
+    });
+    panel.classList.toggle("bikeShop",tab>=4);
+    ui("confirm").querySelector("small")!.textContent=tab>=4?"Iron Wolves · Vorplatz":"Abholung am Stellplatz";
     panel.hidden = false;
     document.body.classList.add("selecting");
     Array.from(ui("tabs").children).forEach((el, j) =>
-      el.setAttribute("aria-pressed", String(j === tab)),
+      el.setAttribute("aria-pressed", String(j === (tab>=4?tab-4:tab))),
     );
     list.dataset.tab = String(tab);
     list.replaceChildren();
-    collections[tab].forEach((item, i) => {
+    items().forEach((item, i) => {
       const btn = document.createElement("button"),
         dot = document.createElement("span");
       const hex = (n: number) => "#" + n.toString(16).padStart(6, "0");
@@ -119,7 +130,7 @@ export function showroom(
     dragging = false;
   }
   Array.from(ui("tabs").children).forEach((el, i) =>
-    el.addEventListener("click", () => show(i)),
+    el.addEventListener("click", () => show(category>=4?4+i:i)),
   );
   ui("cancel").onclick = close;
   ui("choose").onclick = () => {
@@ -152,11 +163,11 @@ export function showroom(
     if (!dragging) angle += dt * 0.32;
     root.rotation.set(0, angle, 0);
     const horse = "index" in item;
-    const y = horse ? 1.54 : root.userData.kobold ? 1.42 : item.truck ? 1.66 : 1;
+    const y = category>=4?.86:horse ? 1.54 : root.userData.kobold ? 1.42 : item.truck ? 1.66 : 1;
     lens.aspect = box.width / box.height;
     lens.updateProjectionMatrix();
     const dist =
-      horse && item.index === 4
+      category>=4 ? Math.max(4.5,6.6/lens.aspect) : horse && item.index === 4
         ? Math.max(10, 14 / lens.aspect)
         : Math.max(
             horse ? 7 : item.truck ? 9 : 7.1,

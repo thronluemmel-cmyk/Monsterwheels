@@ -60,7 +60,7 @@ export function printTracks(p: T.Vector3, yaw: number, wheels: T.Object3D[]) {
     s = Math.sin(yaw);
   if (connected && Math.hypot(last[0].x - p.x, last[0].z - p.z) > 6)
     connected = false;
-  for (let k = 0; k < 2; k++) {
+  for (let k = 0; k < (wheels.length===2?1:2); k++) {
     const wheel = wheels[k * 2].position;
     const x = p.x + c * wheel.x + s * wheel.z,
       z = p.z - s * wheel.x + c * wheel.z;

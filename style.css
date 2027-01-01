@@ -1422,3 +1422,7 @@ body.prehistoric #valleyControls{
 #valleySpeed{border:0}
 @media(max-width:540px){#valleySpeed{display:none}#valleyControls button{padding:6px}}
 body.prehistoric #hike{background:#246538;border-color:#abef82} #swapRex[hidden]{display:none!important}
+#showroom.bikeShop #list{grid-template-columns:1fr;grid-template-rows:repeat(5,minmax(39px,1fr));min-height:0;overflow:auto;touch-action:pan-y}
+#showroom.bikeShop #list button{touch-action:pan-y;font-weight:800}
+#showroom.bikeShop #tabs{padding-right:52px}
+#showroom.bikeShop #tabs button{font-size:clamp(10px,2.4vw,16px);min-width:0;padding:7px 5px}

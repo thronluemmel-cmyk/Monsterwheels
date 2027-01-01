@@ -1,3 +1,5 @@
+import {animateClub} from "./ironworks";
+import {rider} from "./bikes";
 import {clock as timeGate,buildValley} from "./prehistory";
 import {venueFrame} from "./venues";
 import {annexBlocks} from "./world";
@@ -595,7 +597,9 @@ function activity(){
   });
   else if(slow)show("🎣 Angeln",()=>fishingMenu(false));
  }else if(!race.phase&&!lift&&!wall&&!flying&&!landed&&!upstairs){
-  if((vehicle||foot)&&near(0,-90,20))show("🦖 Zeitreise",jumpTime);
+  if((vehicle||foot)&&slow&&Math.abs((vehicle?.root||hero).position.x+51)<11.6&&(vehicle?.root||hero).position.z>=-15&&(vehicle?.root||hero).position.z<=10)
+    show("🏍️ Bike wählen",()=>{clearTimeInput();rider(active,false);menu.show(4)});
+  else if((vehicle||foot)&&near(0,-90,20))show("🦖 Zeitreise",jumpTime);
   else if(foot&&near(146,531,7))show("🎣 See-Shop",()=>fishingMenu(true));
   else if(foot&&near(east+14,716,10)&&hero.position.z>711)show("🤿 U-Boot",()=>startOuting("Tauchen"));
   else if((vehicle||foot)&&slow&&atFerry((vehicle?.root||hero).position))show("⛴ Fähre",()=>startOuting("Fähre"));
@@ -697,6 +701,7 @@ function adventureView(p:T.Vector3){
   camera.position.set(996,10,75);camera.lookAt(980,3.3,54);
   if(work)ui("action").hidden=true;
  }
+ if(Math.abs(p.x+51)<12&&p.z>=-16&&p.z<=11)ui("zone").textContent="Iron Wolves";
  activity();trip.notices();
 }
 function truckFlight(dt:number,car:Car,drive:number,steer:number){
@@ -744,6 +749,7 @@ ui("places").onclick = () =>
 function destinations() {
   popup("Schnellreise");
   for (const [name, x, z, a] of [
+    ["🏍️ Motorradwerkstatt",-51,9,pi],
     ["🦖 Zeitmaschine",0,-76,pi],
     ...park.stops.map(([name,x,z])=>[name,x,z,pi] as const),
     ["🍄 Feenwelt · Feendorf",674,496,pi],
@@ -772,6 +778,7 @@ function destinations() {
       travel(x, name.includes("Freizeitpark")?374:z, a);
       if (name === "Tribüne ansehen") pitch = -0.27;
       if(name.includes("Zeitmaschine"))pitch=.025;
+      if(name.includes("Motorradwerkstatt"))pitch=.044;
       if(name.includes("Skigebiet")){pitch=.05;hero.rotation.y=heading=2.75}
       if(name.includes("Freizeitpark")||name.includes("Monsterarena")||name.includes("Baustelle")||name.includes("Feen"))pitch=.06;
       if(name.includes("U-Boot")){heading=hero.rotation.y=-1.87;pitch=.36}
@@ -1345,6 +1352,7 @@ function awaken() {
 }
 ui("magic").onclick = awaken;
 function reset(returnCars = false) {
+  rider(active,false);
   if(work){
    machines[stage].arm.rotation.set(0,0,0);
    park.stages[stage].visible=false;work=0;
@@ -1559,6 +1567,7 @@ function change() {
       hero.visible = true;
       grip();
       wall=undefined;
+      rider(active,false);
       active = undefined;
       heading += look;
       look = 0;
@@ -1569,6 +1578,17 @@ function change() {
   }
 }
 const menu = showroom(renderer, (choice) => {
+  if(!("index" in choice)&&choice.root.userData.bike){
+    const space=[0,4,-4,8,-8].flatMap(dx=>[5,9,1].map(z=>new T.Vector3(-51+dx,0,z))).find(p=>
+      !blocked(p.x,p.z,choice.radius)&&[...cars,...extras,...parked,...mounts].every(v=>
+        v===choice||v.root.userData.bike||v.root.position.distanceTo(p)>v.radius+choice.radius+.1));
+    if(!space){popup("Ausfahrt belegt");option("Zurück",closePanel);return}
+    reset();
+    for(const b of parked)if(b.root.userData.bike){b.root.removeFromParent();parked.delete(b)}
+    parked.add(choice);scene.add(choice.root);choice.root.position.copy(space);
+    choice.root.rotation.set(0,0,0,"YXZ");choice.yaw=0;active=choice;
+    hero.visible=false;first=false;ui("view").textContent="Ich-Sicht";warning=0;sendDogHome();rider(choice,true);return;
+  }
   reset();
   warning = 0;
   if ("index" in choice) {
@@ -1645,8 +1665,8 @@ window.onkeydown = (e) => {
     return;
   }
   if(!menu.open&&!e.repeat){
-    if(e.code==="KeyE"&&!extra.hidden&&!trip.outing&&!mount&&!nearby()&&!active&&/^(🚧|⛺|🚡|⛷|🌭|🔥|🧚)/.test(specialText)){specialAction();return;}
-    if(e.code==="KeyE"&&!trip.outing&&!extra.hidden&&(active||!nearby())&&/^(🤿|⛴|🛻|🌈 Wolken-Truck)/.test(specialText)){specialAction();return}
+    if(e.code==="KeyE"&&!extra.hidden&&!trip.outing&&!mount&&!nearby()&&!active&&/^(🏍|🚧|⛺|🚡|⛷|🌭|🔥|🧚)/.test(specialText)){specialAction();return;}
+    if(e.code==="KeyE"&&!trip.outing&&!extra.hidden&&(active||!nearby())&&/^(🏍|🤿|⛴|🛻|🌈 Wolken-Truck)/.test(specialText)){specialAction();return}
     if(e.code==="Escape"&&trip.outing){trip.endRide();heading=trip.rideYaw;speed=0;return;}
     if(e.code==="KeyE"&&!active&&!mount&&!boating&&!trip.outing&&
        (near(626,334,16)||near(761,336,12)||near(709,253,26))){
@@ -2277,6 +2297,8 @@ function update(dt: number) {
     w.userData.bump = h;
     return h;
   });
+  // Bikes run on the road surface with no independent four-corner suspension.
+  if(heights.length===2)heights.push(0,0);
   const avg = heights.reduce((a, b) => a + b) / 4;
   floor += avg;
   const prev = p.y;
@@ -2306,7 +2328,7 @@ function update(dt: number) {
   );
   rot.z = T.MathUtils.damp(
     rot.z,
-    slope(cos, -sin) +
+    slope(cos, -sin) + (active.root.userData.bike ? steer*clamp(speed/24,-.24,.49):0) +
       Math.atan2(heights[2] + heights[3] - heights[0] - heights[1], 5.6),
     10,
     dt,
@@ -2337,6 +2359,7 @@ function draw() {
   indicators();
   const p = (mount?.root || active?.root || hero).position,
     angle = heading + look + (!first && active && machines.some(m=>m.car===active) ? .48 : 0);
+  animateClub(performance.now()/1000,p);rider(active,!first);
   const rescueView = !!active && machines.some(m=>m.car===active) || active === engine || active === ambulance || active === patrol || !!active?.root.userData.army;
   const target = p.clone();
   target.y += rescueView
@@ -2361,7 +2384,7 @@ function draw() {
           : mount
             ? 7
             : active
-              ? 8.6
+              ? active.root.userData.bike ? 5.85 : 8.6
               : 4.7;
   const dir = new T.Vector3(
     -Math.sin(angle),
@@ -2400,7 +2423,7 @@ function draw() {
   }
   if (first && !lift) {
     camera.position.copy(p);
-    camera.position.y += active
+    camera.position.y += active?.root.userData.bike ? 2 : active
       ? (active.root.userData.bigster || active.root.userData.kobold) ? 1.53 : active.truck
         ? 2.45
         : 1.32
@@ -2493,8 +2516,8 @@ function draw() {
   action.textContent = active
     ? performance.now() < warning
       ? "Anhalten und Platz suchen"
-      : "Aussteigen"
-    : "Einsteigen · " + (next?.name ?? "");
+      : active.root.userData.bike?"🏍 Absteigen":"Aussteigen"
+    : next?.root.userData.bike?"🏍 Aufsteigen · "+next.name:"Einsteigen · " + (next?.name ?? "");
 
   const horse = mount || (!active && animal());
   if (horse) {

@@ -196,6 +196,7 @@ export function blocked(
   amphibious = false,
 ) {
   return (
+    (altitude>4.9 && altitude<7.3 && Math.abs(x+51)<11.5+r && Math.abs(z+8.8)<7.6+r) ||
     (altitude<2 && ferryFence(x,z,r)) ||
     (altitude<5.4 && Math.hypot(x-treeX,z-treeZ)<r+(altitude>2.7?2.2:1.05)) ||
     (Math.abs(x-120)<14.2+r && Math.abs(z-529)<15+r && altitude>5.9 && altitude<10.2) ||
@@ -2681,5 +2682,10 @@ for(let i=0;i<64;i++){
  outcrops.push([x,z,r,h]);
  solids.push([x,z,r*.68,r*.68,h]);
 }
+// Iron Wolves: open doorways, solid workshop walls, benches and bike lifts.
+solids.push([-51,-16,11,.24,7],[-51,-14.7,10.7,.83,1.65],[-59,-.02,.64,.64,1.6]);
+for(const s of [-1,1])solids.push([-51+s*10.9,-9,.29,7,6],[-51+s*9.6,-12.7,.79,.79,1.8]);
+for(const dx of [-10.5,-3.5,3.5,10.5])solids.push([-51+dx,-2,.34,.4,6]);
+for(const dx of [-7,0,7])solids.push([-51+dx,-8,2.31,.89,2.9]);
 const nearSolids = grid(solids),
   nearBumps = grid(bumps);

@@ -1,3 +1,7 @@
+# Monster Wheels · 0.41.0
+
+🏍️ Iron Wolves westlich vom Heliport neben der Garage. Über Karte → Schnellreise → Motorradwerkstatt erreichbar. Im Hof oder in der Halle im Stand „Bike wählen“ antippen, Vorschau drehen, Modell wählen und losfahren. Je fünf Rennmotorräder, Chopper und Streetfighter. E zum Auf- und Absteigen. Bei der Auswahl eines anderen Bikes geht das bisherige zurück in die Werkstatt.
+
 # Monster Wheels · 0.40.0
 
 Urzeit mit Dino-Kollisionen, schwimmendem REX und Vulkanaufstieg. Drachenblitz, Feuerdrache, Fransk Hotdog und Taco Loco in der Fahrzeugauswahl. Mehr Landschaft und freie Straßenränder im Ostpark.
