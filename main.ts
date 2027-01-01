@@ -158,7 +158,7 @@ let flying = false,
 const inJet=()=>mount===jet;
 const isHeli = () => mount?.index === 4;
 import { life } from "./effects";
-import { bump, part } from "./world";
+import { bump, part, stoneRise, stoneSlide } from "./world";
 import { dress, fleet, showGallery } from "./models";
 import {
   race,
@@ -1467,7 +1467,7 @@ function free(x: number, z: number, r: number, onHoof = false) {
   return (
     serviceAllowed(p, x, z, r) &&
     (race.phase !== "go" || inCircuit(x, z)) &&
-    !blocked(x, z, r, upstairs ? 12 : y, !!active?.truck, onHoof, reef()) &&
+    !blocked(x, z, r, upstairs ? 12 : y, !!active?.truck, onHoof, reef(), !!active?.root.userData.bike&&!onHoof&&r===active.radius) &&
     [...cars, ...extras, ...parked, ...mounts].every(
       (c) =>
         c === active ||
@@ -2056,6 +2056,14 @@ function moveAlongEdges(
     if (!onHoof) contact = false;
     return;
   }
+  if(active?.root.userData.bike&&!onHoof){
+    const slide=stoneSlide(p.x,p.z,x,z,(a,b)=>free(a,b,r));
+    if(slide){
+      p.x=slide.x;p.z=slide.z;
+      if(!contact)speed*=.81;
+      contact=true;return;
+    }
+  }
   const length = Math.hypot(x, z);
   let bx = 0,
     bz = 0,
@@ -2221,7 +2229,7 @@ function update(dt: number) {
       p.y <=
       surface(p) +
         0.08 +
-        (active.truck
+        (active.truck || active.root.userData.bike
           ? Math.max(...active.wheels.map((w) => w.userData.bump || 0))
           : 0);
     if (onRoad) {
@@ -2321,7 +2329,9 @@ function update(dt: number) {
   }
   const heights = active.wheels.map((w) => {
     const { x, z } = w.position;
-    const h = active!.truck
+    const h = active!.root.userData.bike
+      ? stoneRise(p.x+z*Math.sin(heading),p.z+z*Math.cos(heading))
+      : active!.truck
       ? bump(
           p.x + x * Math.cos(heading) + z * Math.sin(heading),
           p.z - x * Math.sin(heading) + z * Math.cos(heading),
@@ -2330,9 +2340,10 @@ function update(dt: number) {
     w.userData.bump = h;
     return h;
   });
-  // Bikes run on the road surface with no independent four-corner suspension.
-  if(heights.length===2)heights.push(0,0);
-  const avg = heights.reduce((a, b) => a + b) / 4;
+  const bike=!!active.root.userData.bike;
+  const avg = heights.reduce((a, b) => a + b) / heights.length;
+  const pitchOffset=bike?Math.atan2(heights[0]-heights[1],active.wheels[1].position.z-active.wheels[0].position.z)
+    : Math.atan2(heights[0] + heights[2] - heights[1] - heights[3], 6.16);
   floor += avg;
   const prev = p.y;
   vy -= 22 * dt;
@@ -2355,14 +2366,14 @@ function update(dt: number) {
     p.y > floor + 0.05
       ? -Math.atan2(vy, Math.abs(speed) + 1)
       : -slope(sin, cos) +
-          Math.atan2(heights[0] + heights[2] - heights[1] - heights[3], 6.16),
+          pitchOffset,
     10,
     dt,
   );
   rot.z = T.MathUtils.damp(
     rot.z,
     slope(cos, -sin) + (active.root.userData.bike ? steer*clamp(speed/24,-.24,.49):0) +
-      Math.atan2(heights[2] + heights[3] - heights[0] - heights[1], 5.6),
+      (bike?0:Math.atan2(heights[2] + heights[3] - heights[0] - heights[1], 5.6)),
     10,
     dt,
   );

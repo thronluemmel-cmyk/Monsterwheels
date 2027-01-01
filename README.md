@@ -1,3 +1,7 @@
+# Monster Wheels · 0.42.1
+
+Motorräder rollen über niedrige Steine und gleiten an größeren vorbei. Die Schilderbrücken und das zusätzliche Schild an der Offroad-Rampe wurden entfernt.
+
 # Monster Wheels · 0.42.0
 
 Vier Rocker begrüßen dich bei Iron Wolves. Alle 15 Bikes haben neue 3D-Modelle. Halte mit einem Motorrad auf dem Vorplatz, tippe auf „Service & Bikes“ und wähle 🧽 Waschen oder 🔧 Reparieren. Auf den markierten Flächen öffnet sich die passende Station auch bei langsamer Einfahrt. Automatik und Handarbeit ändern den Zustand des gewählten Bikes unabhängig voneinander.

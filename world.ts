@@ -184,6 +184,39 @@ export function bump(x: number, z: number) {
   }
   return h;
 }
+// Only loose stones carry an eighth entry. Guardrails use their original boxes.
+const rollLimit=.64,bikeClearance=.63;
+export function stoneRise(x:number,z:number){
+  if(x < -116 || x>116 || z<18 || z>153)return 0;
+  let height=0;
+  for(const [a,b,,,,,,radius] of nearBumps(x,z)){
+    if(!radius)continue;
+    const h=radius*.29/.46;
+    if(h>rollLimit)continue;
+    const t=Math.max(0,1-((x-a)**2+(z-b)**2)/(radius+.67)**2);
+    height=Math.max(height,h*t*t);
+  }
+  return height;
+}
+// Slide tangentially past larger stones, including a direct hit from rest.
+export function stoneSlide(x:number,z:number,dx:number,dz:number,clear:(x:number,z:number)=>boolean){
+  if(x < -117 || x>117 || z<17 || z>154)return false;
+  const length=Math.hypot(dx,dz);
+  for(const [a,b,,,h,,,radius] of nearBumps(x,z)){
+    if(!radius||h<=rollLimit)continue;
+    const dist=Math.hypot(x-a,z-b);
+    if(!dist||dist>radius+bikeClearance+length)continue;
+    const nx=(x-a)/dist,nz=(z-b)/dist;
+    if(nx*dx+nz*dz>=0)continue;
+    const tangent=dz*nx-dx*nz,side=tangent<0?-1:1;
+    const step=Math.max(Math.abs(tangent),length*.52);
+    for(const sign of [side,-side]){
+      const u=x-sign*nz*step,v=z+sign*nx*step;
+      if(clear(u,v))return {x:u,z:v};
+    }
+  }
+  return false;
+}
 export const bounds = { west: -230, east: 1280, north: -653, south: 900 };
 export const treeX=49.6,treeZ=7.6;
 export function blocked(
@@ -194,6 +227,7 @@ export function blocked(
   truck = false,
   onHoof = false,
   amphibious = false,
+  bike = false,
 ) {
   return (
     (altitude>4.9 && altitude<7.3 && Math.abs(x+51)<11.5+r && Math.abs(z+8.8)<7.6+r) ||
@@ -208,7 +242,8 @@ export function blocked(
     (!truck &&
       (onHoof || altitude < 1) &&
       nearBumps(x, z).some(
-        ([a, b, w, d, t, c, s]) =>
+        ([a, b, w, d, t, c, s, rock]) =>
+          bike && rock ? t>rollLimit && Math.hypot(x-a,z-b)<rock+bikeClearance :
           Math.hypot(
             Math.max(0, Math.abs((x - a) * c - (z - b) * s) - w),
             Math.max(0, Math.abs((x - a) * s + (z - b) * c) - d),
@@ -569,7 +604,7 @@ for (let i = 0; i < 220; i++) {
   if (i % 3 === 0) tree(x, z);
   else {
     const s = 1 + rand() * 4;
-    bumps.push([x, z, s * 0.24, s * 0.24, s * 0.29, 1, 0]);
+    bumps.push([x, z, s * 0.24, s * 0.24, s * 0.29, 1, 0, s*.46]);
     box(x, ground(x, z), z, s, s * 0.58, s, 0x776b62, stone).rotation.y = i;
   }
 }
@@ -594,7 +629,6 @@ for (let i = 0; i < Math.floor(dirt.lap / 6); i++) {
     bumps.push([x, z, w / 2, d / 2, 1, Math.cos(a), Math.sin(a)]);
   }
 }
-sign(fixed, "AIR TIME", -10, 3, 51, 6, 1.2, pi);
 for (let i = 0; i < 5; i++)
   for (const s of [-1, 1])
     box(

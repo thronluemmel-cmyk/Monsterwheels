@@ -199,7 +199,6 @@ for(let start=0;start<outcrops.length;start+=4){
  }
  finish();
 }
-// Gates are located on the existing guardrail line. All distances use the driving spline.
 // Alternate trail markers with pockets of loose gravel and dry grass on the banks.
 for(let start=0;start<dirt.lap;start+=84){
  const [x,z]=dirt.route(start+42);
@@ -221,33 +220,6 @@ for(let start=0;start<dirt.lap;start+=84){
        for(let k=-2;k<=2;k++)b(a-x+k*.18,h+.21,c-z,.082,.66,.097,k%2?0xba923c:0x858636,-k*.32,0,yaw);
      }
    }
- }
- finish();
-}
-for(const [i,distance] of [15,.172*dirt.lap,.34*dirt.lap,.52*dirt.lap,.68*dirt.lap,.84*dirt.lap].entries()){
- const [x,z,yaw]=dirt.route(distance);
- const {root,put:b,finish}=zone(x,z,yaw,173);
- const y=ground(x,z)+8.7;
- const tint=i%2?orange:yellow;
- for(const s of [-1,1]){
-   const [u,v]=dirt.route(distance,s*9.41),baseY=ground(u,v)-.49;
-   const length=y-baseY;
-   for(const t of [-1,1])b(s*9.41,baseY+length/2,t*.57,.32,length,.31,ink);
-   for(let j=0;j<6;j++){
-     b(s*9.41,baseY+length*(j+.5)/6,0,.18,Math.hypot(length/6,1.14),.19,tint,0,(j%2?1:-1)*Math.atan2(1.14,length/6));
-   }
-   b(s*9.41,baseY+1.92,0,1.19,3.8,1.56,ink);
-   for(let j=0;j<4;j++)b(s*9.41,baseY+.51+j*.81,0,1.22,.39,1.58,tint);
-   b(s*9.41,y+1.72,0,.13,4.1,.13,steel);
-   b(s*10.48,y+3.1,0,2.1,1.17,.085,tint);
-   b(s*10.47,y+2.94,-.05,2.12,.15,.035,ink);
- }
- b(0,y,0,20.36,1.97,1.46,ink);
- for(const t of [-1,1]){
-   b(0,y+t*.99,0,20.49,.18,1.55,tint);
-   sign(root,['AIR TIME','MUD RUN','RED ROCK','WILD HILLS','DUST VALLEY','FINAL JUMP'][i],0,y,t*.76,11.86,1.65,t<0?pi:0);
-   for(const s of [-1,1])for(let j=0;j<3;j++)for(const d of [-1,1])
-     b(s*(6.62+j*1.14),y+d*.34,t*.78,.35,.92,.063,tint,s*d*.69);
  }
  finish();
 }
