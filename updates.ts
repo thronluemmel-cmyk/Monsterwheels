@@ -30,7 +30,7 @@ function show(text: string, ready = false) {
   later.textContent = ready ? "Später" : "OK";
 }
 if (requested === version)
-  show("Update installiert · Monster Wheels " + version + " · 🛩️ Militärbasis mit Radar · 🏁 Nordring mit Startampel · 🏜️ Offroad im roten Felsental");
+  show("Update installiert · Monster Wheels " + version + " · 🧚 Kleinere Feen mit schimmernden Flügeln, Sternenstaub und neuen Flugbahnen");
 function newer(v: string) {
   if (!/^\d+\.\d+\.\d+$/.test(v)) return false;
   const a = v.split(".").map(Number),
