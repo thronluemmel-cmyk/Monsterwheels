@@ -30,7 +30,7 @@ function show(text: string, ready = false) {
   later.textContent = ready ? "Später" : "OK";
 }
 if (requested === version)
-  show("Update installiert · Monster Wheels " + version + " · 🤿 Dreifache Tauchfläche und 13 Kristalle · 🏁 Monsterarena · 🚧 Baustelle");
+  show("Update installiert · Monster Wheels " + version + " · 🏁 Monsterarena mit neuer Strecke und Flutlichtern · 🛞 Neue Fahrzeugdetails · 🌳 Freie Straßen");
 function newer(v: string) {
   if (!/^\d+\.\d+\.\d+$/.test(v)) return false;
   const a = v.split(".").map(Number),

@@ -1,4 +1,8 @@
-# Monster Wheels · 0.31.0
+# Monster Wheels · 0.32.0
+
+Überarbeitete Monsterarena mit Stahlträgern, Lichtmasten, animierten Feuerringen und griffigem Streckenbelag. Freie Zufahrten und neue 3D-Details an Trucks und Spezialfahrzeugen.
+
+## 0.31.0
 
 Dreifache Tauchfläche mit acht neuen Zielen und insgesamt 13 Kristallen. Neue Tribünen, Reifenportale und Streckendetails in der Monsterarena. Bauleitung, Gerüste, Baustoffe und Hallentore auf der Baustelle.
 

@@ -1,3 +1,4 @@
+import {racingTrim,rim} from "./coachwork";
 import {honey} from "./honey";
 import {jet} from "./eurofighter";
 import {festivalTruck} from "./specials";
@@ -290,6 +291,7 @@ function vehicle(
           ).rotation.x = a;
       }
       batch(wheel);
+      if(truck)rim(wheel,s,r,true);
       if (truck) {
         paint(s * 0.78, -0.52, t * axle, 0.21, 0.9, 0.21, accent).rotation.z =
           s * 0.35;
@@ -584,6 +586,7 @@ function vehicle(
   }
   sign(body, name, 0, h + 0.1, -2.29, 0.71, 0.18, pi);
   batch(body);
+  if(truck)racingTrim(body,color,accent);
   return {
     name,
     root,
