@@ -1,3 +1,4 @@
+import {ferryPorts} from "./world";
 import {RoundedBoxGeometry} from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import * as T from "three";
 import { scene, part, batch, coast, lake, shore, clamp } from "./world";
@@ -148,7 +149,7 @@ export function sail(yaw: number, speed: number, dt: number) {
     x = p.x + Math.sin(yaw) * speed * dt,
     z = p.z + Math.cos(yaw) * speed * dt;
   boat.rotation.y = yaw;
-  if (shore(x, z) > -2.65 || (Math.abs(x - 140) < 4.65 && z < 568))
+  if (ferryPorts.some(port=>Math.abs(x-port)<10&&Math.abs(z-706)<7)|| (Math.abs(x-ferryPorts[1]-1)<6&&Math.abs(z-716)<4)||shore(x, z) > -2.65 || (Math.abs(x - 140) < 4.65 && z < 568))
     return false;
   p.set(x, 0.12, z);
   return true;

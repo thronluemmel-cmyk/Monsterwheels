@@ -1,3 +1,5 @@
+import {fitSub} from "./reef";
+import {ferryPorts} from "./world";
 import * as T from "three";
 import {scene,part,sign,batch,pi,steel,glass,orange,white,black,annexBlocks,coast} from "./world";
 import {extras,hero,stud,trackTruck,shadow} from "./models";
@@ -60,13 +62,13 @@ function pave(){
  }
 }
 export const stops:[string,number,number][]=[
- ["Monsterarena",664,133],["Baustelle",968,110],["Freizeitpark",634,338],["Flughafen",1000,355],
- ["Feenwasserfall",674,571],["Regenbogen",796,549],["Schneepark",977,573],["Hundespielplatz",639,798],["Camping",995,796]
+ ["🏁 Monsterarena",677,126],["Baustelle",968,110],["🎢 Freizeitpark",685,361],["Flughafen",1000,355],
+ ["Feenwasserfall",674,571],["Regenbogen",796,549],["Schneepark",977,573],["🐾 Hundespielplatz",642,753],["Camping",995,796]
 ];
 for(const z of [-70,170,395,620,845])road(z,z===-70?444:z===620?381:540,1200);
 for(const x of [540,860,1200])road(x,-70,845,true);
 export const access=stops.map(([title,x,z],i)=>{
- const axis=i===0?677:i===2?685:x,entrance=i===2?359:z;
+ const axis=i===0?677:i===2?685:x,entrance=i===2?359:i===7?793:z;
  const end=[170,395,620,845].find(n=>n>entrance)!;
  road(axis,entrance,end,true);
  const width=i===2?154:i===0?94:i===3?172:56;
@@ -81,15 +83,24 @@ export const access=stops.map(([title,x,z],i)=>{
  return [axis,entrance,end];
 });
 label(east,"OSTPARK",496,-70,7,21);for(const m of east.children.slice(-4)) {const p=m.position;p.set(496+(p.z+70),p.y,-70-(p.x-496));m.rotation.y+=pi/2}
-const west=140-coast(-pi/2)-7, right=140+coast(pi/2)+7;
+const [west,right]=ferryPorts;
 export const docks=[west,right];
-road(381,496,706,true);road(706,right,381);
-road(-75,577,706,true);road(706,-75,west);
+road(381,496,706,true);road(706,right+20,381);
+road(-75,577,706,true);road(706,-75,west-20);
 road(496,0,381);road(146,496,518,true);road(0,496,577,true);road(577,-75,0);
 pave();
 tile(146,515,20,16,0x475465,.072);
-for(const x of docks){tile(x,706,14,19,wood,.09);label(east,"AUTOFÄHRE",x,696)}
-label(east,"TAUCHBASIS",right+14,717);
+for(const x of docks){const sign=x>140?1:-1;
+ tile(x+sign*20.5,706,21,18,wood,.09);label(east,"AUTOFÄHRE",x+sign*21,696);
+ for(let j=0;j<21;j++)tile(x+sign*(10.5+j),706,.94,17.95,j%2?0xc58a60:0xb4774e,.101);
+ for(const a of [-1,1])for(let i=0;i<5;i++){
+  const u=x+sign*(12+i*4);
+  part(east,u,.84,706+a*8,.42,1.68,.42,wood,cyl);
+  part(east,u,1.63,706+a*8,.45,.32,.45,white,cyl);
+ }}
+label(east,"TAUCHBASIS",right+15,720,3.8,9);
+tile(right+13.5,716,18,7,wood,.12);
+for(let i=0;i<18;i++)tile(right+5+i,716,.94,6.94,i%2?0xc58a60:0xb4774e,.13);
 export function building(x:number,z:number,w:number,d:number,h:number,name:string,c=blue){
  annexBlocks.push([x,z,w/2,d/2,h]);
  part(east,x,h/2,z,w,h,d,white);part(east,x,h,z,w+1,.6,d+1,c);
@@ -181,6 +192,10 @@ function route(id:string,points:number[][],width:number,col:number,rainbow=false
     if(i%2===0)line(east,edge[0],edge[1],.13,id==="Arena"?0xffb126:0x9e1630);
     if(id==="Achterbahn"){
      for(const a of [-.88,.88])line(east,pts[i-1].clone().addScaledVector(side,a),pts[i].clone().addScaledVector(side,a),.19,white);
+     if(i%4===0){
+      const cross=pts[i].clone().addScaledVector(normal,-.49);
+      for(const d of [-1,1])part(east,cross.x+side.x*d*1.55,cross.y+.65,cross.z+side.z*d*1.55,.29,.29,.29,i%8?yellow:white,orb);
+     }
      if(i%12===0&&pts[i].y>4)for(const d of [-4,4])line(east,pts[i].clone().addScaledVector(normal,-.28),new V(pts[i].x+d,.08,pts[i].z),.38,blue);
     }
    }
@@ -216,16 +231,30 @@ route("Achterbahn",[[626,.38,334],[626,.38,319],[626,26,275],[639,5,239],[664,19
 route("Wildwasser",[[761,.15,336],[761,15,297],[747,18,246],[782,5,217],[807,16,256],[800,1,314],[780,.14,335]],4,0x38caff);
 tile(723,319,50,53,0x63358b);
 for(let k=0;k<12;k++)for(const x of [698,748])part(east,x,.6,294+k*4,1,1.2,4,k%2?pink:yellow);
-const wheel=group(688,253,scene,22),seats:T.Group[]=[];
+const wheel=group(709,253,scene,22),seats:T.Group[]=[];
 for(let i=0;i<12;i++){
  const a=i*pi/6,x=19*Math.cos(a),y=19*Math.sin(a);
  line(wheel,new V(),new V(x,y,0),.35,white);
  line(wheel,new V(x,y,0),new V(19*Math.cos(a+pi/6),19*Math.sin(a+pi/6),0),.74,orange);
- const seat=group(x,0,wheel,y);seats.push(seat);
- part(seat,0,-1,0,4,1.6,3,colors[i%7]);part(seat,0,1.38,0,4,.22,3,yellow);
- for(const s of [-1,1])part(seat,1.81*s,.2,0,.14,2.45,.14,white);
+ line(wheel,new V(x,y,0),new V(x,y,1.42),.34,steel);
+ const seat=group(x,3,wheel,y);seats.push(seat);
+ part(seat,0,-1,0,4,1.6,3,colors[i%7]);part(seat,0,2.38,0,4,.22,3,yellow);
+ for(const s of [-1,1])part(seat,1.81*s,.7,0,.14,3.45,.14,white);
 }
-for(const s of [-1,1])line(east,new V(688,22,0+253),new V(688+s*10,0,257),1.2,blue);
+for(const side of [-1,1])for(const s of [-1,1]){
+ line(east,new V(709,22,253+side*6),new V(709+s*12,0,253+side*6),1.15,blue);
+ part(east,709+s*12,.52,253+side*6,3,1,3,white);
+}
+line(east,new V(709,22,247),new V(709,22,259),1.8,steel);
+tile(709,253,42,18,0x44356c,.065);
+tile(709,265,14,29,0xf2bc76,.066);
+for(const s of [-1,1])for(let i=0;i<6;i++){
+ const x=709+s*6.7,z=260+i*3.4;
+ part(east,x,.6,z,.29,1.2,.29,ink,cyl);
+ part(east,x,1.28,z,.51,.51,.51,i%2?pink:yellow,orb);
+ if(i)part(east,x,.91,z-1.7,.1,.1,3.4,cream);
+}
+label(east,"HIMMELSRAD",721,266,3,9);
 for(let i=0;i<4;i++)building(600+i*38,206,16,9,5,["POPCORN","EIS","TICKETS","ZUCKERWATTE"][i],colors[i]);
 const curtain=group(674,529);
 for(let i=0;i<21;i++){
@@ -264,7 +293,7 @@ for(let i=0;i<6;i++){
  part(east,x,2.94,721,3,.22,.33,yellow);
 }
 for(const z of [686,743])for(let i=0;i<8;i++)part(east,605+i*4,.94,z,.38,1.9,.38,red);
-label(east,"PFOTENPARK",639,757);
+label(east,"PFOTENPARK",640,764,5,14);
 export type Car=typeof extras[number];
 const roundWheel=new T.CylinderGeometry(.5,.5,1,16).rotateZ(pi/2);
 function shade(parent:T.Group,w:number,d:number){
@@ -370,26 +399,49 @@ export const ferry=group(right,706);
 part(ferry,0,.48,0,14,.91,9,blue);part(ferry,0,1,0,14,.16,9,steel);
 for(const s of [-1,1])part(ferry,0,1.45,s*4.29,14,.8,.2,yellow);
 part(ferry,0,2.91,-3.96,4,3.9,1.3,white);part(ferry,0,4,-3.96,4.05,1,1.39,glass);
-export const sub=group(right-13,715);
+export const sub=group(right+1,716,scene,.48);
 part(sub,0,0,0,6.9,2.66,2.66,yellow,orb);part(sub,0,1.4,0,1.3,1.6,.92,orange);
 for(const s of [-1,1])for(let i=-1;i<2;i++)part(sub,i*1.25,0,s*1.19,.76,.76,.32,blue,orb);
 part(sub,0,2.4,0,.21,1,.24,steel);part(sub,.23,2.9,0,.68,.26,.25,steel);
-export const abyss=group(0,0,scene,-100);abyss.visible=false;
-part(abyss,0,-1,0,255,2,255,0x297e84);
-for(let j=0;j<220;j++){
- const x=Math.sin(38*j)*109,z=Math.cos(15*j)*109;
- for(let i=0;i<3;i++)part(abyss,x+i*.6,1,z,.66,2+j%3,.64,colors[j%7],cone).rotation.z=(i-1)*.41;
+fitSub(sub);
+for(const s of [-1,1]){
+ for(const y of [1.71,2.1])part(ferry,0,y,s*4.29,14,.075,.075,white);
+ for(let i=-6;i<=6;i+=2){
+  part(ferry,i,1.66,s*4.29,.1,1,.1,white);
+  part(ferry,i,.76,s*4.57,.82,.82,.34,black,new T.TorusGeometry(.45,.14,6,14));
+ }
+ part(ferry,0,.32,s*4.51,13.97,.23,.09,red);
+ part(ferry,0,1.095,s*2.52,13.93,.025,.13,yellow);
+ part(ferry,s*2.13,3.8,-3.92,.17,1.24,1.4,orange);
+ for(let i=-2;i<=2;i++)part(ferry,i*.85,4,-3.96,.07,1.1,1.48,white);
 }
-for(const [x,z] of [[0,17],[40,-40],[-50,33]]){
- part(abyss,x,2,z,19,6,7,wood,orb);
- part(abyss,x,6,z,.43,11,.43,wood);part(abyss,x,9,z,7,5,.2,0xdfd7b5).rotation.z=.3;
- for(let k=-3;k<=3;k++)part(abyss,x+k*2,3,z-3,.9,.9,.9,black,orb);
+for(let i=-3;i<=3;i++)part(ferry,i*2,1.094,0,1,.024,.15,white);
+for(const side of [-1,1]){
+ for(const x of [-4.6,4.6]){
+  part(ferry,x,1.65,side*4.44,1,1,1,orange,new T.TorusGeometry(.45,.115,7,24));
+  for(const d of [-1,1])part(ferry,x+d*.45,1.65,side*4.44,.26,.23,.26,white);
+ }
 }
-batch(abyss);
-const fish=Array.from({length:42},(_,i)=>{
- const f=group(0,0,abyss,2+i%13);
- part(f,0,0,0,2,.86,.61,colors[i%7],orb);part(f,-1,0,0,.89,.86,.34,colors[i%7],cone).rotation.z=pi/2;return f;
-});
+part(ferry,0,4.95,-3.93,4.73,.27,2.14,blue);
+part(ferry,0,5.97,-3.94,.13,2.3,.13,white);
+part(ferry,.53,6.7,-3.93,1,.61,.09,red);
+part(ferry,-1.47,5.48,-3.8,.57,1.26,.58,ink,cyl);
+part(ferry,-1.47,5.96,-3.8,.59,.24,.59,red,cyl);
+batch(ferry);
+export const standby=ferry.clone();standby.position.x=west;scene.add(standby);
+for(const s of [-1,1]){
+ const x=s>0?right:west;
+ const ramp=group(x+s*10.5,706,scene,.5905);
+ ramp.rotation.z=-s*Math.atan(.979/7);
+ part(ramp,0,-.09,0,Math.hypot(7,.979),.18,8.94,steel);
+ for(let i=-5;i<=5;i++)part(ramp,i*.63,.014,0,.11,.03,8.68,ink);
+ for(const d of [-1,1])part(ramp,0,.04,d*4.19,7.06,.08,.28,yellow);
+ batch(ramp);
+ for(const d of [-1,1])for(let i=0;i<4;i++){
+  part(east,x+s*(8+i*2),.59,706+d*5,.49,1.23,.49,ink,cyl);
+  part(east,x+s*(8+i*2),1.07,706+d*5,.5,.31,.5,yellow,cyl);
+ }
+}
 export const cart=group();cart.visible=false;
 function wagon(g:T.Group){
  part(g,0,.37,0,2,.42,3.3,blue);
@@ -397,6 +449,12 @@ function wagon(g:T.Group){
  part(g,0,.96,-.73,1.5,1.35,.38,0x243650);
  part(g,0,.68,-.18,1.51,.27,1.06,black);
  part(g,0,1.36,.41,1.87,.15,.15,yellow);
+ part(g,0,.62,-1.49,1.96,.68,.39,red);
+ part(g,0,.79,-1.7,1.92,.1,.05,yellow);
+ for(const d of [-1,1]){
+  part(g,d*.68,.55,-1.71,.31,.16,.09,cream,orb);
+  part(g,d*.99,.84,-.4,.15,.17,2.2,white);
+ }
  for(const a of [-1,1]){
   part(g,a*.94,.73,0,.24,.68,3.21,red);
   part(g,a*.94,1.14,.42,.12,.59,.13,yellow);
@@ -411,7 +469,7 @@ stationCar.rotation.y=pi;wagon(stationCar);
 export const pet=dog.clone(),pony=stud[0].root.clone(),playDog=dog.clone();
 scene.add(pet,pony,playDog);pet.scale.setScalar(.54);pony.scale.setScalar(.56);
 pet.position.set(613,.07,758);pony.position.set(619,.08,758);playDog.position.set(640,.08,747);
-const ball=part(scene,638,.31,748,.55,.55,.55,red,orb);
+const ball=part(scene,640,.31,748,.55,.55,.55,red,orb);
 let throwAt=-20,trick=false;
 export function play(t:number,roll:boolean){throwAt=t;trick=roll}
 const sprites=Array.from({length:16},(_,i)=>{
@@ -428,7 +486,6 @@ export function parkFrame(t:number,p:T.Vector3,dt:number){
  for(const seat of seats)seat.rotation.z=-wheel.rotation.z;
  curtain.children.forEach((v,i)=>v.position.y=10+Math.sin(7*t+i));
  sprites.forEach((g,i)=>{g.visible=Math.abs(p.x-674)<150&&Math.abs(p.z-480)<150;g.position.set(674+25*Math.sin(i*3+t*.4),3+Math.sin(t*2+i),480+19*Math.cos(i*3+t*.4))});
- if(abyss.visible)fish.forEach((f,i)=>{f.position.x=52*Math.sin(i*5+t*.23);f.position.z=48*Math.cos(t*.23+i*5);f.rotation.y=t*.23+i*5+pi/2});
  if(!pet.children[0].userData.ready){
    for(const puppy of [pet,playDog])puppy.children.forEach((m,i)=>{
      if(m instanceof T.InstancedMesh){
@@ -438,10 +495,10 @@ export function parkFrame(t:number,p:T.Vector3,dt:number){
    });
  }
  const u=Math.min(1,(t-throwAt)/4);
- playDog.position.set(640,.08+(trick?1.3*Math.sin(pi*u):.08*Math.sin(20*u)),747-(trick?0:14*Math.sin(pi*u)));
+ playDog.position.set(640,.12+(trick?1.3*Math.sin(pi*u):.08*Math.sin(20*u)),747-(trick?0:14*Math.sin(pi*u)));
  playDog.rotation.set(0,u<.5?pi:0,trick?pi*2*u:0);
- ball.position.z=trick?748:u<.27?747-14*u/.27:u<.5?733:playDog.position.z+.62;
- ball.position.y=trick?.3:u<.27?.32+4*Math.sin(pi*u/.27):u<.5?.3:.74;
+ ball.position.z=trick||u===1?748.6:u<.27?747-14*u/.27:u<.5?733:playDog.position.z+.62;
+ ball.position.y=trick||u===1?.36:u<.27?.32+4*Math.sin(pi*u/.27):u<.5?.3:.74;
 }
 // Paved links from arrival bays to the activities.
 tile(1005,105,182,30,0xb99770,.042);
@@ -458,6 +515,7 @@ tile(689,346,175,12,0xc69075,.046);
 tile(689,303,13,91,0xdfba89,.048);
 tile(687,222,194,12,0xdfba89,.047);
 tile(759,341,16,17,0xc69075,.046);
+tile(640,777,10,37,0xc79962,.046);
 tile(995,758,13,77,0xaa8763,.047);
 tile(1021,742,217,12,0xc8a777,.049);
 tile(1021,702,217,10,0xc8a777,.049);
@@ -670,11 +728,127 @@ for(let i=0;i<6;i++){
  contactPatch(932+i*37,685,18,10);
  contactPatch(932+i*37,727,9,6);
 }
-for(const [x,z] of [[688,253],[626,334],[761,336],[918,286],[1010,235],[944,22],[1040,22]])contactPatch(x,z,24,15);
+for(const [x,z] of [[709,253],[626,334],[761,336],[918,286],[1010,235],[944,22],[1040,22]])contactPatch(x,z,24,15);
 pads.count=padCount;scene.add(pads);
 batch(wheel);
 // Merge opaque scenery per neighbourhood, so only nearby geometry is submitted.
 import {mergeGeometries} from "three/examples/jsm/utils/BufferGeometryUtils.js";
+// Grandstands and a chequered canopy behind the launch chute.
+const crowdHead=new T.IcosahedronGeometry(.5,0);
+for(const s of [-1,1]){
+ const x=s<0?615:778;
+ for(let j=0;j<=5;j++){
+  const z=j*17-6;
+  post(x+s*9,z,17,ink);
+  line(east,new V(x+s*9,13,z),new V(x-s*4,15,z),.4,steel);
+  detail(x+s*3,15.4,z,17,.4,17,j%2?blue:ink).rotation.z=s*.07;
+  detail(x-s*5,14.8,z,.45,1.3,17,j%2?orange:white);
+ }
+ for(let row=0;row<5;row++)for(let j=0;j<20;j++){
+  const u=x+s*row*2,z=j*4.5-6,y=row*2+2.3;
+  detail(u,y+.92,z,.68,.73,.68,j%2?0xc27b48:0xffc389,crowdHead);
+  detail(u,y+1.23,z,.78,.26,.78,colors[(j+3)%7],crowdHead);
+  for(const a of [-1,1])line(east,new V(u,y+.31,z+a*.28),new V(u-.25*s,y+.65+.7*(j%2),z+a*.64),.19,cream);
+ }
+ const u=677+s*13;
+ for(let k=0;k<4;k++){
+  const z=91+k*6;
+  for(let j=0;j<3;j++){
+   detail(u,1.1+j*1.94,z,3.8,1.92,3.8,ink,cyl);
+   detail(u,1.35+j*1.94,z,3.86,.25,3.86,j%2?white:orange,cyl);
+  }
+  detail(u,8.2,z,.2,6,.2,steel);
+  detail(u+s*1.47,10.3,z,3,1.75,.12,k%2?orange:blue);
+ }
+}
+for(const s of [-1,1]){
+ const x=677+s*6;
+ for(let j=0;j<4;j++)detail(x,1.1+j*1.38,106.98,.65,.65,.37,j<2?mint:red,orb);
+ for(let j=0;j<6;j++)for(let k=0;k<3;k++)
+  detail(677+s*(8.4+j*.65),7.88-k*.65,106,.65,.65,.23,(j+k)%2?white:ink);
+}
+// Carnival lights, scalloped awnings and a dual rim on the wheel.
+for(let i=0;i<12;i++){
+ const a=i*pi/6,b=a+pi/6,seat=seats[i];
+ for(const d of [-1,1]){
+  line(wheel,new V(17*Math.cos(a),17*Math.sin(a),d*.68),new V(17*Math.cos(b),17*Math.sin(b),d*.68),.34,yellow);
+  line(wheel,new V(5*Math.cos(a),5*Math.sin(a),0),new V(17*Math.cos(b),17*Math.sin(b),d*.68),.18,pink);
+  for(const x of [-1.76,1.76])part(seat,x,.78,d*1.24,.15,3.4,.15,cream);
+  part(seat,0,.26,d*1.32,3.6,.15,.13,white);
+  part(seat,0,-.8,d*1.51,3.97,.27,.12,cream);
+ }
+ part(seat,0,2.56,0,4.35,.67,3.29,colors[i%7],orb);
+ batch(seat);
+}
+for(const x of [646,667,694,745]){
+ const z= x===745?357:340;
+ for(const d of [-1,1]){
+  const u=x+d*4.6;
+  post(u,z,5,ink);
+  detail(u,5,z,.71,.88,.71,cream,orb);
+ }
+ for(let j=-5;j<=5;j++){
+  const y=4.26+j*j*.032,u=x+j*.86;
+  detail(u,y,z,.89,.06,.06,ink);
+  detail(u,y-.19,z,.32,.5,.32,colors[(j+5)%7],orb);
+ }
+}
+for(const [x,z,c] of [[603,318,pink],[699,231,orange],[735,232,mint],[771,352,red]]){
+ detail(x,1,z,4,1.87,2.75,c);
+ detail(x,1.98,z,4.54,.18,3.2,cream);
+ for(const d of [-1,1])post(x+d*1.79,z,4.2,wood);
+ for(let i=0;i<9;i++){
+  const u=x-2+i*.5;
+  detail(u,4.12,z,.52,.33,4.2,i%2?white:c);
+  detail(u,3.86,z+2,.54,.59,.22,i%2?white:c,orb);
+  detail(u,2.24,z+.5,.4,.49,.42,colors[i%7],orb);
+ }
+}
+for(const x of [613,636,753,770]){
+ for(let i=0;i<5;i++){
+  const u=x+.46*(i-2),y=3.76+.8*Math.cos(i*3),z=341+Math.sin(i);
+  line(east,new V(x,.3,341),new V(u,y,z),.028,white);
+  detail(u,y,z,.92,1.24,.94,colors[i],orb);
+ }
+}
+// Training meadow. The centre lane stays clear for the retrieving dog.
+tile(639,743,74,45,0x70b442,.048);
+for(let i=0;i<7;i++)tile(639,724+i*6,72,3,0x77ba4c,.055);
+for(const s of [-1,1]){
+ for(let i=0;i<10;i++){
+  const x=640+s*35,z=723+i*4.5;
+  post(x,z,1.4,wood);
+  for(const y of [.48,1.07])detail(x,y,z,.16,.17,4.52,cream);
+  if(i%2===0)grove(x+s*3,z,i);
+ }
+ for(let i=0;i<6;i++){
+  const x=640+s*(6+i*5);
+  post(x,765,1.7,wood);
+  for(const y of [.45,1.12])detail(x+s*2.5,y,765,5,.22,.21,cream);
+ }
+ const x=640+s*12;
+ detail(x,1.03,748,3.55,2.06,3.52,0xe29d4f);
+ detail(x,1.02,749.79,1.57,2.05,.08,ink);
+ for(const d of [-1,1])detail(x+d*.99,2.41,748,2.54,.27,4.26,red).rotation.z=-d*.48;
+ detail(x,2.21,749.89,1.13,.18,.12,cream);
+ for(const d of [-1,1])detail(x+d*.48,2.21,749.91,.37,.45,.18,cream,orb);
+ detail(x-2,.21,751,1,.41,1,blue,cyl);
+ detail(x-2,.43,751,.92,.05,.92,0x7deaff,cyl);
+}
+for(let j=0;j<10;j++){
+ const z=739+j*.82;
+ detail(646,.92,z,1,1,1,j%2?yellow:blue,new T.TorusGeometry(.92,.13,7,18));
+}
+for(const d of [-1,1]){
+ detail(634,.92,744+d*1.72,2.8,.18,3.91,d>0?blue:yellow).rotation.x=.47*d;
+ for(let i=0;i<7;i++)detail(634,1.84-i*.24,744+d*(.16+i*.47),2.82,.095,.15,cream);
+}
+for(let i=0;i<7;i++){
+ const x=639+1.4*Math.sin(i),z=759-i*1.16;
+ detail(x,.074,z,.66,.022,.49,0xf6e9a1,orb);
+ for(let j=-1;j<2;j++)detail(x+j*.27,.074,z-.35+.09*j*j,.22,.026,.26,0xf6e9a1,orb);
+}
+
 const cells=new Map<string,T.BufferGeometry[]>();
 for(const mesh of east.children.slice()){
  if(!(mesh instanceof T.Mesh)||mesh.material.map)continue;

@@ -148,6 +148,7 @@ const polar = (a: number, r: number) =>
 function passage(start: number, limit: number) {
   for (let j = 0; j < 160; j++) {
     const a = start + (j % 2 ? 1 : -1) * Math.ceil(j / 2) * 0.003;
+    if (Math.abs(Math.abs(a) - pi / 2) < .15) continue;
     let clear = true;
     for (let k = 0; k < 200; k++) {
       const phase = (k * pi) / 100,
@@ -164,7 +165,7 @@ function passage(start: number, limit: number) {
     }
     if (clear) return a;
   }
-  return start;
+  return Math.abs(Math.abs(start)-pi/2)<.15?Math.sign(start)*(pi/2-.16):start;
 }
 const herd = [
   3.09, 3.24, 2.82, 3.48, 2.31, 2.08, 1.41, 1.29, 0.19, -0.24, -1.1, -1.24,

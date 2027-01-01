@@ -195,11 +195,12 @@ export function blocked(
   amphibious = false,
 ) {
   return (
+    (altitude<2 && ferryFence(x,z,r)) ||
     (altitude<5.4 && Math.hypot(x-treeX,z-treeZ)<r+(altitude>2.7?2.2:1.05)) ||
     (Math.abs(x-120)<14.2+r && Math.abs(z-529)<15+r && altitude>5.9 && altitude<10.2) ||
     (!amphibious &&
       z > 500 &&
-      altitude < 1 &&
+      altitude < 1 && deckHeight(x,z)===undefined &&
       shore(x, z) < r &&
       !dock(x, z)) ||
     (!truck &&
@@ -251,6 +252,19 @@ export function shore(x: number, z: number) {
     Math.hypot(x - lake.x, z - lake.z) -
     coast(Math.atan2(x - lake.x, z - lake.z))
   );
+}
+export const ferryPorts=[140-coast(-pi/2)+9,140+coast(pi/2)-9];
+export function deckHeight(x:number,z:number){
+ if(Math.abs(z-716)<3.47&&x>ferryPorts[1]+4.5&&x<ferryPorts[1]+22.5)return .13;
+ if(Math.abs(z-706)>8.95)return;
+ const d=(x-ferryPorts[x<140?0:1])*(x<140?-1:1);
+ if(d>=10&&d<=31&&(d>=14||Math.abs(z-706)>4.47))return .101;
+ if(Math.abs(z-706)<=4.47&&d>=-7&&d<14)return d<=7?1.08:.101+.979*(14-d)/7;
+}
+function ferryFence(x:number,z:number,r:number){
+ const d=(x-ferryPorts[x<140?0:1])*(x<140?-1:1);
+ return (d>=-8&&d<7+r&&Math.abs(z-706)<4.6+r&&
+   (Math.abs(z-706)>4.14-r||d< -7+r||(z<703.1+r&&Math.abs(d)<2+r)));
 }
 export function dock(x: number, z: number) {
   return Math.abs(x - 140) < 1.9 && z >= 544 && z <= 565;
@@ -324,6 +338,7 @@ function terrainHeight(x:number,z:number) {
 // along the diagonal from bottom left to top right.
 const dirtTiles = new Map<number,T.BufferAttribute | T.InterleavedBufferAttribute>();
 export function ground(x: number, z: number) {
+  const deck=deckHeight(x,z);if(deck!==undefined)return deck;
   if (x >= -240 && x < 120 && z >= 15 && z < 580) {
     const col = Math.floor(x/120), row = Math.floor((z+60)/120);
     const pos = dirtTiles.get(row*4+col);

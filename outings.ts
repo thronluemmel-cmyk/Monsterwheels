@@ -1,5 +1,6 @@
+import * as sea from "./reef";
 import * as T from "three";
-import {group,line,V,orb,tow,bus,trash,tools,jetliner,stationCar,cart,sub,abyss,ferry,docks,wheelSeat,wheelTime,rides,red,blue,wood,mint,yellow,colors,type Car} from "./frontier";
+import {group,line,V,orb,tow,bus,trash,tools,jetliner,stationCar,cart,sub,standby,ferry,docks,wheelSeat,wheelTime,rides,red,blue,wood,mint,yellow,colors,type Car} from "./frontier";
 import {part,scene,sign,pi,glass,black,white,steel,deckAt,clamp} from "./world";
 import {patrol,engine,ambulance,fleet,hero,extras,riderPose,horse} from "./models";
 
@@ -48,8 +49,9 @@ export function beginRide(name:string,car?:Car){
  seatIndex=(21-Math.round(wheelTime*.6))%12;
  vehicle=car;lane=roadSpeed=0;outing=name;progress=rideSpeed=0;owner=car?.root||hero;
  origin.copy(owner.position);rideYaw=owner.rotation.y;offset.set(0,0,0);
- if(name==="Tauchen"){abyss.visible=true;sub.position.set(0,-95,0);rideYaw=0}
- if(name==="Fähre"){from=origin.x<140?0:1;ferry.position.x=docks[from]}
+ if(name==="Riesenrad")rideYaw=0;
+ if(name==="Tauchen"){sea.launch(sub);owner.position.copy(sub.position);rideYaw=0}
+ if(name==="Fähre"){from=origin.x<140?0:1;standby.visible=false;ferry.position.x=docks[from]}
  if(name==="Flug"||name==="Tauchen")hero.visible=false;
  stationCar.visible=name!=="Achterbahn";
  cart.visible=name==="Achterbahn"||name==="Wildwasser";
@@ -65,21 +67,22 @@ export function endRide(normal=false){
  if(owner===hero)hero.visible=true;
  owner.rotation.set(0,rideYaw,0,"YXZ");
  jetliner.position.set(1010,0,235);jetliner.rotation.set(0,0,0);
- abyss.visible=cart.visible=false;sub.position.set(docks[1]-13,0,715);sub.rotation.y=0;
+ if(outing==="Tauchen"){rideYaw=-1.87;owner.rotation.y=rideYaw;scene.add(sub);sub.position.set(docks[1]+1,.48,716);sub.rotation.set(0,0,0);sub.children.forEach(o=>{if(o instanceof T.SpotLight)o.visible=false})}
+ if(outing==="Fähre"){ferry.position.x=docks[1];standby.visible=true}
+ cart.visible=false;
  skis.visible=false;outing="";
 }
 export function moveRide(dt:number,steer:number,drive:number,climb:number){
  const p=owner.position;
  if(outing==="Tauchen"){
-  rideYaw-=steer*dt*1.95;sub.rotation.y=rideYaw+pi/2;
-  const q=sub.position;q.x=clamp(q.x+Math.sin(rideYaw)*drive*dt*13,-95,95);
-  q.z=clamp(q.z+Math.cos(rideYaw)*drive*dt*13,-95,95);q.y=clamp(q.y+climb*6*dt,-98,-80);p.copy(q);return;
+  rideYaw-=steer*dt*1.56;
+  sea.dive(sub,rideYaw,dt,drive,climb,steer);p.copy(sub.position);return;
  }
  if(outing==="Fähre"){
   progress=Math.min(1,progress+dt/15);
   ferry.position.x=T.MathUtils.lerp(docks[from],docks[1-from],T.MathUtils.smoothstep(progress,0,1));
-  p.set(ferry.position.x,1.1,706);rideYaw=from?-pi/2:pi/2;owner.rotation.y=rideYaw;
-  if(progress===1){p.x+=from?-10:10;p.y=0;endRide(true)}
+  p.set(ferry.position.x,1.08+(vehicle?0:.05),706);rideYaw=from?-pi/2:pi/2;owner.rotation.y=rideYaw;
+  if(progress===1){p.x+=from?-25:25;p.y=vehicle?.101:.151;endRide(true)}
   return;
  }
  if(outing==="Riesenrad"){
@@ -136,8 +139,13 @@ export function rideCamera(cam:T.PerspectiveCamera){
   back.y=Math.max(back.y+3,p.y+1.6);cam.position.copy(back);
   cam.lookAt(p.clone().addScaledVector(path.getTangentAt(progress),2).add(new V(0,1,0)));return;
  }
- if(outing==="Riesenrad"){cam.position.copy(p).add(new V(4,4,15));cam.lookAt(p);return}
- const d=outing==="Flug"?43:outing==="Fähre"?20:11;
+ if(outing==="Fähre"){cam.position.copy(p).add(new V(from?13:-13,8,15));cam.lookAt(p);return}
+ if(outing==="Riesenrad"){
+  p.copy(wheelSeat(seatIndex));p.y-=.15;
+  owner.rotation.y=0;
+  cam.position.copy(p).add(new V((709-p.x)*.34,4,14));cam.lookAt(p);return;
+ }
+ const d=outing==="Flug"?43:11;
  let a=rideYaw;
  if(outing==="Arena"&&p.z<52&&p.x<692)a=pi*.62;
  cam.position.set(p.x-Math.sin(a)*d,p.y+d*.37,p.z-Math.cos(a)*d);

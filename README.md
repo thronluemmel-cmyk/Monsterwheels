@@ -1,4 +1,8 @@
-# Monster Wheels · 0.28.4
+# Monster Wheels · 0.29.0
+
+0.29.0 · Tauchwelt mit Sonar und fünf Kristallen, begehbare Autofähren, eigenes Gelände für das Riesenrad, Pfotenpark und Monsterarena. Über Karte und Schnellreise erreichst du die Tauchbasis. Mit dem Stick lenkst du und fährst vor oder zurück. Hoch und Tief ändern die Tiefe. Am PC nutzt du WASD, Leertaste und F. C wechselt die Ansicht. Zum Hafen beendet den Tauchgang.
+
+## 0.28.4
 
 0.28.4 · Ostpark-Startfehler behoben. See-Shop mit direktem Weg zum Boot, Bissanzeige und Fangbuch. PRISMA-Flughinweis, zehn Rennboxen und verbesserte Tablet-Anzeigen.
 
