@@ -1,3 +1,4 @@
+import {snowHeight,runX,gates} from "./piste";
 import {fitSub} from "./reef";
 import {ferryPorts} from "./world";
 import * as T from "three";
@@ -62,13 +63,13 @@ function pave(){
  }
 }
 export const stops:[string,number,number][]=[
- ["🏁 Monsterarena",677,126],["Baustelle",968,110],["🎢 Freizeitpark",685,361],["Flughafen",1000,355],
- ["Feenwasserfall",674,571],["Regenbogen",796,549],["Schneepark",977,573],["🐾 Hundespielplatz",642,753],["Camping",995,796]
+ ["🏁 Monsterarena",677,126],["🚧 Baustelle",968,94],["🎢 Freizeitpark",685,361],["Flughafen",1000,355],
+ ["Feenwasserfall",674,571],["Regenbogen",796,549],["⛷ Skigebiet",1002,579],["🐾 Hundespielplatz",642,753],["⛺ Camping",1004,757]
 ];
 for(const z of [-70,170,395,620,845])road(z,z===-70?444:z===620?381:540,1200);
 for(const x of [540,860,1200])road(x,-70,845,true);
 export const access=stops.map(([title,x,z],i)=>{
- const axis=i===0?677:i===2?685:x,entrance=i===2?359:i===7?793:z;
+ const axis=i===0?677:i===2?685:x,entrance=i===2?359:i===7?793:i===8?796:i===1?120:i===6?596:z;
  const end=[170,395,620,845].find(n=>n>entrance)!;
  road(axis,entrance,end,true);
  const width=i===2?154:i===0?94:i===3?172:56;
@@ -135,10 +136,71 @@ for(let i=0;i<35;i++){
 }
 tile(1030,511,276,172,0xe6f7ff,.035);tile(1110,531,86,75,0x93d8ef,.049);
 building(970,463,22,14,7,"BERGHÜTTE",red);
-for(let k=0;k<12;k++)for(const a of [-1,1]){
- const z=482+k*7,x=1030+Math.sin(k*.7)*13+a*6;
- part(east,x,1.25,z,.15,2.5,.15,steel);part(east,x+a,2,z,2,.81,.1,k%2?red:blue);
+// A continuous ski hill, shared with the physics sampler.
+const hill=new T.PlaneGeometry(80,148,80,148).rotateX(-pi/2).translate(1030,0,496);
+const vertices=hill.attributes.position;
+for(let i=0;i<vertices.count;i++){
+ const x=vertices.getX(i),z=vertices.getZ(i);
+ vertices.setY(i,snowHeight(x,z)+.059);
 }
+hill.computeVertexNormals();
+east.add(new T.Mesh(hill,new T.MeshStandardMaterial({color:0xe6f5ff})));
+const summit=(x:number,z:number,y=0)=>new V(x,snowHeight(x,z)+.1+y,z);
+for(let z=451;z<=578;z++){
+ const x=runX(z),u=runX(z-1);
+ for(const d of [-1,1]){
+  line(east,summit(x+d*5.9,z),summit(u+d*5.9,z-1),.16,0x459be6);
+  if(z%6===0){
+   const b=summit(x+d*6.4,z);
+   line(east,b,b.clone().add(new V(0,1.3,0)),.15,red);
+   if(z>456)line(east,summit(runX(z-6)+d*6.4,z-6,1),summit(x+d*6.4,z,1),.075,orange);
+  }
+ }
+}
+for(const [i,{z,lane}] of gates.entries())for(const d of [-1,1]){
+ const x=runX(z)+lane+1.93*d,b=summit(x,z),c=i%2?blue:red;
+ part(east,x,b.y+1.22,z,.105,2.48,.105,c);
+ part(east,x+d*.55,b.y+1.94,z,1.1,.71,.075,c);
+ part(east,x+d*.55,b.y+1.94,z,1.12,.14,.08,white);
+}
+for(let j=0;j<68;j++){
+ const z=438+(j*17.53)%127,x=1030+(j%2?1:-1)*(20+Math.sin(j*17)**2*17),h=4+(j*13%9),y=snowHeight(x,z);
+ part(east,x,y+h*.17,z,.44,h*.48,.44,wood);
+ for(let i=0;i<3;i++){
+  const w=h*(.52-.096*i);
+  part(east,x,y+h*(.38+i*.22),z,w,h*.6,w,0x146356,cone);
+  part(east,x,y+h*(.45+i*.22),z,w*.86,h*.54,w*.86,white,cone);
+ }
+}
+for(const z of [450,480,510,540,570]){
+ const y=snowHeight(1016,z);
+ part(east,1013,y+3.45,z,.63,7,.63,steel,cyl);
+ part(east,1013,y+6.9,z,7.5,.4,.59,ink);
+ for(const x of [1010,1016])part(east,x,y+7,z,.35,.85,.85,black,orb);
+}
+export const liftPoint=(z:number)=>new V(1016,snowHeight(1016,z)+3,z);
+for(const x of [1010,1016])for(let z=450;z<570;z+=2){
+ line(east,new V(x,snowHeight(1016,z)+7,z),new V(x,snowHeight(1016,z+2)+7,z+2),.115,ink);
+}
+export const chair=group(1016,570,scene,3);
+part(chair,0,0,0,2.73,.26,1.28,red);
+part(chair,0,.62,.56,2.73,1.26,.19,blue);
+part(chair,0,2.28,0,3,.18,1.83,red);
+part(chair,0,3.14,0,.17,1.83,.17,steel);
+for(const d of [-1,1])part(chair,d*1.29,1.1,0,.15,2.23,.15,steel);
+part(chair,0,.68,-.58,2.68,.11,.14,yellow);
+batch(chair);
+for(let i=0;i<5;i++){
+ const seat=chair.clone(),z=460+i*24;
+ seat.position.set(1010,snowHeight(1016,z)+3,z);seat.rotation.y=pi;scene.add(seat);
+}
+for(const [x,z,title] of [[1030,439,"GIPFEL"],[1032,573,"ZIEL"]] as const){
+ const y=snowHeight(x,z);
+ for(const d of [-1,1])part(east,x+d*6,y+2.6,z,.6,5.2,.6,red);
+ part(east,x,y+5,z,12.7,1.46,.6,blue);
+ for(const d of [-1,1])sign(east,title,x,y+5,z+d*.33,8,1.2,d===1?0:pi);
+}
+label(east,"SKILIFT",1007,575,4,10);
 building(934,16,27,15,8,"BAUHOF",orange);
 tile(1005,44,174,128,0xcda271,.034);
 for(let i=0;i<6;i++)part(east,1046+i*5,1,34,6,6+i,7,0xb78043,cone);
@@ -221,8 +283,6 @@ for(let i=0;i<5;i++){
 }
 for(let i=0;i<14;i++)for(let j=-1;j<2;j++)
  part(east,705+107*Math.cos(i*2.15)+j*9,30+7*Math.sin(i)+5*(1-Math.abs(j)),489+52*Math.sin(i*2.15),25,13,16,white,orb);
-route("Skiabfahrt",[[1030,37,450],[1033,28,473],[1021,19,497],[1038,12,522],[1022,4,548],[1031,.12,572],[1028,.1,585]],10,0xc0eaff);
-label(east,"SKI",1017,575);
 for(const z of [74,69])for(let i=0;i<22;i++){
  const a=i*pi/11;part(east,677+4*Math.cos(a),7+4*Math.sin(a),z,.9,1.26,.65,i%2?orange:yellow,cone);
 }
@@ -281,7 +341,7 @@ for(let i=0;i<9;i++){
 for(let i=0;i<6;i++){
  const x=932+i*37;
  annexBlocks.push([x,719,3.3,1.45,3.3]);
- part(east,x,2,683,13,4,6,colors[i],cone).scale.y=6;
+
  part(east,x,1.5,719,6.6,2.96,2.9,white);
  part(east,x,1.9,720.47,5.8,1,.06,glass);
  for(const s of [-1,1])part(east,x+s*1.76,.46,720.4,1,1,.55,black,orb);
@@ -349,7 +409,14 @@ function special(name:string,x:number,z:number,c:number,kind:string){
   sign(g,name,0,1.37,2.55,1.97,.39);
   if(kind==="trash"){b(0,1.86,-1.03,2.29,1.93,2.92,mint);b(0,1.72,-2.53,1.88,.94,.18,black)}
   if(kind==="tow"){b(0,1.17,-1,2.39,.19,3.75,steel);b(0,1.8,.21,2.23,1.6,.19,yellow)}
-  if(kind==="dump"){
+  if(["crane","dig","load","dump"].includes(kind)){
+  for(const side of [-1,1]){
+   b(side*.84,2.97,1.59,.36,.19,.33,ink);
+   part(g,side*.84,3.16,1.59,.26,.36,.26,orange,cyl);
+   for(let j=0;j<6;j++)b(side*1.13,1.31,-2+j*.39,.11,.44,.18,j%2?yellow:ink).rotation.x=.36;
+  }
+ }
+ if(kind==="dump"){
    arm.position.z=-2.45;
    part(arm,0,.18,1.34,2.36,.26,2.83,c);
    for(const a of [-1,1])part(arm,a*1.12,.73,1.35,.17,1.03,2.8,c);
@@ -362,7 +429,17 @@ function special(name:string,x:number,z:number,c:number,kind:string){
    line(arm,new V(),new V(0,length*.7,-length),.46,c);
    line(arm,new V(.14,0,-.7),new V(.14,length*.68,-length),.17,steel);
    part(arm,0,length*.32,-length,.24,length*.78,.28,steel);
-   part(arm,0,-.35,-length,kind==="load"?2.9:1.35,.64,1.28,black);
+   if(kind==="crane"){
+    part(arm,0,-.23,-length,.86,.84,.63,yellow);
+    part(arm,0,-1,-length,1,1,1,ink,new T.TorusGeometry(.42,.095,7,18,pi*1.6)).rotation.z=pi/2;
+    for(let i=0;i<8;i++)part(arm,0,i*.7+.4,-i-.6,.52,.47,.54,i%2?yellow:ink);
+   }else{
+    const w=kind==="load"?2.96:1.72;
+    part(arm,0,-.51,-length,w,.21,1.6,ink);
+    part(arm,0,-.16,-length+.61,w,.97,.26,ink);
+    for(const a of [-1,1])part(arm,a*(w*.5-.08),-.25,-length,.16,.84,1.56,steel);
+    for(let i=-2;i<=2;i++)part(arm,i*w*.2,-.55,-length-.91,.18,.19,.5,yellow);
+   }
   }
  }
  batch(g);
@@ -847,6 +924,181 @@ for(let i=0;i<7;i++){
  const x=639+1.4*Math.sin(i),z=759-i*1.16;
  detail(x,.074,z,.66,.022,.49,0xf6e9a1,orb);
  for(let j=-1;j<2;j++)detail(x+j*.27,.074,z-.35+.09*j*j,.22,.026,.26,0xf6e9a1,orb);
+}
+
+// Alpine base, log chalet and trail markers
+for(const s of [-1,1]){
+ detail(970+s*6.2,9.1,463,14,.62,18,0x743c26).rotation.z=-s*.32;
+ detail(970+s*6.2,9.6,463,14,.49,18,white).rotation.z=-s*.32;
+ for(let i=0;i<5;i++){
+  const x=970+s*(2.5+i*2);
+  detail(x,8.2,470.66,1.88,4.78-i*1.25,.25,wood);
+  detail(x,7.23,471,.17,2.4,.15,cream);
+ }
+ detail(970+s*7,4.2,472,6.6,.33,3.8,wood);
+ for(let i=-4;i<=4;i++)detail(970+s*7+i*.77,4.92,473.7,.15,1.33,.16,wood);
+ detail(970+s*7,5.62,473.7,6.86,.18,.22,wood);
+}
+detail(977,10,461,1.35,5,1.15,0x75392d);
+detail(977,12.58,461,1.67,.33,1.52,white);
+for(let i=0;i<5;i++){
+ const x=994+i*1.2;
+ for(const d of [-1,1])detail(x+.19*d,1.47,572,.29,3.1,.15,colors[i]).rotation.z=d*.18;
+}
+for(const y of [.6,1.86])detail(996.5,y,571.81,7,.21,.27,wood);
+for(const x of [994,1050]){
+ for(let i=0;i<5;i++){
+  const z=579+i*3;
+  detail(x,.58,z,.17,1.14,.2,red);
+  detail(x,.91,z,.23,.18,2.95,i%2?white:red);
+ }
+}
+for(const z of [450,570]){
+ const y=snowHeight(1016,z);
+ detail(1013,y+7.86,z,11,1.18,7,red);
+ detail(1013,y+8.54,z,11.38,.29,7.34,white);
+ for(let i=-3;i<=3;i++)detail(1013+i*1.32,y+7.7,z+3.55,.61,.26,.13,cream);
+}
+for(let i=0;i<9;i++){
+ const x=994+(i%3)*1.24,z=555+Math.floor(i/3)*1.1;
+ detail(x,.61,z,1.8,1.15,1.82,white,orb);
+}
+for(const [y,w] of [[1.52,1.77],[2.65,1.22],[3.57,.96]])detail(995,y,556,w,w,w,white,orb);
+detail(995,4.08,556,1.28,.14,1.28,ink,cyl);detail(995,4.41,556,.86,.63,.86,ink,cyl);
+detail(995,3.02,556,1.13,.23,1.13,red,cyl);detail(995,3.51,556.57,.21,.41,.21,orange,cone).rotation.x=pi/2;
+for(const d of [-1,1]){
+ detail(995+d*.18,3.72,556.42,.13,.13,.13,ink,orb);
+ line(east,new V(995+d*.44,2.6,556),new V(995+d*1.5,3.31,556),.14,wood);
+}
+// Camp with canvas ridges, guylines, timber furniture and a fire ring
+function canvasTent(g:T.Group,x:number,z:number,c:number){
+ const b=(dx:number,y:number,dz:number,w:number,h:number,l:number,col:number)=>part(g,x+dx,y,z+dz,w,h,l,col);
+ b(0,.1,0,6.5,.18,6.3,ink);
+ for(const d of [-1,1]){
+  b(d*1.61,1.65,0,4.59,.18,6.75,c).rotation.z=-d*.78;
+  b(d*1.63,1.63,3.27,4.57,.22,.21,cream).rotation.z=-d*.78;
+  for(const a of [-1,1]){
+   line(g,new V(x,3.29,z+a*2.9),new V(x+d*4.3,.15,z+a*3.59),.046,cream);
+   b(d*4.3,.17,a*3.59,.13,.43,.13,orange);
+  }
+  b(d*.84,.28,.8,1.43,.31,3.84,d===1?orange:blue);
+  b(d*.84,.51,-.61,1.29,.21,.79,cream);
+ }
+ for(let i=0;i<13;i++)b(0,.2+i*.24,-3,6.1-i*.48,.26,.12,c);
+ b(0,3.25,0,.18,.18,6.89,cream);
+ b(0,2.53,2.8,.22,.44,.22,steel);b(0,2.18,2.8,.43,.47,.43,yellow);
+}
+for(let i=0;i<6;i++){
+ const x=932+i*37;
+ canvasTent(east,x,683,colors[i]);
+ annexBlocks.push([x,683,3.1,3.1,3.4]);
+ for(const d of [-1,1]){
+  detail(x+d*3.24,2.12,720.51,.19,1.63,.19,steel);
+  detail(x+d*1.68,1.09,720.53,2.89,.25,.13,colors[i]);
+  detail(x+d*1.76,.46,720.72,.47,.47,.12,steel,orb);
+  detail(x+d*3.11,.82,720.54,.21,.35,.12,red);
+ }
+ detail(x-1.11,2,720.58,.11,1,.08,white);
+ detail(x,3.41,718.7,1.68,.37,1.55,steel);
+ for(let j=0;j<12;j++)detail(x-3.23+j*.59,2.62,725.02,.58,.48,.12,j%2?cream:colors[i]);
+}
+for(let i=0;i<22;i++){
+ const x=911+i*10;
+ for(const z of [665,813])if(Math.abs(x-995)>13)grove(x,z+3*Math.sin(i),i);
+}
+for(const x of [945,986,1023,1063,1119])for(const z of [693,736,777])grove(x,z,Math.floor(x)%8);
+const campX=1012,campZ=754;
+export const pitchTent=group(1004,750),flames=group(campX,campZ),stick=group(campX,campZ,scene,.94);
+canvasTent(pitchTent,0,0,0x008e87);batch(pitchTent);pitchTent.visible=false;
+tile(1004,750,7.6,7.2,0xa1895c,.072);
+for(const d of [-1,1])for(const k of [-1,1])detail(1004+d*3.7,.2,750+k*3.48,.21,.43,.21,cream);
+for(let j=0;j<17;j++){
+ const a=j*2*pi/17;
+ detail(campX+Math.cos(a)*1.21,.23,campZ+Math.sin(a)*1.21,.6,.51,.51,j%2?0x656772:0x95897b,orb);
+}
+for(let i=0;i<6;i++){
+ const a=i*pi/3;
+ detail(campX,.29+i*.042,campZ,.24,.25,2.07,0x643a24).rotation.y=a;
+ part(flames,.41*Math.cos(a),.92,.41*Math.sin(a),.57,1.45,.56,i%2?orange:yellow,cone);
+}
+for(const m of flames.children){
+ const mesh=m as T.Mesh;
+ mesh.material=new T.MeshBasicMaterial({color:(mesh.material as T.MeshStandardMaterial).color});
+}
+part(stick,0,0,1.64,.077,.077,3.2,wood);
+export const snack=part(stick,0,0,.13,.74,.27,.25,0xe47549,orb);
+stick.visible=flames.visible=false;
+for(const s of [-1,1]){
+ const x=campX+3.55*s;
+ detail(x,.52,campZ,1.04,.2,4.1,wood);detail(x+s*.5,1.04,campZ,.14,.67,4.11,wood);
+ for(const a of [-1,1])detail(x,.26,campZ+a*1.55,.72,.52,.52,ink);
+}
+for(let j=0;j<=2;j++){
+ const x=999+11*j;
+ post(x,743,5,wood);
+ for(let i=0;i<11&&j<2;i++){
+  const y=4.8-.86*Math.sin(pi*i/11);
+  detail(x+i,y,743,1.02,.04,.05,ink);
+  detail(x+i,y-.19,743,.23,.36,.23,i%2?cream:yellow,orb);
+ }
+}
+// Construction yard and four visible building stages
+export const stages=[group(980,50),group(980,50),group(980,50),group(980,50)];
+const [soil,base,frame,roof]=stages;
+part(soil,0,.11,0,25,.16,14,0x6a462d);
+for(let i=0;i<20;i++)part(soil,i*1.24-11.7,.34,-6.8,1.5,.92,1.74,0x975e30,orb);
+part(base,0,.32,0,24,.37,13,0xadb3ba);
+for(const d of [-1,1]){
+ for(let i=0;i<5;i++){
+  part(frame,i*5.7-11.4,3.66,d*6,.43,6.4,.52,ink);
+  part(frame,i*5.7-11.4,1.04,d*6,.54,1,.54,yellow);
+ }
+ part(frame,0,6.56,d*6,23.42,.49,.59,orange);
+ part(roof,0,6.96,d*3.28,25,.42,7.2,blue).rotation.x=d*.17;
+ part(roof,d*11.5,3.44,0,.31,6.3,12,steel);
+}
+part(roof,0,3.45,-6,23,6,.24,white);
+for(let i=-1;i<=1;i++)part(roof,i*6,3.86,-5.84,4.5,2.55,.19,glass);
+sign(roof,"BAUTEAM",0,6.65,6.82,11,1.16);
+for(const g of stages){batch(g);g.visible=false}
+for(let i=0;i<4;i++){
+ const x=938+i*20;
+ tile(x,82,9,10,0x535f68,.072);
+ for(const s of [-1,1])tile(x+s*4,82,.24,10,yellow,.093);
+ for(let k=0;k<4;k++)tile(x-3+k*2,87,1.99,.53,k%2?yellow:ink,.1);
+}
+for(let i=0;i<7;i++){
+ const x=931+i*14;
+ detail(x,1,39,2,1.9,2,orange,cone);
+ detail(x,1.05,39,1.1,.35,1.1,white,cyl);
+ detail(x,.14,39,1.98,.25,1.98,ink);
+}
+for(let j=0;j<4;j++)for(let i=0;i<6;i++){
+ const x=1022+(i%3)*2.22,z=64+Math.floor(i/3)*3;
+ detail(x,.41+j*.72,z,2.14,.67,2.9,0xc85832);
+ for(const a of [-1,1])detail(x+a*.7,.41+j*.72,z,.12,.7,2.95,cream);
+}
+for(let i=0;i<6;i++)for(let j=0;j<=i;j++){
+ const x=950+j*1.21-i*.61,y=6.01-i*1.08;
+ detail(x,y,52,1.22,7,1.22,steel,cyl).rotation.x=pi/2;
+ detail(x,y,55.55,.89,.06,.89,ink,cyl).rotation.x=pi/2;
+}
+for(let i=0;i<8;i++){
+ const z=15+i*11;
+ for(const x of [918,1091]){
+  post(x,z,2.7,ink);
+  detail(x,1.3,z,.21,2.3,10.93,i%2?blue:0x23568a);
+  detail(x,2.49,z,.33,.15,11,cream);
+ }
+}
+annexBlocks.push([950,52,3.8,3.5,6.6],[1024,65,3.5,3,3.3],[918,54,.15,44,2.6],[1091,54,.15,44,2.6]);
+
+// Fields beyond the old road edge keep the ground continuous under the flight path.
+tile(390,124,2720,2500,0x67954c,-1.34);
+for(let i=0;i<10;i++)for(let j=0;j<7;j++){
+ const x=525+92*i,z=-153-j*84;
+ tile(x,z,89,80,[0xb8b85b,0x75a54d,0x94b662,0xc0a052][(i*5+j*3)%4],-.69);
+ for(let k=0;k<6;k++)grove(x-43,z-34+12*k,i+j+k);
 }
 
 const cells=new Map<string,T.BufferGeometry[]>();

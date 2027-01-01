@@ -1,3 +1,5 @@
+import {gates,runX,snowHeight} from "./piste";
+import {chair,liftPoint} from "./frontier";
 import * as sea from "./reef";
 import * as T from "three";
 import {group,line,V,orb,tow,bus,trash,tools,jetliner,stationCar,cart,sub,standby,ferry,docks,wheelSeat,wheelTime,rides,red,blue,wood,mint,yellow,colors,type Car} from "./frontier";
@@ -27,8 +29,14 @@ export let outing="",progress=0,rideYaw=0;
 const origin=new V(),offset=new V();
 let owner:T.Group=hero,seatIndex=0,from=0,rideSpeed=0;
 const skis=group(0,0,hero);
-for(const s of [-1,1])part(skis,s*.18,.04,0,.16,.08,2.16,red);
+for(const s of [-1,1]){
+ part(skis,s*.18,.04,0,.18,.08,2.16,red);
+ part(skis,s*.18,.12,1.17,.18,.08,.36,orangeColor()).rotation.x=-.48;
+ line(skis,new V(s*.48,1.14,.18),new V(s*.63,.02,-.88),.045,steel);
+ part(skis,s*.63,.11,-.8,.17,.05,.18,black);
+}
 skis.visible=false;
+export let hits=0;
 let elapsed=0, lane=0,vehicle:Car|undefined;
 export let roadSpeed=0;
 export function enterTrack(car:Car,speed:number){
@@ -45,10 +53,12 @@ export function enterTrack(car:Car,speed:number){
  return true;
 }
 export function beginRide(name:string,car?:Car){
- skis.visible=name==="Skiabfahrt";elapsed=0;
+ hits=0;skis.visible=name==="Skiabfahrt";elapsed=0;
  seatIndex=(21-Math.round(wheelTime*.6))%12;
  vehicle=car;lane=roadSpeed=0;outing=name;progress=rideSpeed=0;owner=car?.root||hero;
  origin.copy(owner.position);rideYaw=owner.rotation.y;offset.set(0,0,0);
+ if(name==="Skilift"){riderPose(true);owner.position.copy(chair.position);owner.rotation.y=rideYaw=pi}
+ if(name==="Skiabfahrt"){owner.position.set(1030,36.16,450);owner.rotation.y=rideYaw=0}
  if(name==="Riesenrad")rideYaw=0;
  if(name==="Tauchen"){sea.launch(sub);owner.position.copy(sub.position);rideYaw=0}
  if(name==="Fähre"){from=origin.x<140?0:1;standby.visible=false;ferry.position.x=docks[from]}
@@ -60,6 +70,7 @@ export function beginRide(name:string,car?:Car){
 export function endRide(normal=false){
  if(!outing)return;
  if(!normal||["Tauchen","Riesenrad","Flug"].includes(outing))owner.position.copy(origin);
+ if(outing==="Skilift"){chair.position.copy(liftPoint(570));riderPose(false)}
  if(cart.visible){
   riderPose(false);stationCar.visible=true;
   if(normal&&outing==="Achterbahn")owner.position.set(630,.05,334);
@@ -74,6 +85,42 @@ export function endRide(normal=false){
 }
 export function moveRide(dt:number,steer:number,drive:number,climb:number){
  const p=owner.position;
+ if(outing==="Skilift"){
+  progress=Math.min(1,progress+dt/10);
+  chair.position.copy(liftPoint(570-120*progress));
+  p.copy(chair.position);p.y-=.53;
+  owner.rotation.y=rideYaw=pi;
+  if(progress===1){
+   chair.position.copy(liftPoint(570));riderPose(false);
+   outing="Skiabfahrt";skis.visible=true;progress=0;
+   rideYaw=0;owner.rotation.y=0;p.set(1030,36.16,450);
+  }
+  return;
+ }
+ if(outing==="Skiabfahrt"){
+  elapsed+=dt;
+  const before=450+progress*130;
+  rideSpeed=T.MathUtils.damp(rideSpeed,drive<-.1?2:9+drive*6,3,dt);
+  progress=Math.min(1,progress+rideSpeed*dt/130);
+  const z=450+progress*130;
+  lane=clamp(lane-steer*dt*7,-5.1,5.1);
+  const x=runX(z)+lane;
+  p.set(x,snowHeight(x,z)+.16,z);
+  rideYaw=Math.atan2(runX(z+.5)-runX(z-.5)-steer*.38,1);
+  owner.rotation.set(Math.atan(snowHeight(x,z-.5)-snowHeight(x,z+.5)),rideYaw,steer*.29,"YXZ");
+  for(const g of gates)if(before<g.z&&z>=g.z){
+   if(Math.abs(lane-g.lane)<1.93){hits++;notify("✅ "+hits+" / 7")}
+   else notify("🚩 Tor verpasst");
+  }
+  if(progress===1){
+   const score=elapsed+(7-hits)*3;
+   let best=score;
+   try{best=Math.min(score,Number(localStorage.getItem("mw.ski.best"))||score);localStorage.setItem("mw.ski.best",String(best))}catch{}
+   notify("🏁 "+hits+"/7 · "+score.toFixed(1)+" s · 🏆 "+best.toFixed(1)+" s");
+   endRide(true);
+  }
+  return;
+ }
  if(outing==="Tauchen"){
   rideYaw-=steer*dt*1.56;
   sea.dive(sub,rideYaw,dt,drive,climb,steer);p.copy(sub.position);return;
@@ -133,6 +180,11 @@ export function moveRide(dt:number,steer:number,drive:number,climb:number){
 }
 export function rideCamera(cam:T.PerspectiveCamera){
  const p=owner.position;
+ if(outing==="Skilift"){cam.position.copy(p).add(new V(8,4,8));cam.lookAt(p);return}
+ if(outing==="Skiabfahrt"){
+  cam.position.set(p.x,Math.max(p.y+4,snowHeight(p.x,p.z-7)+2.7),p.z-7);
+  cam.lookAt(p.x+.7*Math.sin(rideYaw),p.y+.97,p.z+1);return;
+ }
  if(cart.visible){
   const path=rides[outing],back=path.getPointAt(Math.max(0,progress-7/path.getLength()));
   if(progress*path.getLength()<7)back.addScaledVector(path.getTangentAt(0),progress*path.getLength()-7);

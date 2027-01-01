@@ -1,5 +1,5 @@
 import * as T from "three";
-import {scene,part,batch,pi,clamp} from "./world";
+import {scene,part,batch,pi,clamp,bounds} from "./world";
 
 const root=new T.Group(),shell=new T.Group(),gear=new T.Group(),heat=new T.Group();
 root.add(shell,gear,heat);
@@ -120,9 +120,9 @@ export function pilot(dt:number,steer:number,drive:number,climb:number){
     }
   }else if(mode==="cruise"){
     velocity=T.MathUtils.damp(velocity,46+drive*14,2.6,dt);
-    if(p.x < -397||p.x>350||p.z< -546||p.z>782)avoid=true;
+    if(p.x < -505||p.x>bounds.east||p.z<bounds.north||p.z>bounds.south)avoid=true;
     if(avoid){
-      const target=Math.atan2(-p.x,90-p.z);
+      const target=Math.atan2((bounds.east-505)*.5-p.x,(bounds.south+bounds.north)*.5-p.z);
       const delta=Math.atan2(Math.sin(target-jet.yaw),Math.cos(target-jet.yaw));
       if(Math.abs(delta)<.15)avoid=false;
       rate=clamp(delta*3,-1.25,1.25);

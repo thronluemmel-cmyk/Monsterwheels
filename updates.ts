@@ -30,7 +30,7 @@ function show(text: string, ready = false) {
   later.textContent = ready ? "Später" : "OK";
 }
 if (requested === version)
-  show("Update installiert · Monster Wheels " + version + " · 🤿 Tauchwelt, Autofähre, Freizeitpark, Pfotenpark und Monsterarena");
+  show("Update installiert · Monster Wheels " + version + " · ☀ Sonne, Camping, Skilift, Baustelle und Jet-Flüge über die ganze Karte");
 function newer(v: string) {
   if (!/^\d+\.\d+\.\d+$/.test(v)) return false;
   const a = v.split(".").map(Number),

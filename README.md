@@ -1,4 +1,8 @@
-# Monster Wheels · 0.29.0
+# Monster Wheels · 0.30.0
+
+Dauerhaft sonniges Wetter und freie Jet-Flüge bis an die neuen Kartenränder. Auf dem Campingplatz kannst du dein Zelt aufbauen und am Feuer grillen. Nimm im Skigebiet den Sessellift zum Slalom mit sieben Toren. Lenke seitlich und ziehe zum Bremsen den Stick zurück. Auf dem Bauhof errichtest du mit Bagger, Radlader, Kipper und Mobilkran eine Halle.
+
+## 0.29.0
 
 0.29.0 · Tauchwelt mit Sonar und fünf Kristallen, begehbare Autofähren, eigenes Gelände für das Riesenrad, Pfotenpark und Monsterarena. Über Karte und Schnellreise erreichst du die Tauchbasis. Mit dem Stick lenkst du und fährst vor oder zurück. Hoch und Tief ändern die Tiefe. Am PC nutzt du WASD, Leertaste und F. C wechselt die Ansicht. Zum Hafen beendet den Tauchgang.
 

@@ -1,3 +1,4 @@
+import {snowHeight} from "./piste";
 import {buildSpiral} from "./spiral";
 import {residents,sidewalk} from "./people";
 import { meadow } from "./meadow";
@@ -338,6 +339,7 @@ function terrainHeight(x:number,z:number) {
 // along the diagonal from bottom left to top right.
 const dirtTiles = new Map<number,T.BufferAttribute | T.InterleavedBufferAttribute>();
 export function ground(x: number, z: number) {
+  if(x>=990&&x<=1070&&z>=422&&z<=570)return snowHeight(x,z)+.059;
   const deck=deckHeight(x,z);if(deck!==undefined)return deck;
   if (x >= -240 && x < 120 && z >= 15 && z < 580) {
     const col = Math.floor(x/120), row = Math.floor((z+60)/120);
