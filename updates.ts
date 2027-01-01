@@ -30,7 +30,7 @@ function show(text: string, ready = false) {
   later.textContent = ready ? "Später" : "OK";
 }
 if (requested === version)
-  show("Update installiert · Monster Wheels " + version + " · 🌀 Die Zeitmaschine steht jetzt direkt neben der Motorradwerkstatt Iron Wolves. Tippe auf 🦖 Zeitreise für die Dino-Welt.");
+  show("Update installiert · Monster Wheels " + version + " · 🏗️ Auf der Großbaustelle arbeiten Bagger, Kipper und Kräne automatisch. Im Bauhof kannst du selbst bauen!");
 function newer(v: string) {
   if (!/^\d+\.\d+\.\d+$/.test(v)) return false;
   const a = v.split(".").map(Number),

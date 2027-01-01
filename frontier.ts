@@ -64,18 +64,18 @@ function pave(){
  }
 }
 export const stops:[string,number,number][]=[
- ["🏁 Monsterarena",677,126],["🚧 Baustelle",968,94],["🎢 Freizeitpark",685,361],["Flughafen",1000,355],
- ["🧚 Feenwasserfall",674,571],["Regenbogen",796,549],["⛷ Skigebiet",1002,579],["🐾 Hundespielplatz",642,753],["⛺ Camping",1004,757]
+ ["🏁 Monsterarena",677,126],["🚧 Bauhof",968,94],["🎢 Freizeitpark",685,361],["🏗️ Baustelle",1010,305],
+ ["🧚 Feenwasserfall",674,571],["Regenbogen",796,549],["⛷ Skigebiet",1002,579],["🐾 Hundespielplatz",642,753]
 ];
 for(const z of [-70,170,395,620,845])road(z,z===-70?444:z===620?381:540,1200);
 for(const x of [540,860,1200])road(x,-70,845,true);
 export const access=stops.map(([title,x,z],i)=>{
- const axis=i===0?677:i===2?685:x,entrance=i===2?359:i===7?793:i===8?796:i===1?120:i===6?596:z;
+ const axis=i===0?677:i===2?685:x,entrance=i===2?359:i===7?793:i===3?351:i===1?120:i===6?596:z;
  const end=[170,395,620,845].find(n=>n>entrance)!;
  road(axis,entrance,end,true);
  const width=i===2?154:i===0?94:i===3?172:56;
  const depth=i===2?22:i===3?58:36;
- const cx=i===3?1008:axis;
+ const cx=axis;
  tile(cx,entrance,width+2,depth+2,0xbcc5cc,.066);
  tile(cx,entrance,width,depth,0x536477,.076);
  for(const side of [-1,1])for(let n=13;n<width*.5-2;n+=5)
@@ -219,13 +219,8 @@ for(const [x,z,title] of [[1030,439,"GIPFEL"],[1032,573,"ZIEL"]] as const){
 }
 label(east,"SKILIFT",1007,575,4,10);
 building(934,16,27,15,8,"BAUHOF",orange);
-tile(1005,44,174,128,0xcda271,.034);
+tile(1035,44,236,128,0xcda271,.034);
 for(let i=0;i<6;i++)part(east,1046+i*5,1,34,6,6+i,7,0xb78043,cone);
-building(954,301,53,24,11,"TERMINAL 1");
-tile(1030,235,289,31,steel);
-for(let i=0;i<26;i++)tile(895+i*10,235,4,.5,white,.06);
-part(east,918,11,286,6,22,6,white,cyl);part(east,918,22,286,13,6,13,glass,cyl);
-part(east,918,25,286,14,1,14,orange,cyl);
 building(603,72,21,11,7,"FARBWERK",pink);
 tile(697,37,173,149,0xbb7449,.031);
 tile(677,112,94,12,0x535f70,.055);
@@ -395,15 +390,6 @@ for(let i=0;i<9;i++){
  for(let j=0;j<6;j++)part(east,x+3.8*Math.sin(j),7.04,z+3.8*Math.cos(j),1,.59,1,white,orb);
 }
 for(let i=0;i<6;i++){
- const x=932+i*37;
- annexBlocks.push([x,719,3.3,1.45,3.3]);
-
- part(east,x,1.5,719,6.6,2.96,2.9,white);
- part(east,x,1.9,720.47,5.8,1,.06,glass);
- for(const s of [-1,1])part(east,x+s*1.76,.46,720.4,1,1,.55,black,orb);
-}
-building(1099,775,18,12,6,"CAMPING",mint);
-for(let i=0;i<6;i++){
  const x=607+i*11;
  part(east,x,1.55,721,.37,3,.35,orange);
  part(east,x,2.94,721,3,.22,.33,yellow);
@@ -562,27 +548,13 @@ for(const [i,x,z] of [[0,667,133],[2,789,546]]){
  extras.push({...v,max:33,color:orange,accent:white});
 }
 export const tools=[special("Bagger",938,82,yellow,"dig"),special("Radlader",958,82,orange,"load"),special("Mobilkran",978,82,red,"crane"),special("Kipper",998,82,yellow,"dump")];
-export const tow=special("Abschlepper",588,83,yellow,"tow").car,bus=special("Linie 7",939,329,blue,"bus").car,trash=special("Müllabfuhr",928,85,mint,"trash").car;
-special("Gepäckwagen",978,327,orange,"cart");special("Wohnmobil",964,769,white,"rv");
+export const tow=special("Abschlepper",588,83,yellow,"tow").car,bus=special("Linie 7",928,349,blue,"bus").car,trash=special("Müllabfuhr",928,85,mint,"trash").car;
 special("Autoscooter",718,327,red,"kart");special("Autoscooter",732,312,blue,"kart");
 special("Schneemobil",986,552,red,"snow");special("Schneemobil",968,552,blue,"snow");
 for(let j=0;j<3;j++){
  const g=group(720+j*9,309+j*5);
  part(g,0,.58,0,3,.57,3,black,cyl);part(g,0,.96,0,2,.61,2,colors[j+2],cyl);part(g,0,1.44,0,1,.63,.95,glass);
 }
-export const jetliner=group(1010,235);
-part(jetliner,3.15,3.71,0,38,5.6,5.36,white,orb);
-part(jetliner,15,4.35,0,11,2.38,4,glass,orb);
-part(jetliner,-12,7,0,5,10,.63,blue).rotation.z=.34;
-part(jetliner,-11,5,0,6,.45,13,blue);
-for(const a of [-1,1]){
- part(jetliner,1,3,a*9,6,.68,20,white).rotation.y=-a*.32;
- part(jetliner,4,2,a*7,2.54,5.73,2.54,blue,cyl).rotation.z=pi/2;
- part(jetliner,6.94,2,a*7,2.24,.17,2.24,black,cyl).rotation.z=pi/2;
- for(let j=0;j<14;j++)part(jetliner,-6+1.32*j,4.43,a*2.52,.62,.7,.25,glass,orb);
- for(const k of [-1,1])part(jetliner,5+k*8,.61,a*1.45,1.27,.61,1.27,black,cyl).rotation.x=pi/2;
-}
-batch(jetliner);
 export const ferry=group(right,706);
 part(ferry,0,.48,0,14,.91,9,blue);part(ferry,0,1,0,14,.16,9,steel);
 for(const s of [-1,1])part(ferry,0,1.45,s*4.29,14,.8,.2,yellow);
@@ -728,13 +700,21 @@ export function parkFrame(t:number,p:T.Vector3,dt:number,eye:T.Vector3){
  ball.position.y=trick||u===1?.36:u<.27?.32+4*Math.sin(pi*u/.27):u<.5?.3:.74;
 }
 // Paved links from arrival bays to the activities.
-tile(1005,105,182,30,0xb99770,.042);
-tile(1012,282,30,105,0x646e79,.04);
-tile(1036,280,76,15,0x646e79,.038);
-for(let i=0;i<10;i++)tile(1012,246+i*8,.29,5,yellow,.07);
-for(let i=0;i<8;i++){
- const x=950+i*11;
- tile(x,323,.24,16,white,.089);
+tile(1035,105,236,30,0xb99770,.042);
+tile(1028,264,238,156,0xcfa777,.035);
+tile(1010,322,22,44,0x89715c,.059);
+tile(1010,134,19,52,0xab8760,.048);
+tile(1010,202,19,44,0xab8760,.048);
+for(let j=0;j<20;j++){
+ const x=922+11*j;
+ if(Math.abs(x-1010)>14){
+  for(const z of [190,337]){
+   tile(x,z,10.96,.6,steel,.14);
+   part(east,x,1.14,z,10.94,2.2,.34,j%2?blue:ink);
+   part(east,x,2.23,z,10.99,.16,.42,white);
+  }
+  for(const z of [190,337])annexBlocks.push([x,z,5.46,.21,2.32]);
+ }
 }
 tile(678,303,194,88,0x56865a,.012);
 tile(627,326,31,42,0xc0ad8e,.06);
@@ -743,12 +723,6 @@ tile(689,303,13,91,0xdfba89,.048);
 tile(687,222,194,12,0xdfba89,.047);
 tile(759,341,16,17,0xc69075,.046);
 tile(640,777,10,37,0xc79962,.046);
-tile(995,758,13,77,0xaa8763,.047);
-tile(1021,742,217,12,0xc8a777,.049);
-tile(1021,702,217,10,0xc8a777,.049);
-tile(1101,722,10,40,0xc8a777,.048);
-tile(966,770,42,9,0xc8a777,.049);
-tile(997,773,12,36,0xc8a777,.049);
 tile(639,763,10,55,0xd7b47e,.042);
 tile(674,547,9,37,0x82c4b8,.043);
 for(let i=0;i<8;i++){
@@ -1022,19 +996,6 @@ for(let j=0;j<5;j++){
  detail(x,8,319,.14,.17,52,silver);
  for(let i=0;i<8;i++)detail(x,7.82,296+i*6,.59,.78,.59,colors[(i+j)%7],orb);
 }
-for(let j=0;j<10;j++){
- const x=921+j*25;
- for(const s of [-1,1]){
-  detail(x,.17,235+s*14,.45,.37,.45,0x20ddff,orb);
-  tile(x,235+s*13.4,24.9,.26,white,.09);
- }
-}
-for(let i=0;i<14;i++){
- const a=i*pi/7;
- detail(918+Math.sin(a)*6.45,22,286+Math.cos(a)*6.45,.31,6,.31,ink);
-}
-detail(918,27,286,.42,5,.42,steel);
-detail(918,29,286,.76,.76,.76,red,orb);
 for(const x of [944,1040]){
  for(const a of [-1,1])for(const b of [-1,1])post(x+a*1.35,22+b*1.35,26,yellow);
  for(let i=0;i<9;i++){
@@ -1050,24 +1011,6 @@ for(let i=0;i<16;i++){
  const x=929+10*i;if(Math.abs(x-968)<10)continue;
  detail(x,.84,100,6,1.68,.64,i%2?orange:white);
  for(const s of [-1,1])detail(x+s*2,1.82,100,.46,.54,.46,yellow,orb);
-}
-for(let i=0;i<6;i++){
- const x=932+i*37;
- for(const a of [-1,1]){
-  const u=x+a*9;
-  detail(u,1.23,694,.17,2.46,.17,wood);
-  detail(u,2.46,694,.57,.67,.57,yellow,orb);
-  line(east,new V(u,2.37,694),new V(x,2,694),.045,ink);
-  for(let j=1;j<5;j++)detail(x+a*j*1.73,1.97+j*.063,694,.29,.45,.29,colors[(i+j)%7],orb);
- }
- detail(x,3.2,719,7,.35,3.4,colors[i]);
- detail(x+2,1.35,720.57,1.43,2.5,.26,cream);
- detail(x+2,1.8,720.76,.81,.76,.17,glass);
- detail(x,2.94,722.8,7.1,.15,4.7,colors[i]).rotation.x=.1;
- for(const s of [-1,1])post(x+s*3.47,725,2.75,white);
- detail(x,1,728,4,.18,2,wood);
- for(const s of [-1,1])detail(x,.57,728+s*1.54,4,.26,.56,wood);
- for(const s of [-1,1])detail(x+s*1.25,.48,728,.25,.96,2,ink);
 }
 for(let i=0;i<5;i++){
  const x=611+i*13;
@@ -1110,11 +1053,7 @@ function contactPatch(x:number,z:number,w:number,d:number){
  pads.setMatrixAt(padCount++,pad.matrix);
 }
 for(const [x,z,w,d] of annexBlocks)if(x>480)contactPatch(x,z,w*3.35,d*3.45);
-for(let i=0;i<6;i++){
- contactPatch(932+i*37,685,18,10);
- contactPatch(932+i*37,727,9,6);
-}
-for(const [x,z] of [[709,253],[626,334],[761,336],[918,286],[1010,235],[944,22],[1040,22]])contactPatch(x,z,24,15);
+for(const [x,z] of [[709,253],[626,334],[761,336],[944,22],[1040,22]])contactPatch(x,z,24,15);
 pads.count=padCount;scene.add(pads);
 
 // Merge opaque scenery per neighbourhood, so only nearby geometry is submitted.
@@ -1283,83 +1222,11 @@ for(const d of [-1,1]){
  detail(995+d*.18,3.72,556.42,.13,.13,.13,ink,orb);
  line(east,new V(995+d*.44,2.6,556),new V(995+d*1.5,3.31,556),.14,wood);
 }
-// Camp with canvas ridges, guylines, timber furniture and a fire ring
-function canvasTent(g:T.Group,x:number,z:number,c:number){
- const b=(dx:number,y:number,dz:number,w:number,h:number,l:number,col:number)=>part(g,x+dx,y,z+dz,w,h,l,col);
- b(0,.1,0,6.5,.18,6.3,ink);
- for(const d of [-1,1]){
-  b(d*1.61,1.65,0,4.59,.18,6.75,c).rotation.z=-d*.78;
-  b(d*1.63,1.63,3.27,4.57,.22,.21,cream).rotation.z=-d*.78;
-  for(const a of [-1,1]){
-   line(g,new V(x,3.29,z+a*2.9),new V(x+d*4.3,.15,z+a*3.59),.046,cream);
-   b(d*4.3,.17,a*3.59,.13,.43,.13,orange);
-  }
-  b(d*.84,.28,.8,1.43,.31,3.84,d===1?orange:blue);
-  b(d*.84,.51,-.61,1.29,.21,.79,cream);
- }
- for(let i=0;i<13;i++)b(0,.2+i*.24,-3,6.1-i*.48,.26,.12,c);
- for(const d of [-1,1]){
-  for(let j=0;j<4;j++)b(d*1.63,1.69,j*1.78-2.67,4.61,.215,.07,cream).rotation.z=-d*.78;
-  for(let j=0;j<8;j++)b(d*.84,.446,1.02+j*.225,1.4,.039,.037,cream);
-  b(d*2.39,.61,3.16,1.13,.72,.24,c).rotation.z=-d*.44;
- }
- b(0,3.25,0,.18,.18,6.89,cream);
- b(0,2.53,2.8,.22,.44,.22,steel);b(0,2.18,2.8,.43,.47,.43,yellow);
-}
-for(let i=0;i<6;i++){
- const x=932+i*37;
- canvasTent(east,x,683,colors[i]);
- annexBlocks.push([x,683,3.1,3.1,3.4]);
- for(const d of [-1,1]){
-  detail(x+d*3.24,2.12,720.51,.19,1.63,.19,steel);
-  detail(x+d*1.68,1.09,720.53,2.89,.25,.13,colors[i]);
-  detail(x+d*1.76,.46,720.72,.47,.47,.12,steel,orb);
-  detail(x+d*3.11,.82,720.54,.21,.35,.12,red);
- }
- detail(x-1.11,2,720.58,.11,1,.08,white);
- detail(x,3.41,718.7,1.68,.37,1.55,steel);
- for(let j=0;j<12;j++)detail(x-3.23+j*.59,2.62,725.02,.58,.48,.12,j%2?cream:colors[i]);
-}
 for(let i=0;i<22;i++){
  const x=911+i*10;
  for(const z of [665,813])if(Math.abs(x-995)>13)grove(x,z+3*Math.sin(i),i);
 }
 for(const x of [945,986,1023,1063,1119])for(const z of [693,736,777])grove(x,z,Math.floor(x)%8);
-const campX=1012,campZ=754;
-export const pitchTent=group(1004,750),flames=group(campX,campZ),stick=group(campX,campZ,scene,.94);
-canvasTent(pitchTent,0,0,0x008e87);batch(pitchTent);pitchTent.visible=false;
-tile(1004,750,7.6,7.2,0xa1895c,.072);
-for(const d of [-1,1])for(const k of [-1,1])detail(1004+d*3.7,.2,750+k*3.48,.21,.43,.21,cream);
-for(let j=0;j<17;j++){
- const a=j*2*pi/17;
- detail(campX+Math.cos(a)*1.21,.23,campZ+Math.sin(a)*1.21,.6,.51,.51,j%2?0x656772:0x95897b,orb);
-}
-for(let i=0;i<6;i++){
- const a=i*pi/3;
- detail(campX,.29+i*.042,campZ,.24,.25,2.07,0x643a24).rotation.y=a;
- part(flames,.41*Math.cos(a),.92,.41*Math.sin(a),.57,1.45,.56,i%2?orange:yellow,cone);
-}
-for(const m of flames.children){
- const mesh=m as T.Mesh;
- mesh.material=new T.MeshBasicMaterial({color:(mesh.material as T.MeshStandardMaterial).color});
-}
-part(stick,0,0,1.64,.077,.077,3.2,wood);
-export const snack=part(stick,0,0,.13,.74,.27,.25,0xe47549,orb);
-stick.visible=flames.visible=false;
-for(const s of [-1,1]){
- const x=campX+3.55*s;
- detail(x,.52,campZ,1.04,.2,4.1,wood);detail(x+s*.5,1.04,campZ,.14,.67,4.11,wood);
- for(const a of [-1,1])detail(x,.26,campZ+a*1.55,.72,.52,.52,ink);
-}
-for(let j=0;j<=2;j++){
- const x=999+11*j;
- post(x,743,5,wood);
- for(let i=0;i<11&&j<2;i++){
-  const y=4.8-.86*Math.sin(pi*i/11);
-  detail(x+i,y,743,1.02,.04,.05,ink);
-  detail(x+i,y-.19,743,.23,.36,.23,i%2?cream:yellow,orb);
- }
-}
 // Construction yard and four visible building stages
 export const stages=[group(980,50),group(980,50),group(980,50),group(980,50)];
 const [soil,base,frame,roof]=stages;
@@ -1429,13 +1296,13 @@ for(let i=0;i<6;i++)for(let j=0;j<=i;j++){
 }
 for(let i=0;i<8;i++){
  const z=15+i*11;
- for(const x of [918,1091]){
+ for(const x of [918,1153]){
   post(x,z,2.7,ink);
   detail(x,1.3,z,.21,2.3,10.93,i%2?blue:0x23568a);
   detail(x,2.49,z,.33,.15,11,cream);
  }
 }
-annexBlocks.push([950,52,3.8,3.5,6.6],[1024,65,3.5,3,3.3],[918,54,.15,44,2.6],[1091,54,.15,44,2.6]);
+annexBlocks.push([950,52,3.8,3.5,6.6],[1024,65,3.5,3,3.3],[918,54,.15,44,2.6],[1153,54,.15,44,2.6]);
 
 // Site cabins, formwork, rebar, drum mixer and safety crew.
 for(let level=0;level<2;level++){
@@ -1675,74 +1542,6 @@ for(let i=0;i<18;i++){
  const x=967+i*1.28;
  for(const z of [40,69])tile(x,z,.85,.23,yellow,.093);
 }
-// Timber camp. Zippers, canvas seams, folded blankets, a shaded cook station and log stacks.
-const packed=group(1004,750);
-part(packed,0,.47,0,1.08,2.77,1.08,lagoon,cyl).rotation.z=pi/2;
-for(const d of [-1,1]){
- part(packed,d*.72,.47,0,1.12,.19,1.12,ink,cyl).rotation.z=pi/2;
- part(packed,d*.51,.98,0,.13,.45,.12,cream);
-}
-part(packed,0,1.22,0,1.11,.12,.12,ink);
-batch(packed);
-for(const s of [-1,1]){
- const u=1004+s*4.86;
- post(u,747,5.25,wood);
- detail(u,5.16,747,.76,.65,.76,ivory,orb);
- for(const d of [-1,1]){
-  const x=1012+3.55*s;
-  detail(x,.91,754+d*1.98,.16,1.2,.16,ink);
-  detail(x,.94,754+d*1.98,1.15,.18,.22,wood);
- }
- for(let j=0;j<4;j++)detail(1012+3.55*s,.64,752.5+j,.97,.027,.039,0x552d22);
-}
-pennants(999.14,1008.86,747,5,lagoon);
-for(const s of [-1,1]){
- const u=1016+s*4;
- post(u,745,4.12,wood);
- line(east,new V(u,3,745),new V(u-s*1.4,4.17,745),.14,wood);
- post(u,741,4.12,wood);
-}
-for(let j=0;j<15;j++)detail(1011.8+j*.6,4.21,743,.61,.22,5.48,j%2?ivory:lagoon).rotation.x=.1;
-detail(1016,.68,743,7.99,1.35,2.25,wood);
-detail(1016,1.4,743,8.22,.19,2.4,cream);
-for(let j=0;j<17;j++)detail(1012.23+j*.47,.69,744.16,.41,1.27,.14,j%2?0xa35e37:0xb37749);
-sign(east,"WALDCAMP",1016,3.8,745.82,6.6,1.18,0,"#075858");
-annexBlocks.push([1016,743,4.09,1.23,1.56]);
-contactPatch(1016,743,13,7);
-for(let j=0;j<7;j++){
- const u=1013+j;
- detail(u,1.78,743.55,.46,.68,.46,colors[j],cyl);
- detail(u,2.16,743.55,.36,.12,.36,ivory,cyl);
- detail(u,1.8,743.55,.48,.19,.48,white,cyl);
-}
-for(const [x,z] of [[998,750],[1018,753],[1009,740]]){
- contactPatch(x,z,4,4);
- for(let j=0;j<4;j++)for(let i=0;i<4-j;i++){
-  const u=x+(i-(3-j)/2)*.49,h=.32+j*.42;
-  detail(u,h,z,.48,2,.48,0x603e2e,cyl).rotation.x=pi/2;
-  detail(u,h,z+1,.37,.036,.37,0xf2bc74,cyl).rotation.x=pi/2;
-  detail(u,h,z+1.025,.16,.03,.16,0xbe8248,cyl).rotation.x=pi/2;
- }
- annexBlocks.push([x,z,.98,1,1.65]);
-}
-for(const [x,z,c] of [[1004,755,lagoon],[1012,754,orange]]){
- for(let j=0;j<9;j++)tile(x-1.6+j*.4,z,.398,1.7,j%2?ivory:c,.111);
-}
-for(let i=0;i<6;i++){
- const x=932+i*37;
- for(const d of [-1,1]){
-  detail(x+d*2.85,2.24,720.62,.24,.46,.14,yellow);
-  detail(x+d*2.65,.42,725,1.53,.81,1.09,colors[i]);
-  detail(x+d*2.65,.91,725,1.56,.19,1.13,ivory);
-  detail(x+d*2.65,.6,725.59,.66,.17,.1,silver);
- }
- detail(x+2,1.88,720.77,1.46,2.27,.09,lagoon);
- detail(x+2,2.29,720.87,1.13,.77,.1,glass);
- detail(x+1.57,1.64,720.97,.36,.11,.08,gold);
-}
-for(const [x,z] of [[1004,750],[1012,754],[1016,745]])contactPatch(x,z,7,5);
-const sparks=new T.InstancedMesh(lowBall,new T.MeshBasicMaterial({color:0xffdd72}),36);
-scene.add(sparks);
 // An open trail between the falls and the mushroom village.
 const violet=0x9c5cfa;
 const fairyShades=[pink,violet,0x36dbd4,0xff9838];
@@ -1882,16 +1681,6 @@ for(let j=0;j<26;j++){
 for(let i=0;i<17;i++)tile(674,553+i*1.04,8.52,1.02,i%2?0xbb804f:0xc29262,.113);
 
 function localMotion(t:number,p:T.Vector3){
- packed.visible=!pitchTent.visible;
- sparks.visible=flames.visible&&Math.hypot(p.x-1012,p.z-754)<55;
- if(sparks.visible){
-  for(let i=0;i<36;i++){
-   const k=(i*.618+t*.44)%1;
-   rig.position.set(1012+.64*Math.sin(i*3+t+k),.87+k*2.62,754+.58*Math.cos(i+k*3));
-   rig.scale.setScalar(.12*(1-k));rig.updateMatrix();sparks.setMatrixAt(i,rig.matrix);
-  }
-  sparks.instanceMatrix.needsUpdate=true;
- }
  waterfallClock.value=currentTime.value=t;
  faeDust.visible=Math.hypot(p.x-674,p.z-518)<125;
  if(faeDust.visible){
@@ -1929,7 +1718,7 @@ function landscape(g:T.BufferGeometry,x:number,y:number,z:number,w:number,h:numb
  dummy.position.set(x,y,z);dummy.scale.set(w,h,l);dummy.rotation.y=a;dummy.updateMatrix();
  instance(g,dummy.matrix,new T.Color(c));
 }
-for(const [x,z,r] of [[504,68,22],[820,64,26],[902,248,23],[815,294,19],[504,370,19],[1170,104,26],[1173,690,21],[810,712,26],[575,510,21],[1246,240,31],[1249,512,32],[1250,767,37]]){
+for(const [x,z,r] of [[977,708,34],[1040,786,31],[1095,693,29],[947,796,24],[504,68,22],[820,64,26],[815,294,19],[504,370,19],[1173,690,21],[810,712,26],[575,510,21],[1246,240,31],[1249,512,32],[1250,767,37]]){
  landscape(heath,x,-1,z,r*1.83,r*.59,r*1.75,0x679e44);
  for(let j=0;j<18;j++){
    const a=j*2.4,u=x+r*.89*Math.cos(a),v=z+r*.88*Math.sin(a);
@@ -1940,7 +1729,7 @@ for(const [x,z,r] of [[504,68,22],[820,64,26],[902,248,23],[815,294,19],[504,370
    }
  }
 }
-for(const [x,z] of [[567,106],[904,129],[1170,52],[825,203],[1139,664],[910,776],[570,675],[1246,338],[1238,567]]){
+for(const [x,z] of [[567,106],[825,203],[1139,664],[910,776],[570,675],[1246,338],[1238,567]]){
  for(let j=-9;j<=9;j++)landscape(heath,x+j*1.83,.11,z,2.52,1.26,36,j%2?0xd4ad4b:0xf1ce69);
  for(let j=0;j<6;j++){
    const u=x+Math.sin(j*47)*11,v=z+Math.cos(j*2.4)*12;

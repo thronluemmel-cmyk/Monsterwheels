@@ -1,3 +1,7 @@
+# Monster Wheels · 0.44.0
+
+Großbaustelle mit automatischem Baustellenverkehr, Baukolonnen und Etagenbau. Der Bauhof bleibt zum Selberbauen. Flughafen und Campingplatz entfallen.
+
 # Monster Wheels · 0.43.1
 
 Die Zeitmaschine steht westlich der Motorradwerkstatt Iron Wolves. Über Karte → Schnellreise → Zeitmaschine kommst du direkt vor das Portal.

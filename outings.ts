@@ -2,7 +2,7 @@ import {gates,runX,snowHeight} from "./piste";
 import {chair,liftPoint} from "./frontier";
 import * as sea from "./reef";
 import * as T from "three";
-import {group,line,V,orb,tow,bus,trash,tools,jetliner,stationCar,cart,sub,standby,ferry,docks,wheelSeat,wheelTime,rides,red,blue,wood,mint,yellow,colors,type Car} from "./frontier";
+import {group,line,V,orb,tow,bus,trash,tools,stationCar,cart,sub,standby,ferry,docks,wheelSeat,wheelTime,rides,red,blue,wood,mint,yellow,colors,type Car} from "./frontier";
 import {part,scene,sign,pi,glass,black,white,steel,deckAt,clamp} from "./world";
 import {patrol,engine,ambulance,fleet,hero,extras,riderPose,horse} from "./models";
 
@@ -24,7 +24,6 @@ export const dragons=[0x29b972,0xb94135,0x765ae5].map((c,i)=>{
  }
  return {...dragon,index:2,color:c,accent:yellow};
 });
-export const aircraft=new T.CatmullRomCurve3([[1010,0,235],[1087,0,235],[1160,11,235],[1190,69,355],[941,85,584],[597,79,592],[324,69,408],[339,80,54],[726,72,172],[892,16,235],[957,0,235],[1010,0,235]].map(a=>new V(...a)));
 export let outing="",progress=0,rideYaw=0;
 const origin=new V(),offset=new V();
 let owner:T.Group=hero,seatIndex=0,from=0,rideSpeed=0;
@@ -62,14 +61,14 @@ export function beginRide(name:string,car?:Car){
  if(name==="Riesenrad")rideYaw=0;
  if(name==="Tauchen"){sea.launch(sub);owner.position.copy(sub.position);rideYaw=0}
  if(name==="Fähre"){from=origin.x<140?0:1;standby.visible=false;ferry.position.x=docks[from]}
- if(name==="Flug"||name==="Tauchen")hero.visible=false;
+ if(name==="Tauchen")hero.visible=false;
  stationCar.visible=name!=="Achterbahn";
  cart.visible=name==="Achterbahn"||name==="Wildwasser";
  if(cart.visible)riderPose(true);
 }
 export function endRide(normal=false){
  if(!outing)return;
- if(!normal||["Tauchen","Riesenrad","Flug"].includes(outing))owner.position.copy(origin);
+ if(!normal||["Tauchen","Riesenrad"].includes(outing))owner.position.copy(origin);
  if(outing==="Skilift"){chair.position.copy(liftPoint(570));riderPose(false)}
  if(cart.visible){
   riderPose(false);stationCar.visible=true;
@@ -77,7 +76,6 @@ export function endRide(normal=false){
  }
  if(owner===hero)hero.visible=true;
  owner.rotation.set(0,rideYaw,0,"YXZ");
- jetliner.position.set(1010,0,235);jetliner.rotation.set(0,0,0);
  if(outing==="Tauchen"){rideYaw=-1.87;owner.rotation.y=rideYaw;scene.add(sub);sub.position.set(docks[1]+1,.48,716);sub.rotation.set(0,0,0);sub.children.forEach(o=>{if(o instanceof T.SpotLight)o.visible=false})}
  if(outing==="Fähre"){ferry.position.x=docks[1];standby.visible=true}
  cart.visible=false;
@@ -136,10 +134,10 @@ export function moveRide(dt:number,steer:number,drive:number,climb:number){
   progress+=dt/20;p.copy(wheelSeat(seatIndex));p.y-=.15;
   if(progress>=1)endRide(true);return;
  }
- const flight=outing==="Flug",path=flight?aircraft:rides[outing],car=owner!==hero;
+ const path=rides[outing],car=owner!==hero;
  elapsed+=dt;
  const coaster=outing==="Achterbahn";
- const v=flight?58:car?(outing==="Arena"?24:32):19;
+ const v=car?(outing==="Arena"?24:32):19;
  const here=path.getPointAt(progress);
  if(car){
   const stunt=outing==="Arena"&&here.x<691&&here.z<91&&here.z>8;
@@ -153,7 +151,7 @@ export function moveRide(dt:number,steer:number,drive:number,climb:number){
   rideSpeed=T.MathUtils.damp(rideSpeed,target,3,dt);
  }
  progress=Math.min(1,progress+rideSpeed*dt/path.getLength());
- const q=path.getPointAt(progress),t=path.getTangentAt(progress),m=flight?jetliner:cart.visible?cart:owner;
+ const q=path.getPointAt(progress),t=path.getTangentAt(progress),m=cart.visible?cart:owner;
  if(outing==="Arena"&&q.z<81&&q.z>65&&q.x<680){
   const f=(81-q.z)/16;
   q.y=4+10*f*(1-f);
@@ -161,17 +159,15 @@ export function moveRide(dt:number,steer:number,drive:number,climb:number){
  }
  const vertical=outing==="Arena"&&q.z<52&&q.z>10&&q.x<692;
  rideYaw=vertical?pi:Math.atan2(t.x,t.z);
- if(flight&&progress<.22)rideYaw=pi/2;
  if(car){q.x-=Math.cos(rideYaw)*lane;q.z+=Math.sin(rideYaw)*lane;}
  m.position.copy(q);
- m.rotation.set(vertical?-Math.atan2(t.y,-t.z):-Math.asin(t.y),rideYaw-(flight?pi/2:0),0,"YXZ");
- if(flight)m.rotation.set(0,rideYaw-pi/2,Math.asin(t.y),"YXZ");
+ m.rotation.set(vertical?-Math.atan2(t.y,-t.z):-Math.asin(t.y),rideYaw,0,"YXZ");
  if(cart.visible){
   const ahead=path.getTangentAt(Math.min(1,progress+.017));
   cart.rotation.z=clamp((t.z*ahead.x-t.x*ahead.z)*1.5,-.4,.4);
   p.set(0,.45,-.12).applyQuaternion(cart.quaternion).add(q);
   owner.quaternion.copy(cart.quaternion);
- }else if(flight){p.copy(q);owner.rotation.y=rideYaw}
+ }
  if(progress===1){if(car){
   let best=elapsed;
   try{const id="mw-record-"+outing;best=Math.min(Number(localStorage.getItem(id))||elapsed,elapsed);localStorage.setItem(id,String(best))}catch{}
@@ -197,11 +193,11 @@ export function rideCamera(cam:T.PerspectiveCamera){
   owner.rotation.y=0;
   cam.position.copy(p).add(new V((709-p.x)*.34,4,14));cam.lookAt(p);return;
  }
- const d=outing==="Flug"?43:11;
+ const d=11;
  let a=rideYaw;
  if(outing==="Arena"&&p.z<52&&p.x<692)a=pi*.62;
  cam.position.set(p.x-Math.sin(a)*d,p.y+d*.37,p.z-Math.cos(a)*d);
- cam.lookAt(p.x,p.y+(outing==="Flug"?4:1),p.z);
+ cam.lookAt(p.x,p.y+1,p.z);
 }
 export const duties=new Map<Car,string>([[ambulance,"Patient abholen"],[patrol,"Bankräuber verfolgen"],[engine,"Drehleiter"],[bus,"Buslinie fahren"],[trash,"Müll abholen"],[tow,"Pannenhilfe"]]);
 const route=[[-5,-110],[50,-150],[100,-230],[150,-310],[50,-350]];

@@ -328,6 +328,7 @@ function locationAction() {
 }
 import { atlas } from "./atlas";
 import * as park from "./frontier";
+import {worksFrame} from "./works";
 import * as trip from "./outings";
 import * as fish from "./angling";
 const near=(x:number,z:number,r:number)=>{const p=(active?.root||mount?.root||hero).position;return Math.hypot(p.x-x,p.z-z)<r};
@@ -450,38 +451,8 @@ function startOuting(id:string){
 function outingMenu(title:string,list:string[]){
  popup(title);for(const n of list)option((n==="Riesenrad"?"🎡 ":n==="Achterbahn"?"🎢 ":"🌊 ")+n,()=>startOuting(n));option("Zurück",closePanel)
 }
-const tentBlock=[1004,750,3.2,3.1,0],hallBlock=[980,50,12.1,6.6,0];
-annexBlocks.push(tentBlock,hallBlock);
-let pitched=false,roasting=-1;
-function campMenu(){
- popup("⛺ Waldcamp");
- option(pitched?"⛺ Abbauen":"⛺ Zelt aufbauen",()=>{
-  travel(1005.5,757,pi);pitched=!pitched;
-  park.pitchTent.visible=pitched;tentBlock[4]=pitched?3.4:0;
-  if(pitched)park.pitchTent.scale.y=.035;
- });
- option(park.flames.visible?"🪣 Feuer löschen":"🔥 Lagerfeuer anzünden",()=>{
-  travel(1013.47,757.55,pi);
-  park.flames.visible=!park.flames.visible;
-  roasting=-1;park.stick.visible=false;
- });
- option("🌭 Wurst grillen",()=>{
-  travel(1013.47,757.55,pi);pitch=.35;
-  park.flames.visible=park.stick.visible=true;roasting=0;
- });
- option("🚐 Zum Wohnmobil",()=>{
-  const van=extras.find(c=>c.root.userData.kind==="rv")!;
-  const v=van.root.position;
-  travel(v.x+2.7,v.z,-pi/2);
- });
- option("↩ Zurück",closePanel);
-}
-function grill(){
- if(roasting>=3){
-  hunger=0;trip.notify("🌭 Guten Appetit!");
-  park.stick.visible=false;roasting=-1;
- }else if(roasting>=0)park.stick.rotation.z+=pi;
-}
+const hallBlock=[980,50,12.1,6.6,0];
+annexBlocks.push(hallBlock);
 const tasks=["🚧 Erde ausheben","🪨 Schotter verteilen","🚚 Material abkippen","🏗 Dach aufsetzen"];
 const machines=[park.tools[0],park.tools[1],park.tools[3],park.tools[2]];
 let stage=0,work=0,viewWork=0;
@@ -497,6 +468,7 @@ function moveTool(m:typeof machines[number]){
 }
 function jobMenu(){
  popup("🚧 Bauhof · "+stage+"/4");
+ option("🏗️ Zur Großbaustelle",()=>{travel(1010,305,pi-.2);pitch=-.117});
  for(const [i,m] of machines.entries())option((i<stage?"✅ ":i===stage?"▶ ":"")+tasks[i]+"<br><small>"+m.car.name+"</small>",()=>boardMachine(i));
  const m=machines.find(o=>o.car===active);
  if(m)option("🕹 Werkzeug bewegen",()=>{closePanel();moveTool(m)});
@@ -532,19 +504,6 @@ function workFrame(dt:number){
  }
 }
 function holidayFrame(dt:number,t:number){
- if(pitched&&park.pitchTent.scale.y<1)park.pitchTent.scale.y=Math.min(1,park.pitchTent.scale.y+dt*.88);
- if(park.flames.visible)park.flames.children.forEach((f,i)=>{
-  f.scale.y=1.09+.38*Math.sin(10*t+i*3)+.29*Math.sin(7*t+i);f.rotation.z=Math.sin(i+t*4)*.26;
- });
- if(roasting>=0){
-  if(!near(1012,754,8)){roasting=-1;park.stick.visible=false}
-  else{
-   roasting=Math.min(3,roasting+dt);
-   park.stick.position.y=1.39+.05*Math.sin(t*5);
-   park.stick.rotation.y=.35+.17*Math.sin(t*2);
-   park.snack.material.color.setHex(roasting>=3?0xab4121:0xef9566);
-  }
- }
  if(viewWork>0)viewWork=Math.max(0,viewWork-dt);
 }
 
@@ -634,13 +593,9 @@ function activity(){
    option("↩ Zurück",closePanel);
   });
   else if(foot&&near(1030,450,16))show("⛷ Abfahrt",()=>startOuting("Skiabfahrt"));
-  else if(foot&&near(1008,744,109)){
-   if(roasting>=0&&near(1012,754,8))show(roasting>=3?"🌭 Essen":"🔥 "+Math.ceil(3-roasting)+" · Wenden",grill);
-   else show("⛺ Camping",campMenu);
-  }
+  else if(foot&&near(1010,275,104))show("🚧 Zum Bauhof · selber bauen",()=>travel(968,94,pi));
   else if(foot&&near(978,61,103))show("🚧 Bauhof · "+stage+"/4",jobMenu);
   else if(foot&&near(696,310,103))show("🎡 Freizeitpark",()=>outingMenu("Freizeitpark · Autoscooter direkt einsteigen",["Riesenrad","Achterbahn","Wildwasser"]));
-  else if(foot&&near(1000,308,90))show("✈ Rundflug",()=>startOuting("Flug"));
   else if(foot&&(near(674,480,53)||near(674,548,39)))show("🧚 Feenwelt",()=>{
     popup("🧚 Feenwelt");
     option("✨ Feen auswählen",()=>{popup("Wer fliegt mit dir?");fairyMenu(panel,closePanel);option("↩ Zurück",closePanel)});
@@ -667,7 +622,7 @@ function activity(){
     });
     option("Zurück",closePanel);
   });
-  else if(vehicle&&vehicle.root.userData.bigster&&slow&&near(1000,750,113))show(tent.visible?"Zelt schließen":"⛺ Dachzelt öffnen",()=>{
+  else if(vehicle&&vehicle.root.userData.bigster&&slow&&near(13,329,46))show(tent.visible?"Zelt schließen":"⛺ Dachzelt öffnen",()=>{
     vehicle.root.add(tent);tent.position.set(0,2.3,-.79);tent.visible=!tent.visible;
   });
   else if(vehicle&&park.tools.some(o=>o.car===vehicle)){
@@ -796,7 +751,8 @@ function destinations() {
       if(name.includes("Zeitmaschine"))pitch=-.074;
       if(name.includes("Motorradwerkstatt"))pitch=.044;
       if(name.includes("Skigebiet")){pitch=.05;hero.rotation.y=heading=2.75}
-      if(name.includes("Freizeitpark")||name.includes("Monsterarena")||name.includes("Baustelle")||name.includes("Feen"))pitch=.06;
+      if(name.includes("Freizeitpark")||name.includes("Monsterarena")||name.includes("Bauhof")||name.includes("Feen"))pitch=.06;
+      if(name.includes("Baustelle")){pitch=-.117;hero.rotation.y=heading=pi-.2}
       if(name.includes("U-Boot")){heading=hero.rotation.y=-1.87;pitch=.36}
     });
   option("Zur Karte", () => showMap(true));
@@ -1396,7 +1352,7 @@ function reset(returnCars = false) {
    machines[stage].arm.rotation.set(0,0,0);
    park.stages[stage].visible=false;work=0;
   }
-  viewWork=0;roasting=-1;park.stick.visible=false;
+  viewWork=0;
   trip.endRide();trip.clearDuty();fish.tackle.visible=false;tent.visible=false;
   if(flying&&active===fleet[28]){active.root.position.copy(active.home);active.root.rotation.set(0,0,0);active.yaw=0}
   for(const d of trip.dragons){d.root.position.copy(d.home);d.animate(0,0,false)}
@@ -2502,7 +2458,7 @@ function draw() {
   followLight(p);
   const time = performance.now() * 0.001;
   const skyDt=clamp(time-lastSky,0,.1);lastSky=time;parkTime=time;
-  park.parkFrame(time,p,skyDt,camera.position);holidayFrame(skyDt,time);
+  park.parkFrame(time,p,skyDt,camera.position);worksFrame(skyDt,p);holidayFrame(skyDt,time);
   showGallery(p);
   animateTown(time, p);
   treasureFrame(time,p);
