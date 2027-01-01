@@ -12,7 +12,7 @@ function shell(w:number,h:number,l:number){
  return sizes.get(key)!;
 }
 // Bake fixed trim into one coloured mesh, leaving paint, tools and axles independent.
-function kit(){
+export function kit(){
  const pieces:T.BufferGeometry[]=[];
  function add(x:number,y:number,z:number,w:number,h:number,d:number,c:number,rx=0,ry=0,rz=0,shape:T.BufferGeometry=box){
   const g=shape.index?shape.toNonIndexed():shape.clone();

@@ -1,4 +1,5 @@
-import {racingTrim,rim} from "./coachwork";
+import {chassis,rollingStock} from "./bodywork";
+import {racingTrim} from "./coachwork";
 import {honey} from "./honey";
 import {jet} from "./eurofighter";
 import {festivalTruck} from "./specials";
@@ -71,7 +72,7 @@ function vehicle(
   const yaw = truck ? 0 : pi,
     r = truck ? 0.88 : 0.41,
     axle = truck ? 1.54 : 1.39,
-    width = truck ? 1.4 : 0.91,
+    width = truck ? 1.4 : 0.966,
     h = truck ? 1.49 : 0.53;
   root.rotation.order = "YXZ";
   root.rotation.y = yaw;
@@ -87,12 +88,6 @@ function vehicle(
       outgoingLight+=vec3(1.,.86,.63)*pow(max(dot(mirrorRay,normalize(vec3(-.64,1.,.5))),0.),72.);
       #include <opaque_fragment>`);
   };
-  // Recessed exhausts and rear diffuser.
-  for(const side of [-1,1]){
-    part(body,side*.67,h-.23,-2.422,.17,.092,.03,black);
-    for(let i=0;i<3;i++)
-      part(body,side*(.09+i*.148),h-.245,-2.214,.05,.18,.27,black);
-  }
   const paint = (
     x: number,
     y: number,
@@ -106,203 +101,12 @@ function vehicle(
     if(c===color)m.material=lacquer;
     return m;
   };
-  for (const s of [-1, 1]) {
-    paint(s * 1.14, 0.47, 0.86, 0.27, 0.15, 0.25, chrome);
-    paint(s * 1.14, 0.47, 0.735, 0.216, 0.12, 0.04, glass);
-    paint(s * 0.82, 0.04, -2.283, 0.39, 0.17, 0.08, 0xff293a);
-    paint(s * 0.82, 0.082, -2.33, 0.33, 0.041, 0.018, 0xffac80);
-    paint(s * 0.67, -0.23, -2.26, 0.24, 0.15, 0.31, chrome);
+  chassis(body,lacquer,h,accent,variant,truck);
+  for(const s of [-1,1])for(const t of [-1,1]){
+    const wheel=group(root,s*width,r,t*axle);
+    wheels.push(wheel);
+    rollingStock(wheel,s,r,truck,variant%3);
   }
-  paint(0, -0.21, 0, 1.9, 0.32, 4.36, black);
-  paint(0, 0.1, 0, 2.1, truck ? 0.72 : 0.51, 4.54);
-  const special = [2, 4, 5, 6, 7, 9, 10, 11, 13, 19].includes(variant);
-  // Vary the greenhouse, beltline and wheel arches independently of the wheelbase.
-  if ([2, 4, 5, 9, 13, 19].includes(variant)) {
-    const width = variant === 4 ? 1.12 : variant === 5 ? 1.82 : 1.55;
-    const height = truck ? 1.58 : variant === 2 ? 0.82 : 1.17;
-    const center = variant === 4 ? 0.22 : -0.14;
-    part(
-      body,
-      0,
-      h + (truck ? 0.48 : 0.31),
-      center,
-      width,
-      height,
-      2.77,
-      glass,
-      oval,
-    );
-    part(
-      body,
-      0,
-      h + (truck ? 0.48 : 0.31),
-      center - 0.25,
-      width + 0.04,
-      height + 0.06,
-      2.38,
-      color,
-      oval,
-    );
-    for (const s of [-1, 1]) {
-      part(
-        body,
-        s * 0.92,
-        h + 0.19,
-        1.42,
-        0.51,
-        truck ? 0.98 : 0.71,
-        1.97,
-        color,
-        oval,
-      );
-      paint(s * 1.04, 0.22, -0.43, 0.17, 0.42, 1.37, accent).rotation.x = 0.17;
-    }
-  }
-  if (variant === 10 || variant === 6) {
-    const cabin = round.clone(),
-      pos = cabin.attributes.position;
-    for (let i = 0; i < pos.count; i++) {
-      const level = pos.getY(i) + 0.5;
-      pos.setX(i, pos.getX(i) * (1 - level * 0.23));
-      pos.setZ(i, pos.getZ(i) * (1 - level * 0.52) - level * 0.085);
-    }
-    cabin.computeVertexNormals();
-    part(
-      body,
-      0,
-      h + 0.66,
-      variant === 6 ? -0.78 : -0.15,
-      1.94,
-      variant === 6 ? 1.05 : 0.63,
-      variant === 6 ? 1.65 : 2.86,
-      glass,
-      cabin,
-    );
-    paint(
-      0,
-      variant === 6 ? 1.18 : 0.97,
-      variant === 6 ? -0.94 : -0.39,
-      1.56,
-      0.11,
-      variant === 6 ? 0.87 : 1.45,
-      accent,
-    );
-  }
-  if (!special) {
-    paint(
-      0,
-      0.49,
-      -0.22,
-      1.83,
-      truck ? 0.88 : variant === 2 ? 0.51 : 0.66,
-      2.13,
-      glass,
-    );
-    paint(
-      0,
-      truck ? 0.97 : variant === 2 ? 0.77 : 0.84,
-      -0.29,
-      1.86,
-      0.13,
-      1.94,
-    );
-  }
-  paint(0, 0.05, 2.27, 1.15, 0.29, 0.12, black);
-  paint(0, -0.19, 2.29, 2.08, 0.14, 0.15, steel);
-  for (const s of [-1, 1]) {
-    paint(
-      0.76 * s,
-      0.11,
-      2.27,
-      0.45,
-      0.18,
-      0.09,
-      0xfffbd0,
-    ).material.emissive.setHex(0xffedb5);
-    paint(
-      0.69 * s,
-      0.08,
-      -2.27,
-      0.63,
-      0.17,
-      0.1,
-      0xe81322,
-    ).material.emissive.setHex(0x9b0808);
-    paint(0.24 * s, truck ? 0.47 : 0.36, 1.52, 0.23, 0.04, 1.36, accent);
-    paint(s * 1.05, 0.08, 0, 0.05, 0.13, 4.12, accent);
-    if (!special) {
-      paint(s * 0.87, 0.58, -1.15, 0.15, truck ? 0.8 : 0.51, 0.19);
-      paint(s * 0.86, 0.55, 0.72, 0.11, truck ? 0.84 : 0.46, 0.14).rotation.x =
-        -0.27;
-    }
-    paint(s, 0.48, 0.42, 0.3, 0.11, 0.21, black);
-    paint(0.6 * s, -0.22, -2.32, 0.19, 0.19, 0.31, chrome);
-    if (truck) {
-      paint(0.9 * s, 0.56, -1.48, 0.18, 1.22, 0.19, chrome);
-      paint(0.9 * s, 1.14, -1.48, 0.2, 0.08, 0.2, black);
-      paint(0.76 * s, -0.46, 0, 0.16, 0.15, 3.8, accent);
-    } else {
-      paint(
-        0.73 * s,
-        0.55,
-        -1.91,
-        0.1,
-        variant === 2 ? 0.84 : 0.55,
-        0.12,
-        steel,
-      );
-      paint(s * 1.05, -0.16, 0, 0.14, 0.09, 4, accent);
-    }
-    for (const t of [-1, 1]) {
-      const wheel = group(root, s * width, r, t * axle);
-      wheels.push(wheel);
-      function ring(offset: number, d: number, w: number, c: number) {
-        part(wheel, s * offset, 0, 0, d, w, d, c, disk).rotation.z = pi / 2;
-      }
-      ring(truck ? .425 : .19,r*1.34,.04,chrome);
-      ring(truck ? .57 : .33,r*.27,.055,chrome);
-      ring(0, 1.93 * r, truck ? 0.86 : 0.39, black);
-      ring(truck ? 0.44 : 0.2, r * 1.15, 0.045, steel);
-      ring(truck ? 0.47 : 0.23, r * 0.92, 0.05, accent);
-      ring(truck ? 0.5 : 0.26, r * 0.52, 0.06, black);
-      for (let j = 0; j < 20; j++) {
-        const a = (j * pi) / 10;
-        if (truck)
-          part(
-            wheel,
-            0,
-            r * 0.95 * Math.cos(a),
-            r * 0.95 * Math.sin(a),
-            0.92,
-            0.1,
-            0.18,
-            0x23252b,
-          ).rotation.set(a, 0.24 * (j % 2 ? 1 : -1), 0);
-        if (j % 4 === 0)
-          part(
-            wheel,
-            (truck ? 0.54 : 0.3) * s,
-            0.33 * r * Math.cos(a),
-            0.33 * r * Math.sin(a),
-            0.04,
-            r * 0.34,
-            0.08,
-            chrome,
-          ).rotation.x = a;
-      }
-      batch(wheel);
-      if(truck)rim(wheel,s,r,true);
-      if (truck) {
-        paint(s * 0.78, -0.52, t * axle, 0.21, 0.9, 0.21, accent).rotation.z =
-          s * 0.35;
-        paint(s, -0.56, t * 0.86, 0.13, 0.12, 1.9, chrome).rotation.x =
-          t * 0.31;
-      }
-    }
-    if (truck) paint(0, r - h, s * axle, 2.9, 0.22, 0.22, steel);
-  }
-  if (!truck)
-    paint(0, variant === 2 ? 0.98 : 0.8, -1.95, 2.42, 0.09, 0.46, accent);
   if (variant === 3) paint(0, 0.46, 1.25, 0.78, 0.28, 0.7, black);
   if (variant === 1)
     for (let i = -2; i <= 2; i++)
@@ -578,13 +382,13 @@ function vehicle(
   else if (variant === 28 || variant === 29) festivalTruck(body,variant === 28);
   else if (variant >= 20) {
     for (const s of [-1, 1]) {
-      paint(s * 0.83, 1.22, -1.7, 0.1, 0.76, 1, accent).rotation.x = 0.4;
+      paint(s * 0.83, truck ? 1.22 : .763, -1.7, 0.1, 0.76, 1, accent).rotation.x = 0.4;
       if (variant % 2) jet(s * 0.66, 1, -1.9, 0.45);
-      else paint(s * 0.97, 0.72, 0.26, 0.23, 0.19, 3.8, accent);
+      else if(truck) paint(s * 0.97, 0.72, 0.26, 0.23, 0.19, 3.8, accent);
     }
-    if (variant % 4 < 2) paint(0, 1.61, -1.85, 2.4, 0.13, 0.65, accent);
+    if (truck && variant % 4 < 2) paint(0, 1.61, -1.85, 2.4, 0.13, 0.65, accent);
   }
-  sign(body, name, 0, h + 0.1, -2.29, 0.71, 0.18, pi);
+  sign(body, name, 0, h + 0.065, -2.347, 0.71, 0.18, pi);
   batch(body);
   if(truck)racingTrim(body,color,accent);
   return {
@@ -1365,9 +1169,10 @@ for(const side of [-1,1]){
     exhibit([3,24,10,25,26][n+2],n*4.5,22.7,side*16.65,(side>0?pi:0)+.25,.56);
   }
 }
+const galleryTrim=new T.MeshStandardMaterial({vertexColors:true,roughness:.36,metalness:.25});
 const enamelPaint=new T.MeshStandardMaterial({roughness:.29,metalness:.28});
 for(const [geo,list] of instances){
-  const m=new T.InstancedMesh(geo,enamelPaint,list.length);
+  const m=new T.InstancedMesh(geo,geo.attributes.color?galleryTrim:enamelPaint,list.length);
   list.forEach(([matrix,color],i)=>{m.setMatrixAt(i,matrix);m.setColorAt(i,color)});
   gallery.add(m);
 }

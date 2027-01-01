@@ -59,11 +59,11 @@ export function honey(body:T.Group,h:number,truck:boolean){
   else m.rotation.y=angle;
   body.add(m);
  }
- const roof=truck?1.035:.905,hood=truck?.50:.393;
- badge(logo,0,roof+.01,-.29,1.67,1.33);
- badge(mascot,0,hood,1.53,1.78,1.31);
+ const roof=truck?1.09:.977,hood=truck?.582:.471;
+ badge(logo,0,roof+.01,-.29,1.49,1.03);
+ badge(mascot,0,hood,1.49,1.38,1.02);
  for(const s of [-1,1]){
-  badge(logo,s*1.056,.1,0,truck?1.03:1.04,truck?.64:.49,s*Math.PI/2);
+  badge(logo,s*1.114,.1,0,truck?1.03:1.04,truck?.64:.49,s*Math.PI/2);
   for(let i=0;i<4;i++) part(body,s*1.053,h+.34,1.28+i*.19,.038,.15+.18*Math.cos(4*i),.2,0xffb813,ball);
   if(truck){
    part(body,s*.8,h+roof+.19,-.6,.59,.56,.25,0x401913,ball);

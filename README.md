@@ -1,3 +1,7 @@
+# Monster Wheels · 0.35.0
+
+15 Stadtflitzer und 17 Monstertrucks mit neuen Karosserien, Rädern, Lichtleisten und Kühlergrills.
+
 # Monster Wheels · 0.34.0
 
 Der Dacia Bigster steht sofort unter Stadt bereit. Für alle neun Buchstaben gibt es jetzt den Kobold-Pickup. Abgeschlossene Schatzsuchen zählen weiterhin.

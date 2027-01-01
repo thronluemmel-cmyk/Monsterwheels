@@ -30,7 +30,7 @@ function show(text: string, ready = false) {
   later.textContent = ready ? "Später" : "OK";
 }
 if (requested === version)
-  show("Update installiert · Monster Wheels " + version + " · 🚙 Dacia Bigster unter Stadt · 🎁 Neues Schatzauto für ABENTEUER");
+  show("Update installiert · Monster Wheels " + version + " · 🏎️ 15 Stadtflitzer und 🛻 17 Monstertrucks mit neuen 3D-Karosserien, Felgen und Reifen");
 function newer(v: string) {
   if (!/^\d+\.\d+\.\d+$/.test(v)) return false;
   const a = v.split(".").map(Number),
