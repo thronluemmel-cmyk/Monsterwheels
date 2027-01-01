@@ -1421,3 +1421,4 @@ body.prehistoric #valleyControls{
 #valleyControls #swapRex{background:#ffad33;color:#11292c;border-color:#ffe295}
 #valleySpeed{border:0}
 @media(max-width:540px){#valleySpeed{display:none}#valleyControls button{padding:6px}}
+body.prehistoric #hike{background:#246538;border-color:#abef82} #swapRex[hidden]{display:none!important}

@@ -547,6 +547,7 @@ function returnNow(){
  prehistoric=false;clearTimeInput();document.body.classList.remove("prehistoric");
 }
 ui("present").onclick=returnNow;
+ui("hike").onclick=()=>valley?.toggle();
 ui("swapRex").onclick=()=>valley?.swap();
 ui("valleyHome").onclick=()=>valley?.home();
 function valleyFrame(dt:number){
@@ -559,9 +560,11 @@ function valleyFrame(dt:number){
  }
  const species=valley.nearby();
  ui("zone").textContent=species?"🦕 "+species:"🌋 Urzeit";
+ ui("hike").textContent=!valley.walking?"👣 Aussteigen":valley.far?"📍 Zum Truck · "+valley.meters+" m":"🛻 Einsteigen";
+ ui("swapRex").hidden=valley.walking;
  ui("swapRex").textContent=valley.rex?"🛻 Monstertruck":"🦖 Dino-Truck";
- ui("valleySpeed").textContent=valley.name+" · "+Math.round(Math.abs(valley.speed)*3.6)+" km/h";
- motor("v8",valley.speed,false,false);
+ ui("valleySpeed").textContent=valley.walking?"👣 Zu Fuß":valley.name+" · "+Math.round(Math.abs(valley.speed)*3.6)+" km/h";
+ motor(valley.walking?undefined:"v8",valley.speed,false,false);
  valley.render(renderer);
 }
 
@@ -1615,6 +1618,7 @@ ui("action").onclick = change;
 window.onkeydown = (e) => {
   if(prehistoric){
     if(e.code==="Escape")returnNow();
+    else if(e.code==="KeyE"&&!e.repeat)valley?.toggle();
     else if(e.code==="KeyM"&&!e.repeat)valley?.swap();
     else if(e.code==="KeyR")valley?.home();
     else keys.add(e.code);

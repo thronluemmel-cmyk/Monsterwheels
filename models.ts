@@ -56,6 +56,26 @@ export function walk(phase: number, moving: number) {
   }
 }
 const oval = new T.SphereGeometry(0.5, 16, 12);
+// The valley keeps its own pose while using the selected clothes and hair.
+export function valleyWalker(){
+ const root=hero.clone();
+ const originals:T.Object3D[]=[],copies:T.Object3D[]=[];
+ hero.traverse(o=>originals.push(o));root.traverse(o=>copies.push(o));
+ const copy=(o:T.Object3D)=>copies[originals.indexOf(o)];
+ const chest=copy(torso);
+ const joints=limbs.map(({arm,leg,knee,s})=>({arm:copy(arm),leg:copy(leg),knee:copy(knee),s}));
+ function animate(phase:number,moving:number){
+   chest.position.y=.92+Math.abs(Math.sin(phase))*.048*moving;
+   chest.rotation.y=.095*Math.sin(phase)*moving;
+   for(const {arm,leg,knee,s} of joints){
+     leg.position.x=s*.145;leg.rotation.z=0;
+     arm.rotation.x=s*Math.sin(phase)*.57*moving;
+     leg.rotation.x=-arm.rotation.x;
+     knee.rotation.x=Math.max(0,-s*Math.cos(phase))*.78*moving;
+   }
+ }
+ return {root,animate};
+}
 const cone = new T.ConeGeometry(0.5, 1, 16);
 function vehicle(
   name: string,
