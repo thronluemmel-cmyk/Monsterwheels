@@ -62,10 +62,39 @@ for (let i = 0; i < segments; i++) {
 const road = new T.BufferGeometry();
 road.setAttribute("position", new T.Float32BufferAttribute(pavement, 3));
 road.computeVertexNormals();
+// Wrap the aggregate and rubber streaks in track space, including across the lap seam.
+const roadUV:number[]=[],repeats=Math.round(lap/37);
+for(let i=0;i<segments;i++){
+ const a=i/segments*repeats,b=(i+1)/segments*repeats;
+ roadUV.push(0,a,0,b,1,a,1,a,0,b,1,b);
+}
+road.setAttribute("uv",new T.Float32BufferAttribute(roadUV,2));
+function aggregate(){
+ const n=512,bytes=new Uint8Array(n*n*4);
+ let seed=73;
+ for(let j=0;j<n;j++){
+   const t=2*pi*j/n;
+   for(let i=0;i<n;i++){
+     seed=seed*16807%2147483647;
+     const x=25.2*(i/n-.5),u=Math.abs(x-.33*Math.sin(t)-.07*Math.sin(3*t));
+     const rut=Math.min(Math.abs(u-1.05),Math.abs(u-3.1),Math.abs(u-5.06));
+     const line=Math.exp(-rut*rut*6);
+     const grain=seed/2147483647-.5;
+     const shade=T.MathUtils.clamp(221+grain*43-line*(27+9*Math.sin(t*2+x))-(i%57===0?13:0)+6*Math.sin(x*5+.9*Math.cos(t)),100,255);
+     const index=4*(i+j*n);
+     bytes[index]=bytes[index+1]=bytes[index+2]=shade;
+     bytes[index+3]=255;
+   }
+ }
+ const tex=new T.DataTexture(bytes,n,n);
+ tex.wrapT=T.RepeatWrapping;tex.minFilter=T.LinearMipmapLinearFilter;tex.magFilter=T.LinearFilter;
+ tex.generateMipmaps=true;tex.needsUpdate=true;
+ return tex;
+}
 const racingSurface = new T.Mesh(
   road,
   new T.MeshStandardMaterial({
-    color: asphalt,
+    color: asphalt, map:aggregate(),
     side: T.DoubleSide,
     roughness: 0.87,
   }),

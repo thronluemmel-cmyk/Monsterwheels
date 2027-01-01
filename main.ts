@@ -1,3 +1,4 @@
+import {venueFrame} from "./venues";
 import {annexBlocks} from "./world";
 import "./climate";
 import * as sea from "./reef";
@@ -2368,6 +2369,7 @@ function draw() {
     speed,
   );
   animateMud(time);
+  venueFrame(p,time);
   wildlife(time, p);
   camping(time, p);
   audience(time, p);

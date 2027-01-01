@@ -2671,5 +2671,15 @@ function grid(rows: number[][]) {
   return (x: number, z: number) =>
     cells.get(Math.floor(x / 16) * 256 + Math.floor(z / 16)) || [];
 }
+// CRAGS
+// Reserve the rock faces before building the collision grid.
+export const outcrops:number[][]=[];
+for(let i=0;i<64;i++){
+ const [x,z]=dirt.route(53+i*dirt.lap/64,(i%3===0?-1:1)*(16+i%5));
+ if(x>9||x< -220||z<57||z>517||track(x,z)<15||waterHole(x,z))continue;
+ const r=3.1+(i%4)*.68,h=3.6+Math.sin(i*37)**2*6.2;
+ outcrops.push([x,z,r,h]);
+ solids.push([x,z,r*.68,r*.68,h]);
+}
 const nearSolids = grid(solids),
   nearBumps = grid(bumps);
