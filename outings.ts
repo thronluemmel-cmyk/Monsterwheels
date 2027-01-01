@@ -213,10 +213,13 @@ function person(){
  for(const a of [-1,1])part(h,a*.17,.32,0,.22,.71,.24,steel);
  return h;
 }
-const passengers=route.map(([x,z])=>{
- const h=person();h.position.set(x+4,0,z+4);
+// Keep the refuse collection route independent of the relocated bus stop.
+const firstBusStop=new V(50,0,-127);
+const passengers=route.map(([x,z],i)=>{
+ const px=i===0?firstBusStop.x+7.5:x+4,pz=i===0?firstBusStop.z:z+4;
+ const h=person();h.position.set(px,0,pz);
  const bin=group(x-3,z-3);part(bin,0,.63,0,.84,1.26,.86,mint);part(bin,0,1.31,0,1,.14,1,steel);
- part(scene,x+4,1.55,z+5,.11,3.1,.11,steel);sign(scene,"BUS",x+4,3,z+5,1.23,.57);
+ part(scene,px,1.55,pz+1,.11,3.1,.11,steel);sign(scene,"BUS",px,3,pz+1,1.23,.57);
  return {bin,h};
 });
 const victim=person(),kitty=group(),ladder=group();
@@ -243,6 +246,7 @@ export function startDuty(c:Car){
  else if(c===tow){dest.set(588,0,114);stranded.visible=true;stranded.position.copy(dest)}
  else if(c===engine){dest.set(32.7,0,-270);victim.visible=kitty.visible=true;victim.position.set(32.7,roof.y,-282.8);kitty.position.copy(victim.position);kitty.position.x+=1.2}
  else if(c===patrol){thief.visible=true;thief.position.set(50,0,-379);dest.copy(thief.position)}
+ else if(c===bus)dest.copy(firstBusStop);
  else dest.set(route[0][0],0,route[0][1]);
  marker.visible=true;
 }

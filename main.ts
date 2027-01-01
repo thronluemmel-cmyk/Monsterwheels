@@ -760,7 +760,7 @@ function destinations() {
   popup("Schnellreise");
   for (const [name, x, z, a] of [
     ["🏍️ Motorradwerkstatt",-51,9,pi],
-    ["🦖 Zeitmaschine",0,-76,pi],
+    ["🦖 Zeitmaschine",-2.65,-73,pi],
     ...park.stops.map(([name,x,z])=>[name,x,z,pi] as const),
     ["🍄 Feenwelt · Feendorf",674,496,pi],
     ["🤿 U-Boot",park.docks[1]+14,716,-pi/2],["⛴ Autofähre",park.docks[1]+22,706,-pi/2],
@@ -787,7 +787,7 @@ function destinations() {
     option(name, () => {
       travel(x, name.includes("Freizeitpark")?374:z, a);
       if (name === "Tribüne ansehen") pitch = -0.27;
-      if(name.includes("Zeitmaschine"))pitch=.025;
+      if(name.includes("Zeitmaschine"))pitch=-.074;
       if(name.includes("Motorradwerkstatt"))pitch=.044;
       if(name.includes("Skigebiet")){pitch=.05;hero.rotation.y=heading=2.75}
       if(name.includes("Freizeitpark")||name.includes("Monsterarena")||name.includes("Baustelle")||name.includes("Feen"))pitch=.06;
@@ -2511,7 +2511,7 @@ function draw() {
     speed,
   );
   animateMud(time);
-  timeGate.spin.rotation.z=time;
+  timeGate.update(time,p);
   venueFrame(p,time);
   wildlife(time, p);
   camping(time, p);

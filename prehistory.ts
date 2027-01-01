@@ -1,3 +1,4 @@
+import {timeMachine} from "./chronolab";
 import {valleyWalker} from "./models";
 import * as T from "three";
 import {kit} from "./coachwork";
@@ -8,35 +9,7 @@ const {sin,cos,hypot,PI:pi}=Math, tau=2*pi;
 const ball=new T.SphereGeometry(.5,12,8),cone=new T.ConeGeometry(.5,1,9),
  stone=new T.DodecahedronGeometry(.5),pole=new T.CylinderGeometry(.42,.54,1,9);
 const ivory=0xffefb4,ink=0x172734,orange=0xff7623,jade=0x239852;
-function gate(parent:T.Scene,z:number,title:string){
- const root=new T.Group();root.position.set(0,4,z);parent.add(root);
- const spin=new T.Group();root.add(spin);
- const luminous=new T.MeshBasicMaterial({color:0x65fff8});
- for(const r of [7.6,7.19,6.85]){
-   root.add(new T.Mesh(new T.TorusGeometry(r,r===7.19?.32:.105,8,64),r===7.19?new T.MeshStandardMaterial({color:0x29455c}):luminous));
- }
- const {add,make}=kit();
- for(let i=0;i<36;i++){
-   const a=tau*i/36;
-   add(7.22*sin(a),7.22*cos(a),0,.29,i%3?.55:1.04,.91,i%3?0x9beefa:0xffad27,0,0,-a);
- }
- for(const s of [-1,1]){
-   add(7.07*s,-1.69,0,2.1,4.87,2.48,ink);
-   for(let j=0;j<5;j++)add(7.07*s,-3.65+j*.84,0,2.16,.19,2.55,0x24efd8);
-   add(7.07*s,1,0,2.36,.63,2.73,orange);
-   sign(root,title,0,5.08,.64*s,10.8,1.66,s>0?0:pi,"#143156");
- }
- add(0,5.08,0,11.38,1.98,1.14,ink);
- make(root);
- const dots=new T.Group();
- for(let i=0;i<12;i++){
-   const a=i*pi/6;
-   const m=new T.Mesh(ball,luminous);m.position.set(6.52*cos(a),6.52*sin(a),0);m.scale.setScalar(.36);dots.add(m);
- }
- spin.add(dots);
- return {root,spin};
-}
-export const clock=gate(scene,-90,"ZEITMASCHINE");
+export const clock=timeMachine(scene,-90,true);
 type Truck={name:string,root:T.Group,wheels:T.Group[]};
 function rexTruck(){
  const root=new T.Group(),wheels:T.Group[]=[];
@@ -224,6 +197,11 @@ function height(x:number,z:number){
  const r=radius(x,z);
  const hill=3.1+1.6*sin(.047*x)*cos(.049*z)+.61*sin(.093*z+x*.054);
  const base=hill*Math.min(1,(bank-1)*4)+edge*(.7+.17*sin(x*.085)+.16*cos(z*.11));
+ // Level the return platform, with a smooth transition to the jungle floor.
+ if(Math.abs(x)<15&&Math.abs(z+63)<15){
+   const blend=T.MathUtils.smoothstep(Math.max(Math.abs(x),Math.abs(z+63)),10,15);
+   return T.MathUtils.lerp(3.1+.61*sin(-63*.093),base,blend);
+ }
  if(r>=56)return base;
  if(r<=21)return 39-12*(1-T.MathUtils.smoothstep(r,8,12));
  const f=(56-r)/35;
@@ -244,7 +222,7 @@ export function buildValley(){
  land.background=new T.Color(0x9fe0fa);land.fog=new T.FogExp2(0xc3ebd8,.0058);
  const sun=new T.DirectionalLight(0xffedc2,2.38);sun.position.set(-80,120,63);
  land.add(sun,new T.HemisphereLight(0xe4faff,0xffdbb0,1.66));
- const exit=gate(land,-63,"ZURÜCK");
+ const exit=timeMachine(land,-63,false);
  exit.root.position.y+=height(0,-63);
  let seed=41;
  const rnd=()=> (seed=seed*16807%2147483647)/2147483647;
@@ -451,7 +429,7 @@ export function buildValley(){
    }
  }
  const closeTrees=(x:number,z:number)=>cells.get(cell(x)*128+cell(z));
- const blocked=(x:number,z:number,r=1.94,travel=false,swim=false)=>hypot(x,z)>240||(!swim&&shore(x,z)<1.07)||radius(x,z)<(travel?12.55+r:57)||closeTrees(x,z)?.some(o=>(x-o.x)**2+(z-o.z)**2<(o.r+r)**2);
+ const blocked=(x:number,z:number,r=1.94,travel=false,swim=false)=>hypot(x,z)>240||(Math.abs(Math.abs(x)-7.42)<1.56+r&&Math.abs(z+63)<2.65+r)||(!swim&&shore(x,z)<1.07)||radius(x,z)<(travel?12.55+r:57)||closeTrees(x,z)?.some(o=>(x-o.x)**2+(z-o.z)**2<(o.r+r)**2);
  const shadow=new T.MeshBasicMaterial({map:shadowTexture(),transparent:true,opacity:.58,depthWrite:false});
  const disc=new T.PlaneGeometry(1,1).rotateX(-pi/2);
  function shade(w:number,d:number){
@@ -640,7 +618,7 @@ export function buildValley(){
    }
    drops.forEach((m,i)=>{m.position.y=21-(i*7.26+t*15)%21;m.position.x=-82.91-m.position.y*.119});
    plume.forEach((m,i)=>{const u=(i/11+t*.074)%1;m.position.set(34+31*u*u,39+u*53,159);m.scale.setScalar(7+u*21);m.material.opacity=.65*(1-u)});
-   flow.value=t;exit.spin.rotation.z=t;
+   flow.value=t;exit.update(t,pos);
    renderer.render(land,lens);
  }
  function nearby(){

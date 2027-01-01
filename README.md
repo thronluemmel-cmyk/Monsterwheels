@@ -1,3 +1,7 @@
+# Monster Wheels · 0.43.0
+
+Zeitmaschine mit animiertem Tunnel, Zahnrädern und Zielbild auf beiden Seiten der Zeitreise. Der erste Halt von Linie 7 liegt jetzt eine Straße weiter.
+
 # Monster Wheels · 0.42.1
 
 Motorräder rollen über niedrige Steine und gleiten an größeren vorbei. Die Schilderbrücken und das zusätzliche Schild an der Offroad-Rampe wurden entfernt.
