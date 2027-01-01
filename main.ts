@@ -4,7 +4,8 @@ import * as sea from "./reef";
 import {deckHeight} from "./world";
 import {WallRide,approachWall} from "./wallride";
 import {treasureFrame,tapTreasure,rewardChest} from "./treasure";
-import {bigster,parkingPlace} from "./bigster";
+import {parkingPlace} from "./bigster";
+import {kobold} from "./kobold";
 import {fairyFrame,fairyMenu} from "./fairies";
 import {treeX,treeZ} from "./world";
 import {jet,mode as jetMode,pilot,launch,resetJet,returnJet} from "./eurofighter";
@@ -1057,14 +1058,14 @@ function serviceAllowed(p:T.Vector3,x:number,z:number,r:number){
 }
 const parked = new Set<Car>();
 let prize:Car|undefined;
-function unlockBigster(chest:T.Vector3,announce=true){
+function unlockKobold(chest:T.Vector3,announce=true){
   if(prize)return;
   const viewer=(current()?.root||hero).position;
   const spot=parkingPlace(chest,viewer,[...cars,...extras,...parked,...mounts,{root:hero,radius:.52}]);
-  const car=prize=bigster();
+  const car=prize=kobold();
   const shadow=fleet[0].root.children.find(m=>m instanceof T.Mesh && m.geometry instanceof T.PlaneGeometry);
   if(shadow)car.root.add(shadow.clone());
-  collections[1].push(car);
+  collections[0].splice(1,0,car);
   if(spot){
     car.root.position.copy(spot.pos);
     car.root.rotation.y=car.yaw=spot.yaw;
@@ -1074,7 +1075,7 @@ function unlockBigster(chest:T.Vector3,announce=true){
   if(announce){
     const toast=document.createElement("div");
     toast.className="prize";toast.setAttribute("role","status");
-    toast.textContent="★ Dacia Bigster freigeschaltet!  ·  Auswahl › Monstertrucks";
+    toast.textContent="🍀 Kobold-Pickup freigeschaltet!  ·  Auswahl › Stadt";
     document.body.append(toast);
     setTimeout(()=>toast.remove(),5200);
   }
@@ -1622,7 +1623,7 @@ canvas.onpointerup = (e) => {
     return;
   }
   if(trip.outing)return;
-  if (tapTreasure(camera,e.clientX,e.clientY,unlockBigster) || !door) return;
+  if (tapTreasure(camera,e.clientX,e.clientY,unlockKobold) || !door) return;
   const ray = new T.Raycaster();
   ray.setFromCamera(
     new T.Vector2(
@@ -2273,7 +2274,7 @@ function draw() {
       : mount
         ? 1.85
         : active
-          ? active.root.userData.bigster ? 1.53 : active.truck
+          ? (active.root.userData.bigster || active.root.userData.kobold) ? 1.53 : active.truck
             ? 1.55
             : 1
           : 1.23;
@@ -2328,7 +2329,7 @@ function draw() {
   if (first && !lift) {
     camera.position.copy(p);
     camera.position.y += active
-      ? active.root.userData.bigster ? 1.53 : active.truck
+      ? (active.root.userData.bigster || active.root.userData.kobold) ? 1.53 : active.truck
         ? 2.45
         : 1.32
       : mount
@@ -2529,7 +2530,7 @@ function draw() {
 }
 reset(true);
 const wonAt=rewardChest();
-if(wonAt)unlockBigster(wonAt,false);
+if(wonAt)unlockKobold(wonAt,false);
 let prepared=false;
 let loadingFrame=false;
 const nextFrame=()=>new Promise<void>(resolve=>requestAnimationFrame(()=>resolve()));

@@ -110,7 +110,7 @@ export function bigster(){
  body.add(new T.Mesh(new T.TubeGeometry(path,42,.059,10,false),new T.MeshStandardMaterial({color:0x141519,roughness:.72})));
  for(const s of [-1,1])box(s*.79,.303,2.343,.12,.111,.32,rubber);
  batch(body);
- return {root,wheels,r:.458,radius:2.22,truck:true,yaw:0,home:new T.Vector3(6,0,6),name:"DACIA BIGSTER",max:37,color:grey,accent:0xb67e52};
+ return {root,wheels,r:.458,radius:2.22,truck:false,yaw:pi,home:new T.Vector3(6,0,-6),name:"DACIA BIGSTER",max:37,color:grey,accent:0xb67e52};
 }
 
 // Search outward from the winning chest. Prefer a level patch visible from the player.
@@ -121,9 +121,9 @@ export function parkingPlace(chest:T.Vector3,viewer:T.Vector3,obstacles:{root:T.
   for(let i=0;i<32;i++){
    const a=toward+pi*i/16,x=chest.x+Math.sin(a)*distance,z=chest.z+Math.cos(a)*distance;
    const y=ground(x,z),pos=new T.Vector3(x,y,z);
-   if(blocked(x,z,2.38,y,true)||shore(x,z)<2.7||
+   if(blocked(x,z,2.38,y,false)||shore(x,z)<2.7||
      obstacles.some(o=>o.root.position.distanceTo(pos)<o.radius+2.55))continue;
-   const yaw=Math.atan2(viewer.x-x,viewer.z-z)+.49;
+   const yaw=Math.atan2(viewer.x-x,viewer.z-z)+2.78;
    let grade=0;
    for(const u of [-1,1])for(const v of [-1.6,1.6]){
     const h=ground(x+u*Math.cos(yaw)+v*Math.sin(yaw),z-u*Math.sin(yaw)+v*Math.cos(yaw));

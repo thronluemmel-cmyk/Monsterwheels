@@ -1,7 +1,12 @@
 import * as T from "three";
 import { fleet, stud, helicopters, hero } from "./models";
+import {bigster} from "./bigster";
+const suv=bigster();
+const shade=fleet[0].root.children.find(m=>m instanceof T.Mesh && m.geometry instanceof T.PlaneGeometry);
+if(shade)suv.root.add(shade.clone());
+const city=[suv,...fleet.filter((c) => !c.truck)];
 export const collections = [
-  fleet.filter((c) => !c.truck),
+  city,
   fleet.filter((c) => c.truck),
   stud,
   helicopters,
@@ -42,8 +47,9 @@ export function showroom(
   const current = () => collections[category][selected[category]];
   function pick(i: number) {
     selected[category] = i;
-    angle = 0.98;
+
     const c = current();
+    angle = c.root.userData.kobold ? 2.26 : .98;
     ring.material.color.setHex(c.accent);
     ui("modelName").textContent = c.name;
     ui("detail").textContent =
@@ -55,7 +61,7 @@ export function showroom(
             "Pegasus · Reiten & Fliegen",
             "Hubschrauber · 115 km/h",
           ][c.index]
-        : c.name==="PRISMA" ? "🦄 Fliegen · ↑ halten" : (c.root.userData.bigster ? "Offroad-SUV" : c.truck ? "Monstertruck" : "Stadtflitzer") +
+        : c.name==="PRISMA" ? "🦄 Fliegen · ↑ halten" : (c.root.userData.kobold ? "🍀 Goldtransport" : c.root.userData.bigster ? "SUV mit Dachzelt" : c.truck ? "Monstertruck" : "Stadtflitzer") +
           " · " +
           Math.round(c.max * 3.6) +
           " km/h";
@@ -89,7 +95,7 @@ export function showroom(
         hex(item.accent) +
         " 57%)";
       if (item.name === "PRISMA") dot.style.background="linear-gradient(120deg,#ff3a8b,#ffdd25,#22edc0,#795aff)";
-      btn.append(dot, item.name==="PRISMA"?"🌈 PRISMA":item.name);
+      btn.append(dot, item.name==="PRISMA"?"🌈 PRISMA":item.root.userData.kobold?"🍀 "+item.name:item===suv?"🚙 "+item.name:item.name);
       if ("index" in item) {
         const label = document.createElement("small");
         label.textContent = [
@@ -146,7 +152,7 @@ export function showroom(
     if (!dragging) angle += dt * 0.32;
     root.rotation.set(0, angle, 0);
     const horse = "index" in item;
-    const y = horse ? 1.54 : item.truck ? 1.66 : 1;
+    const y = horse ? 1.54 : root.userData.kobold ? 1.42 : item.truck ? 1.66 : 1;
     lens.aspect = box.width / box.height;
     lens.updateProjectionMatrix();
     const dist =

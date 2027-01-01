@@ -1,3 +1,7 @@
+# Monster Wheels · 0.34.0
+
+Der Dacia Bigster steht sofort unter Stadt bereit. Für alle neun Buchstaben gibt es jetzt den Kobold-Pickup. Abgeschlossene Schatzsuchen zählen weiterhin.
+
 # Monster Wheels · 0.33.0
 
 3D-Überarbeitung von Bauhof, Campingplatz, Freizeitpark und Feenwelt. Im Feendorf und am Wasserfall kannst du Feen auswählen und Drachen reiten.
