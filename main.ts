@@ -564,14 +564,21 @@ function activity(){
    else show("⛺ Camping",campMenu);
   }
   else if(foot&&near(978,61,103))show("🚧 Bauhof · "+stage+"/4",jobMenu);
-  else if(foot&&near(696,310,116))show("🎡 Freizeitpark",()=>outingMenu("Freizeitpark · Autoscooter direkt einsteigen",["Riesenrad","Achterbahn","Wildwasser"]));
+  else if(foot&&near(696,310,103))show("🎡 Freizeitpark",()=>outingMenu("Freizeitpark · Autoscooter direkt einsteigen",["Riesenrad","Achterbahn","Wildwasser"]));
   else if(foot&&near(1000,308,90))show("✈ Rundflug",()=>startOuting("Flug"));
-  else if(foot&&near(671,487,40))show("🐉 Drachen",()=>{
+  else if(foot&&(near(674,480,53)||near(674,548,39)))show("🧚 Feenwelt",()=>{
+    popup("🧚 Feenwelt");
+    option("✨ Feen auswählen",()=>{popup("Wer fliegt mit dir?");fairyMenu(panel,closePanel);option("↩ Zurück",closePanel)});
+    option("🍄 Zum Feendorf",()=>travel(674,496,pi));
+    option("💧 Zum Wasserfall",()=>travel(674,551,pi));
+    option("🐉 Drachen reiten",()=>{
     popup("Drachen reiten");
     for(const d of trip.dragons)option(d.name,()=>{
      closePanel();sendDogHome();mount=d;hero.visible=true;d.root.add(hero);hero.position.set(0,.94,0);hero.rotation.y=0;riderPose(true);heading=d.yaw;speed=look=0;
     });
     option("Zurück",closePanel);
+  });
+    option("↩ Zurück",closePanel);
   });
   else if(foot&&near(637,750,58))show("🐾 Hunde & Fohlen",()=>{
     popup("Pfotenpark");
@@ -624,7 +631,7 @@ function adventureView(p:T.Vector3){
   camera.lookAt(pos(1.9-.25*u,1+1.03*u,1-u));ui("action").hidden=true;
  }else if(p.x>480){
   const loc=park.stops.find(([,x,z])=>near(x,z,96));
-  ui("zone").textContent=loc?loc[0]:"Ostpark";
+  ui("zone").textContent=near(674,480,51)?"🧚 Feendorf":loc?loc[0]:"Ostpark";
   if(!active&&!mount&&near(677,126,24))ui("status").textContent="🏁 Zum Start";
   if(active?.truck&&near(677,117,25))ui("status").textContent="Durch das Starttor fahren";
   if(active&&near(684,350,48))ui("status").textContent="Für Fahrgeschäfte aussteigen";
@@ -683,6 +690,7 @@ function destinations() {
   popup("Schnellreise");
   for (const [name, x, z, a] of [
     ...park.stops.map(([name,x,z])=>[name,x,z,pi] as const),
+    ["🍄 Feenwelt · Feendorf",674,496,pi],
     ["🤿 U-Boot",park.docks[1]+14,716,-pi/2],["⛴ Autofähre",park.docks[1]+22,706,-pi/2],
     ["🏁 Boxengasse", 442, -429, pi / 2],
     ["Militärbasis · Haupttor", -255, -270, -pi/2],
@@ -705,10 +713,10 @@ function destinations() {
     ...snacks.map(([x, z], i) => ["Imbiss " + (i + 1), x, z + 6, pi] as const),
   ] as const)
     option(name, () => {
-      travel(x, z, a);
+      travel(x, name.includes("Freizeitpark")?374:z, a);
       if (name === "Tribüne ansehen") pitch = -0.27;
       if(name.includes("Skigebiet")){pitch=.05;hero.rotation.y=heading=2.75}
-      if(name.includes("Freizeitpark")||name.includes("Monsterarena"))pitch=.06;
+      if(name.includes("Freizeitpark")||name.includes("Monsterarena")||name.includes("Baustelle")||name.includes("Feen"))pitch=.06;
       if(name.includes("U-Boot")){heading=hero.rotation.y=-1.87;pitch=.36}
     });
   option("Zur Karte", () => showMap(true));
@@ -1571,7 +1579,7 @@ window.onkeydown = (e) => {
     return;
   }
   if(!menu.open&&!e.repeat){
-    if(e.code==="KeyE"&&!extra.hidden&&!trip.outing&&!mount&&!nearby()&&!active&&/^(🚧|⛺|🚡|⛷|🌭|🔥)/.test(specialText)){specialAction();return;}
+    if(e.code==="KeyE"&&!extra.hidden&&!trip.outing&&!mount&&!nearby()&&!active&&/^(🚧|⛺|🚡|⛷|🌭|🔥|🧚)/.test(specialText)){specialAction();return;}
     if(e.code==="KeyE"&&!trip.outing&&!extra.hidden&&(active||!nearby())&&/^(🤿|⛴|🛻|🌈 Wolken-Truck)/.test(specialText)){specialAction();return}
     if(e.code==="Escape"&&trip.outing){trip.endRide();heading=trip.rideYaw;speed=0;return;}
     if(e.code==="KeyE"&&!active&&!mount&&!boating&&!trip.outing&&
@@ -2344,7 +2352,7 @@ function draw() {
   followLight(p);
   const time = performance.now() * 0.001;
   const skyDt=clamp(time-lastSky,0,.1);lastSky=time;parkTime=time;
-  park.parkFrame(time,p,skyDt);holidayFrame(skyDt,time);
+  park.parkFrame(time,p,skyDt,camera.position);holidayFrame(skyDt,time);
   showGallery(p);
   animateTown(time, p);
   treasureFrame(time,p);

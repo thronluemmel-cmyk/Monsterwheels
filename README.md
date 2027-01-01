@@ -1,4 +1,8 @@
-# Monster Wheels · 0.32.0
+# Monster Wheels · 0.33.0
+
+3D-Überarbeitung von Bauhof, Campingplatz, Freizeitpark und Feenwelt. Im Feendorf und am Wasserfall kannst du Feen auswählen und Drachen reiten.
+
+## 0.32.0
 
 Überarbeitete Monsterarena mit Stahlträgern, Lichtmasten, animierten Feuerringen und griffigem Streckenbelag. Freie Zufahrten und neue 3D-Details an Trucks und Spezialfahrzeugen.
 
