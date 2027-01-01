@@ -1,4 +1,8 @@
-# Monster Wheels · 0.30.0
+# Monster Wheels · 0.30.1
+
+Fähre direkt nach Schnellreise und Ankunft nutzen. Am Start von Monsterarena und Wolkenstraße gelangst du per Knopfdruck zum Truck. Verbesserte Touch-Steuerung bei mehreren Fingern.
+
+## 0.30.0
 
 Dauerhaft sonniges Wetter und freie Jet-Flüge bis an die neuen Kartenränder. Auf dem Campingplatz kannst du dein Zelt aufbauen und am Feuer grillen. Nimm im Skigebiet den Sessellift zum Slalom mit sieben Toren. Lenke seitlich und ziehe zum Bremsen den Stick zurück. Auf dem Bauhof errichtest du mit Bagger, Radlader, Kipper und Mobilkran eine Halle.
 

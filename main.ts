@@ -406,7 +406,24 @@ biteCue.innerHTML='<svg viewBox="0 0 64 64" width="54" height="54" aria-hidden="
 document.body.append(biteCue);
 const cuePoint=new T.Vector3();
 const extra=ui("extra");
-extra.onclick=()=>specialAction();
+// Touch events can arrive before the first frame after a teleport or a ride.
+extra.onclick=()=>{
+ const displayed=specialText;
+ activity();
+ if(displayed && displayed===specialText)specialAction();
+};
+function atFerry(p:T.Vector3){
+ const shoreSide=p.x<140?-1:1;
+ const ramp=(p.x-park.docks[shoreSide===1?1:0])*shoreSide;
+ return Math.abs(p.z-706)<4.5 && ramp>=-7 && ramp<=30 && p.y<2;
+}
+function enterTrackTruck(x:number,z:number){
+ const truck=extras.find(c=>c.root.userData.trackStart && c.home.x===x && c.home.z===z);
+ if(!truck)return;
+ reset();
+ active=truck;hero.visible=false;heading=truck.yaw;
+ first=false;ui("view").textContent="Ich-Sicht";pitch=.3;
+}
 function startOuting(id:string){
  closePanel();speed=0;clearPad();first=false;ui("view").textContent="Ich-Sicht";sendDogHome();trip.beginRide(id,active)
 }
@@ -450,7 +467,7 @@ const machines=[park.tools[0],park.tools[1],park.tools[3],park.tools[2]];
 let stage=0,work=0,viewWork=0;
 function boardMachine(i:number){
  const car=machines[i].car;
- reset();active=car;hero.visible=false;heading=car.yaw;first=false;
+ reset();active=car;hero.visible=false;heading=car.yaw;first=false;ui("view").textContent="Ich-Sicht";
  pitch=.3;
 }
 function moveTool(m:typeof machines[number]){
@@ -516,7 +533,7 @@ function activity(){
  const show=(label:string,fn:()=>void)=>{specialText=label;specialAction=fn};
  const vehicle=active,foot=!vehicle&&!mount&&!boating;
  const slow=Math.abs(speed)<1.5;
- const [west,east]=park.docks;
+ const east=park.docks[1];
  if(trip.outing)show(trip.outing==="Tauchen"?"⚓ Zum Hafen":"■ "+trip.outing+" beenden",()=>{trip.endRide();heading=trip.rideYaw;speed=0});
  else if(boating){
   if(fish.tackle.visible)show(fish.result?"🐟 "+fish.result+"! · Weiter ›":fish.bites()?"👆 Figur antippen!":"🎣 Einholen",()=>{
@@ -526,11 +543,13 @@ function activity(){
  }else if(!race.phase&&!lift&&!wall&&!flying&&!landed&&!upstairs){
   if(foot&&near(146,531,7))show("🎣 See-Shop",()=>fishingMenu(true));
   else if(foot&&near(east+14,716,10)&&hero.position.z>711)show("🤿 U-Boot",()=>startOuting("Tauchen"));
-  else if((vehicle||foot)&&slow&&Math.abs((vehicle?.root||hero).position.z-706)<5.2&&(near(east,706,18)||near(west,706,18)))show("⛴ Fähre",()=>startOuting("Fähre"));
+  else if((vehicle||foot)&&slow&&atFerry((vehicle?.root||hero).position))show("⛴ Fähre",()=>startOuting("Fähre"));
+  else if(foot&&near(677,126,24))show("🛻 Arena-Truck",()=>enterTrackTruck(667,133));
+  else if(foot&&near(796,549,18))show("🌈 Wolken-Truck",()=>enterTrackTruck(789,546));
   else if(foot&&near(626,334,16))show("🎢 Einsteigen",()=>startOuting("Achterbahn"));
   else if(foot&&near(761,336,12))show("🌊 Wildwasser",()=>startOuting("Wildwasser"));
   else if(foot&&near(709,253,26))show("🎡 Riesenrad",()=>startOuting("Riesenrad"));
-  else if(vehicle&&slow&&near(645,75,60))show("Arena · Farbwerk",()=>{popup("Monsterarena");if(vehicle.truck)option("🔥 Looping & Sprung",()=>startOuting("Arena"));option("🎨 Lackieren",()=>sprayShop(vehicle));option("Zurück",closePanel)});
+  else if(vehicle&&slow&&(near(645,75,60)||near(677,126,22)))show("Arena · Farbwerk",()=>{popup("Monsterarena");if(vehicle.truck)option("🔥 Looping & Sprung",()=>startOuting("Arena"));option("🎨 Lackieren",()=>sprayShop(vehicle));option("Zurück",closePanel)});
   else if(vehicle&&slow&&near(796,548,30))show("🌈 Wolkenstraße",()=>startOuting("Wolkenstraße"));
   else if(foot&&near(1015,567,61))show("🚡 Skilift · ⛷ Abfahrt",()=>{
    popup("⛷ Sonnenhang · 7 Tore");
@@ -606,10 +625,12 @@ function adventureView(p:T.Vector3){
  }else if(p.x>480){
   const loc=park.stops.find(([,x,z])=>near(x,z,96));
   ui("zone").textContent=loc?loc[0]:"Ostpark";
-  if(!active&&!mount&&near(664,123,25))ui("status").textContent="Monstertruck am Start →";
+  if(!active&&!mount&&near(677,126,24))ui("status").textContent="🏁 Zum Start";
   if(active?.truck&&near(677,117,25))ui("status").textContent="Durch das Starttor fahren";
   if(active&&near(684,350,48))ui("status").textContent="Für Fahrgeschäfte aussteigen";
  }
+ if(!trip.outing&&!mount&&!boating&&atFerry(p))ui("zone").textContent="Autofähre";
+ if(!trip.outing&&!mount&&!boating&&near(park.docks[1]+14,716,10)&&p.z>711)ui("zone").textContent="Tauchbasis";
  if(viewWork>0&&active&&machines.some(o=>o.car===active)){
   camera.position.set(996,10,75);camera.lookAt(980,3.3,54);
   if(work)ui("action").hidden=true;
@@ -1551,7 +1572,7 @@ window.onkeydown = (e) => {
   }
   if(!menu.open&&!e.repeat){
     if(e.code==="KeyE"&&!extra.hidden&&!trip.outing&&!mount&&!nearby()&&!active&&/^(🚧|⛺|🚡|⛷|🌭|🔥)/.test(specialText)){specialAction();return;}
-    if(e.code==="KeyE"&&!trip.outing&&!extra.hidden&&["🤿 U-Boot","⛴ Fähre"].includes(specialText)){specialAction();return}
+    if(e.code==="KeyE"&&!trip.outing&&!extra.hidden&&(active||!nearby())&&/^(🤿|⛴|🛻|🌈 Wolken-Truck)/.test(specialText)){specialAction();return}
     if(e.code==="Escape"&&trip.outing){trip.endRide();heading=trip.rideYaw;speed=0;return;}
     if(e.code==="KeyE"&&!active&&!mount&&!boating&&!trip.outing&&
        (near(626,334,16)||near(761,336,12)||near(709,253,26))){
@@ -1646,6 +1667,7 @@ function joystick(e: PointerEvent) {
   stick.style.transform = "translate(" + dx * 38 + "px," + -dy * 38 + "px)";
 }
 pad.onpointerdown = (e) => {
+  if(padId!==-1 && padId!==e.pointerId)return;
   padId = e.pointerId;
   pad.setPointerCapture(padId);
   joystick(e);
@@ -1656,17 +1678,25 @@ function clearPad() {
   dx = dy = 0;
   stick.style.transform = "";
 }
-pad.onlostpointercapture = clearPad;
+pad.onlostpointercapture = pad.onpointercancel = pad.onpointerup = e=>{
+ if(e.pointerId===padId)clearPad();
+};
 for (const [id, key] of [
   ["rise", "Space"],
   ["lower", "KeyF"],
 ]) {
   const el = ui(id);
+  const held=new Set<number>();
   el.onpointerdown = (e) => {
+    held.add(e.pointerId);
     el.setPointerCapture(e.pointerId);
     keys.add(key);
   };
-  el.onlostpointercapture = () => keys.delete(key);
+  el.onlostpointercapture = el.onpointercancel = el.onpointerup = e=>{
+    held.delete(e.pointerId);
+    if(!held.size)keys.delete(key);
+  };
+  window.addEventListener("blur",()=>held.clear());
 }
 window.onblur = () => {
   keys.clear();
