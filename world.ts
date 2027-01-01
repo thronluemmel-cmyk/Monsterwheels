@@ -2724,6 +2724,8 @@ for(const dx of [-7,0,7])solids.push([-51+dx,-8,2.31,.89,2.9]);
 for(const x of [-57,-45]){
  for(const d of [-1,1])solids.push([x+d*1.93,.04,.255,.28,2.9]);
 }
-for(const x of [-7.42,7.42])solids.push([x,-90,1.56,2.65,8.52]);
+// West of Iron Wolves, aligned with its forecourt.
+export const timeSite={x:-76,z:-7.5} as const;
+for(const dx of [-7.42,7.42])solids.push([timeSite.x+dx,timeSite.z,1.56,2.65,8.52]);
 const nearSolids = grid(solids),
   nearBumps = grid(bumps);

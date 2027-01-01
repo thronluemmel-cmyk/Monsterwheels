@@ -3,7 +3,7 @@ import {animateClub,yard} from "./ironworks";
 import {rider} from "./bikes";
 import {clock as timeGate,buildValley} from "./prehistory";
 import {venueFrame} from "./venues";
-import {annexBlocks} from "./world";
+import {annexBlocks,timeSite} from "./world";
 import "./climate";
 import * as sea from "./reef";
 import {deckHeight} from "./world";
@@ -553,8 +553,14 @@ let prehistoric=false;
 function clearTimeInput(){
   keys.clear();clearPad();drag=-1;speed=0;
 }
+const gateHitBox=new T.Box3(
+ new T.Vector3(timeSite.x-8,0,timeSite.z-1),new T.Vector3(timeSite.x+8,12,timeSite.z+1));
+function byTimeGate(){
+ const p=(active?.root||hero).position;
+ return Math.abs(p.x-timeSite.x)<11&&near(timeSite.x,timeSite.z,20);
+}
 function jumpTime(){
- if(prehistoric||!near(0,-90,20)||mount||boating||trip.outing||race.phase)return;
+ if(prehistoric||!byTimeGate()||mount||boating||trip.outing||race.phase)return;
  clearTimeInput();
  valley??=buildValley();
  valley.enter(active?.truck?active:fleet[0]);
@@ -609,7 +615,7 @@ function activity(){
       option("🏍️ Bike wechseln",choose);
       option("Zurück",closePanel);
     });
-  else if((vehicle||foot)&&near(0,-90,20))show("🦖 Zeitreise",jumpTime);
+  else if((vehicle||foot)&&byTimeGate())show("🦖 Zeitreise",jumpTime);
   else if(foot&&near(146,531,7))show("🎣 See-Shop",()=>fishingMenu(true));
   else if(foot&&near(east+14,716,10)&&hero.position.z>711)show("🤿 U-Boot",()=>startOuting("Tauchen"));
   else if((vehicle||foot)&&slow&&atFerry((vehicle?.root||hero).position))show("⛴ Fähre",()=>startOuting("Fähre"));
@@ -760,7 +766,7 @@ function destinations() {
   popup("Schnellreise");
   for (const [name, x, z, a] of [
     ["🏍️ Motorradwerkstatt",-51,9,pi],
-    ["🦖 Zeitmaschine",-2.65,-73,pi],
+    ["🦖 Zeitmaschine",timeSite.x-2.65,timeSite.z+17,pi],
     ...park.stops.map(([name,x,z])=>[name,x,z,pi] as const),
     ["🍄 Feenwelt · Feendorf",674,496,pi],
     ["🤿 U-Boot",park.docks[1]+14,716,-pi/2],["⛴ Autofähre",park.docks[1]+22,706,-pi/2],
@@ -1739,7 +1745,7 @@ canvas.onpointerup = (e) => {
   if(!extra.hidden&&specialAction===jumpTime){
     const hit=new T.Raycaster();
     hit.setFromCamera(new T.Vector2(2*e.clientX/innerWidth-1,1-2*e.clientY/innerHeight),camera);
-    if(hit.ray.intersectsBox(new T.Box3(new T.Vector3(-8,0,-91),new T.Vector3(8,12,-89)))){jumpTime();return}
+    if(hit.ray.intersectsBox(gateHitBox)){jumpTime();return}
   }
   if(fish.tackle.visible){
     const q=hero.position.clone();q.y+=1;q.project(camera);

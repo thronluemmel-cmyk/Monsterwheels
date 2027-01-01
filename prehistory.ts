@@ -2,14 +2,14 @@ import {timeMachine} from "./chronolab";
 import {valleyWalker} from "./models";
 import * as T from "three";
 import {kit} from "./coachwork";
-import {scene,sign} from "./world";
+import {scene,sign,timeSite} from "./world";
 import {rollingStock} from "./bodywork";
 
 const {sin,cos,hypot,PI:pi}=Math, tau=2*pi;
 const ball=new T.SphereGeometry(.5,12,8),cone=new T.ConeGeometry(.5,1,9),
  stone=new T.DodecahedronGeometry(.5),pole=new T.CylinderGeometry(.42,.54,1,9);
 const ivory=0xffefb4,ink=0x172734,orange=0xff7623,jade=0x239852;
-export const clock=timeMachine(scene,-90,true);
+export const clock=timeMachine(scene,timeSite.z,true,timeSite.x);
 type Truck={name:string,root:T.Group,wheels:T.Group[]};
 function rexTruck(){
  const root=new T.Group(),wheels:T.Group[]=[];

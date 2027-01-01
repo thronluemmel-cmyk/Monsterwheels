@@ -46,8 +46,8 @@ function horizon(past:boolean){
  g.fillStyle="#10253b";g.beginPath();g.moveTo(0,310);g.quadraticCurveTo(238,354,512,304);g.lineTo(512,512);g.lineTo(0,512);g.fill();
  const map=new T.CanvasTexture(paper);map.colorSpace=T.SRGBColorSpace;return map;
 }
-export function timeMachine(parent:T.Scene,z:number,past:boolean){
- const root=new T.Group();root.position.set(0,0,z);parent.add(root);
+export function timeMachine(parent:T.Scene,z:number,past:boolean,x=0){
+ const root=new T.Group();root.position.set(x,0,z);parent.add(root);
  const hull=kit(),neon=kit(),b=hull.add,n=neon.add;
  const ring=new T.Group();ring.position.y=4.5;root.add(ring);
  const rotor=kit();

@@ -1,3 +1,7 @@
+# Monster Wheels · 0.43.1
+
+Die Zeitmaschine steht westlich der Motorradwerkstatt Iron Wolves. Über Karte → Schnellreise → Zeitmaschine kommst du direkt vor das Portal.
+
 # Monster Wheels · 0.43.0
 
 Zeitmaschine mit animiertem Tunnel, Zahnrädern und Zielbild auf beiden Seiten der Zeitreise. Der erste Halt von Linie 7 liegt jetzt eine Straße weiter.
