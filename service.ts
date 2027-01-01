@@ -19,13 +19,14 @@ function portrait(
   copy.position.set(0, 0, 0);
   copy.rotation.set(0, 0, 0);
   copy.visible = true;
+  if(root.userData.bike)copy.children.forEach(c=>{if(c.userData.pilot)c.visible=false});
   const idx = root.children.indexOf(rider);
   if (idx >= 0) copy.children[idx].visible = false;
   const light = new T.DirectionalLight(0xffedcd, 2.4);
   light.position.set(4, 6, 3);
   studio.background = new T.Color(0x15344a);
   studio.add(copy, light, new T.HemisphereLight(0xf0fbff, 0xd4a08c, 1.95));
-  const width = car ? 6.6 : 6.25,
+  const width = root.userData.bike ? 4.35 : car ? 6.6 : 6.25,
     mid = car ? (truck ? 1.55 : 1) : 1.66;
   const lens = new T.OrthographicCamera(
     -width / 2,
@@ -96,7 +97,9 @@ export function manual(
   state.coat(0);
   const photo = portrait(renderer, root, rider, car, truck);
   state.coat(state.dirt);
-  const sites = car
+  const sites = root.userData.bike
+    ? [[400,301],[207,331],[593,331],[448,217],[319,244],[563,245],[231,211],[356,308],[468,283],[517,199]]
+    : car
     ? [
         [230, 310],
         [565, 310],

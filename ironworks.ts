@@ -1,3 +1,4 @@
+import {clubhouse} from "./clubhouse";
 import * as T from "three";
 import {kit} from "./coachwork";
 import {model} from "./bikes";
@@ -111,7 +112,7 @@ for(let i=0;i<3;i++){
  club.add(root);staff.push({root,arm,legs,x});
 }
 for(const s of [-1,1])for(let i=0;i<4;i++)add(s*9.6,.3+i*.39,-10.7,1.31,1.31,1.3,soot,pi/2,0,0,tire);
-const bx=-8,bz=1.98;
+const bx=-9.34,bz=.69;
 add(bx,.78,bz,1.24,1.46,1.24,0x833927,0,0,0,cyl);
 for(const y of [.12,.51,1.11,1.51])add(bx,y,bz,1.32,.081,1.32,soot,0,0,0,cyl);
 for(let i=0;i<12;i++){
@@ -130,6 +131,7 @@ for(let i=0;i<15;i++){
 }
 const glow=new T.Mesh(new T.CircleGeometry(1.75,24).rotateX(-pi/2),new T.MeshBasicMaterial({color:orange,transparent:true,opacity:.32,depthWrite:false}));
 glow.position.set(bx,.092,bz);club.add(glow);
+export const yard=clubhouse(club);
 let ready=false;
 export function animateClub(t:number,p:T.Vector3){
  club.visible=p.distanceToSquared(club.position)<145**2;
@@ -142,6 +144,7 @@ export function animateClub(t:number,p:T.Vector3){
   ready=true;
  }
  if(p.distanceToSquared(club.position)>65**2)return;
+ yard.step(t,p);
  glow.material.opacity=.3+.08*Math.sin(13*t);
  fire.children.forEach((f,j)=>{if(j>=12){
    const u=(t*.63+j*.347)%1;

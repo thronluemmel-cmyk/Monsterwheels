@@ -1,4 +1,5 @@
-import {animateClub} from "./ironworks";
+import {pads} from "./clubhouse";
+import {animateClub,yard} from "./ironworks";
 import {rider} from "./bikes";
 import {clock as timeGate,buildValley} from "./prehistory";
 import {venueFrame} from "./venues";
@@ -598,7 +599,16 @@ function activity(){
   else if(slow)show("🎣 Angeln",()=>fishingMenu(false));
  }else if(!race.phase&&!lift&&!wall&&!flying&&!landed&&!upstairs){
   if((vehicle||foot)&&slow&&Math.abs((vehicle?.root||hero).position.x+51)<11.6&&(vehicle?.root||hero).position.z>=-15&&(vehicle?.root||hero).position.z<=10)
-    show("🏍️ Bike wählen",()=>{clearTimeInput();rider(active,false);menu.show(4)});
+    show(vehicle?.root.userData.bike?"🏍️ Service & Bikes":"🏍️ Bike wählen",()=>{
+      clearTimeInput();
+      const choose=()=>{closePanel();rider(active,false);menu.show(4)};
+      if(!vehicle?.root.userData.bike){choose();return}
+      popup("🏍️ Iron Wolves · "+vehicle.name);
+      option("🧽 Waschen",()=>bikeService(true));
+      option("🔧 Reparieren",()=>bikeService(false));
+      option("🏍️ Bike wechseln",choose);
+      option("Zurück",closePanel);
+    });
   else if((vehicle||foot)&&near(0,-90,20))show("🦖 Zeitreise",jumpTime);
   else if(foot&&near(146,531,7))show("🎣 See-Shop",()=>fishingMenu(true));
   else if(foot&&near(east+14,716,10)&&hero.position.z>711)show("🤿 U-Boot",()=>startOuting("Tauchen"));
@@ -1201,11 +1211,24 @@ function leaveStation() {
   station = result = "";
   washing = false;
 }
-function service(root: T.Object3D, st: Condition, clean: boolean, field=false) {
+function bikeService(clean:boolean){
+  if(!active?.root.userData.bike)return;
+  const x=pads[clean?0:1],z=4;
+  if([...cars,...extras,...parked,...mounts].some(c=>c!==active&&Math.hypot(c.root.position.x-x,c.root.position.z-z)<c.radius+active!.radius)){
+    popup("Platz belegt");option("Zurück",closePanel);return;
+  }
+  leaveStation();
+  active.root.position.set(x,0,z);active.root.rotation.set(0,0,0,"YXZ");
+  heading=active.yaw=look=speed=vy=0;pitch=.21;first=false;ui("view").textContent="Ich-Sicht";
+  const st=states.get(active.root);
+  if(st)service(active.root,st,clean,false,true);
+  else closePanel();
+}
+function service(root: T.Object3D, st: Condition, clean: boolean, field=false, bike=false) {
   const car = !!active,
     truck = !!active?.truck;
   const key = clean ? "dirt" : "damage",
-    title = field ? (clean ? "Waschzelt" : "Reparaturplatz") : car
+    title = bike ? (clean?"🧽 Bike-Wäsche":"🔧 Bike-Reparatur") : field ? (clean ? "Waschzelt" : "Reparaturplatz") : car
       ? clean
         ? "Waschhalle"
         : "Werkstatt"
@@ -1219,7 +1242,8 @@ function service(root: T.Object3D, st: Condition, clean: boolean, field=false) {
   speed = 0;
   const refresh = () => {
     if (!st[key]) {
-      washing = car && clean;
+      washing = car && clean && !bike;
+      if(bike)yard.startJob(clean);
       result =
         "✓ " +
         (clean ? (car ? "Sauber" : "Gepflegt") : car ? "Repariert" : "Gesund");
@@ -1280,6 +1304,15 @@ function condition(dt: number) {
   }
   const dist = race.phase === "pit" ? 0 : Math.abs(speed) * dt;
   const at = (x: number) => Math.abs(p.x - x) < 2.78 && Math.abs(p.z) < 3.25;
+  if(active?.root.userData.bike&&Math.abs(p.z-4)<2.06&&p.y<1){
+    const i=pads.findIndex(x=>Math.abs(p.x-x)<1.17);
+    if(i>=0){
+      if(stationRoot===obj.root&&station.includes("Bike-"))return;
+      if(Math.abs(speed)<4&&stationRoot!==obj.root){
+        bikeService(i===0);return;
+      }
+    }
+  }
   if(active && Math.abs(p.x+350)<2.6 && p.y<1){
     const wash=Math.abs(p.z+254)<3.15;
     if(wash || Math.abs(p.z+230)<3.15){
@@ -1579,7 +1612,7 @@ function change() {
 }
 const menu = showroom(renderer, (choice) => {
   if(!("index" in choice)&&choice.root.userData.bike){
-    const space=[0,4,-4,8,-8].flatMap(dx=>[5,9,1].map(z=>new T.Vector3(-51+dx,0,z))).find(p=>
+    const space=[0,3,-3,9,-9].flatMap(dx=>[5,9,1].map(z=>new T.Vector3(-51+dx,0,z))).find(p=>
       !blocked(p.x,p.z,choice.radius)&&[...cars,...extras,...parked,...mounts].every(v=>
         v===choice||v.root.userData.bike||v.root.position.distanceTo(p)>v.radius+choice.radius+.1));
     if(!space){popup("Ausfahrt belegt");option("Zurück",closePanel);return}
@@ -2415,6 +2448,10 @@ function draw() {
   if(inJet()){
     camera.position.set(p.x-22*Math.sin(angle),p.y+5+Math.tan(pitch)*12,p.z-22*Math.cos(angle));
     target.y+=1.3;
+  }
+  if(!first&&active?.root.userData.bike&&stationRoot===active.root&&station.includes("Bike-")&&Math.abs(speed)<.5){
+    camera.position.set(p.x+(p.x<-51?4.4:-4.4),2.18,p.z+2.42);
+    target.y=1.04;
   }
   camera.lookAt(target);
   if (lift) {

@@ -30,7 +30,7 @@ function show(text: string, ready = false) {
   later.textContent = ready ? "Später" : "OK";
 }
 if (requested === version)
-  show("Update installiert · Monster Wheels " + version + " · 🏍️ Iron Wolves · 15 Motorräder in der neuen Werkstatt neben der Garage. Über Karte und Schnellreise geht’s direkt dorthin.");
+  show("Update installiert · Monster Wheels " + version + " · 🏍️ Iron Wolves · 15 neu gestaltete Bikes, Rocker, 🧽 Waschplatz und 🔧 Reparatur. Halte mit dem Bike auf dem Hof und tippe auf Service & Bikes.");
 function newer(v: string) {
   if (!/^\d+\.\d+\.\d+$/.test(v)) return false;
   const a = v.split(".").map(Number),

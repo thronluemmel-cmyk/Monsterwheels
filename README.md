@@ -1,3 +1,7 @@
+# Monster Wheels · 0.42.0
+
+Vier Rocker begrüßen dich bei Iron Wolves. Alle 15 Bikes haben neue 3D-Modelle. Halte mit einem Motorrad auf dem Vorplatz, tippe auf „Service & Bikes“ und wähle 🧽 Waschen oder 🔧 Reparieren. Auf den markierten Flächen öffnet sich die passende Station auch bei langsamer Einfahrt. Automatik und Handarbeit ändern den Zustand des gewählten Bikes unabhängig voneinander.
+
 # Monster Wheels · 0.41.0
 
 🏍️ Iron Wolves westlich vom Heliport neben der Garage. Über Karte → Schnellreise → Motorradwerkstatt erreichbar. Im Hof oder in der Halle im Stand „Bike wählen“ antippen, Vorschau drehen, Modell wählen und losfahren. Je fünf Rennmotorräder, Chopper und Streetfighter. E zum Auf- und Absteigen. Bei der Auswahl eines anderen Bikes geht das bisherige zurück in die Werkstatt.

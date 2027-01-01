@@ -52,7 +52,7 @@ export function showroom(
     selected[category] = i;
 
     const c = current();
-    angle = category>=4?1.19:c.root.userData.kobold ? 2.26 : .98;
+    angle = category>=4?1.13:c.root.userData.kobold ? 2.26 : .98;
     ring.material.color.setHex(c.accent);
     stage.scale.set(category>=4?.61:1,1,category>=4?.61:1);
     ring.scale.setScalar(category>=4?.61:1);
@@ -167,7 +167,7 @@ export function showroom(
     lens.aspect = box.width / box.height;
     lens.updateProjectionMatrix();
     const dist =
-      category>=4 ? Math.max(4.5,6.6/lens.aspect) : horse && item.index === 4
+      category>=4 ? Math.max(4.43,(category===5?7.53:6.48)/lens.aspect) : horse && item.index === 4
         ? Math.max(10, 14 / lens.aspect)
         : Math.max(
             horse ? 7 : item.truck ? 9 : 7.1,

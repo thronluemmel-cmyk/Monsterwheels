@@ -1,3 +1,4 @@
+import {body,brakes} from "./bikeDesign";
 import * as T from "three";
 import {RoundedBoxGeometry} from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import {kit} from "./coachwork";
@@ -32,21 +33,23 @@ function makeBike(id:number):Bike{
  const [name,color,accent,max]=paint[id],kind=Math.floor(id/5),k=id%5;
  const chop=kind===1,race=kind===0,root=new T.Group(),wheels:T.Group[]=[];
  root.userData.bike=true;
- const nose=chop?1.26+k*.045:1.04,back=chop?-1.12:-1,bar=chop?1.46+k*.05:race?1.25:1.44;
+ const nose=[1.06,1.12,.98,1.16,1.02,1.44,1.11,1.65,1.34,1.37,1,1.114,1.06,.977,1.134][id];
+ const back=[-1,-1.11,-.95,-1.14,-1.04,-1.09,-.98,-1.17,-1.19,-1.15,-.94,-1.042,-1.06,-.97,-1.1][id];
+ const bar=chop?[1.5,1.27,1.86,1.48,1.54][k]:race?1.25:1.44;
  const saddle=chop?.83:1.04;
  const {add,make}=kit();
  for(const z of [back,nose]){
-  const wheel=new T.Group(),w=kit(),wide=z<0?1.65:1.12;
+  const wheel=new T.Group(),w=kit(),wide=z<0?(id===6||id===14?2.16:1.65):id===7?.86:1.12;
   w.add(0,0,0,1,1,wide,0x14151a,0,pi/2,0,ring);
   w.add(0,0,0,.61,.16,.61,iron,0,0,pi/2,cyl);
   for(const s of [-1,1]){
    w.add(s*.082,0,0,.52,.025,.52,black,0,0,pi/2,cyl);
    w.add(s*.13,0,0,.33,.027,.33,silver,0,0,pi/2,cyl);
    w.add(s*.16,0,0,.13,.06,.13,gold,0,0,pi/2,cyl);
-   const spokes=chop?12:5+k;
+   const spokes=[4,6,3,7,5,14,4,16,12,8,3,5,4,6,4][id];
    for(let j=0;j<spokes;j++)w.add(s*.11,0,0,.025,chop?.018:.04,.56,chop?silver:accent,j*pi/spokes);
   }
-  w.make(wheel);wheel.position.set(0,.46,z);root.add(wheel);wheels.push(wheel);
+  brakes(w.add,id,z,accent);w.make(wheel);wheel.position.set(0,.46,z);root.add(wheel);wheels.push(wheel);
   for(let i=-4;i<=4;i++){
    const a=i*.235;add(0,.46+.517*Math.cos(a),z+.517*Math.sin(a),z<0?.39:.28,.055,.14,color,a);
   }
@@ -66,57 +69,13 @@ function makeBike(id:number):Bike{
   for(const q of [-1,1])for(let j=0;j<5;j++)
    add(s*.15,.68+j*.058,q*(.13+j*.033),.27,.042,.25,j%2?iron:silver,q*.47);
   add(s*.34,.39,-.06,.22,.07,.11,black);
-  add(s*.34,.38,-.47,.11,.11,1.55,silver,0,0,0);
-  if(chop||s===1){
-   add(s*.37,.51,-1,.18,chop?1.21:.85,.18,chop?silver:iron,pi/2+.2,0,0,cyl);
-   add(s*.37,chop?.63:.6,chop?-1.6:-1.415,.136,.04,.136,black,pi/2+.2,0,0,cyl);
-  }
   add(s*.44,bar,.48,.28,.085,.1,black);
   add(s*.55,bar+.09,.55,.033,.25,.033,silver,.45);
   add(s*.56,bar+.21,.61,.21,.128,.09,iron,0,0,0,ball);
  }
  add(0,bar,.5,.91,.06,.065,silver);
  add(0,saddle,-.39,.58,.21,.84,seat,.13,0,0,ball);
- add(0,1.09,.24,.68,.53,.94,color,-.14,0,0,ball);
- add(0,1.105,.24,.18,.54,.945,accent,-.14,0,0,ball);
- add(0,1.37,.22,.136,.03,.136,silver,0,0,0,cyl);
- add(0,saddle+.15,-.94,.48,.19,.68,color,.22,0,0,rounded);
- add(0,saddle+.225,-1.27,.36,.076,.06,0xff1712,.2);
- if(race){
-  for(const s of [-1,1]){
-   add(s*.292,.77,.24,.173,.89,.73,color,.28,0,s*.14,rounded);
-   add(s*.382,.79,.27,.03,.125,.79,accent,.52);
-   for(let j=0;j<k+1;j++)add(s*.4,.94,.06+j*.076,.024,.15,.043,black,.47);
-   add(s*.32,1.23,.85,.27,.26,.56,color,.16,s*.24,0,rounded);
-   add(s*.205,1.29,1.122,.25,.079,.063,0xdfffff,0,0,s*.29);
-   if(k%2)add(s*.415,1.1,.94,.36,.04,.22,accent,0,0,s*.18);
-  }
-  add(0,.41,.13,.62,.22,.91,color,0,0,0,rounded);
-  for(const s of [-1,1]){
-   add(s*.395,.59,.22,.018,.065,.51,black,.52);
-   add(s*.242,1.26,-1.03,.026,.072,.46,accent,.22);
-  }
-  add(0,1.31,.91,.77,.45,.58,color,0,0,0,ball);
-  add(0,1.51,.79,.58,.18,.66,0x244569,.52,0,0,ball);
- }else if(chop){
-  add(0,1.29,.95,.392,.27,.392,silver,pi/2,0,0,cyl);
-  add(0,1.29,1.096,.31,.041,.31,0xfff1b3,pi/2,0,0,cyl);
-  for(const s of [-1,1]){
-   add(s*.2,1.22,-1.13,.052,.56+.114*k,.052,silver,-.34);
-   if(k%2)add(s*.4,.81,-.97,.29,.45,.61,seat);
-   for(let j=0;j<4;j++)add(s*.244,1.09,.24+j*.075,.06,.14,.037,accent,.44);
-  }
-  add(0,1.43+.06*k,-1.21,.43,.22,.12,seat,-.34);
- }else{
-  add(0,1.19,.87,.49,.42,.29,black,-.31,0,0,rounded);
-  for(const s of [-1,1]){
-   add(s*.14,1.23,1.04,.268,.07,.047,accent,0,0,s*.44);
-   add(s*.14,1.164,1.04,.204,.044,.052,0xe0ffff,0,0,s*.44);
-   add(s*.32,1.03,.41,.14,.28,.57,color,.6,s*.23);
-   for(let j=0;j<3;j++)add(s*.4,1.03,.29+j*.09,.046,.16,.044,accent,.63);
-   if(k>1)add(s*.33,.79,.11,.075,.09,.88,accent,-.38);
-  }
- }
+ body(root,add,id,color,accent,nose,bar);
  make(root);
  const pilot=new T.Group(),p=kit(),lean=race?.65:chop?.11:.35;
  const neck=-.38+.72*Math.sin(lean),high=saddle+.72*Math.cos(lean);
@@ -135,7 +94,7 @@ function makeBike(id:number):Bike{
   link(s*.374,bar-.13,.12,bar,.48,.135,black);
   p.add(s*.412,bar,.48,.15,.15,.17,black,0,0,0,ball);
  }
- p.make(pilot);pilot.visible=false;root.add(pilot);
+ pilot.userData.pilot=true;p.make(pilot);pilot.visible=false;root.add(pilot);
  const bike={root,wheels,r:.46,radius:chop?1.62:1.41,truck:false,home:new T.Vector3(-51,0,5),color,accent,name,max,yaw:0};
  riders.set(bike,pilot);return bike;
 }
