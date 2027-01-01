@@ -92,7 +92,7 @@ export function chassis(body:T.Group,lacquer:T.MeshStandardMaterial,h:number,acc
  panel(rows,lacquer);
  if(!truck)add(0,.448,0,1.355,.317,4.39,dark);
  // Windscreen rake, pillars and colour-matched roof. Leave the two open/bubble cockpits intact.
- if(id!==7&&id!==11){
+ if(id!==7&&id!==11&&id<34){
    const rear=long?-1.73:id===6?-1.51:fast?-1.62:-1.32;
    const front=id===6?.19:truck?1.03:fast?1.29:1.09;
    const back=rear+(fast?.85:long?.22:.35),lead=front-(truck?.36:fast?1.18:.68);

@@ -1,3 +1,7 @@
+# Monster Wheels · 0.40.0
+
+Urzeit mit Dino-Kollisionen, schwimmendem REX und Vulkanaufstieg. Drachenblitz, Feuerdrache, Fransk Hotdog und Taco Loco in der Fahrzeugauswahl. Mehr Landschaft und freie Straßenränder im Ostpark.
+
 # Monster Wheels · 0.39.0
 
 In der Urzeit mit E oder 👣 aussteigen. Mit dem Joystick laufen und zum Umsehen wischen. In Fahrzeugnähe mit E einsteigen, aus der Ferne mit E zum Truck zurückkehren.

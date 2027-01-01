@@ -1,3 +1,4 @@
+import {holidayBody} from "./holidayCars";
 import {chassis,rollingStock} from "./bodywork";
 import {racingTrim} from "./coachwork";
 import {honey} from "./honey";
@@ -398,7 +399,8 @@ function vehicle(
     case 19:
       jet(0, 1.46, -1.63, 0.93);
   }
-  if(variant===30 || variant===31) honey(body,h,truck);
+  if(variant>=32)holidayBody(body,variant,color,accent,h);
+  else if(variant===30 || variant===31) honey(body,h,truck);
   else if (variant === 28 || variant === 29) festivalTruck(body,variant === 28);
   else if (variant >= 20) {
     for (const s of [-1, 1]) {
@@ -455,9 +457,13 @@ const specs: [string, number, number, number][] = [
   ["KRALLENKÖNIG", 0x211b31, 0xff5b18, 30],
   ["GULD KORN GT",0x0052bd,0xffb412,43],
   ["GULD KORN BÄR",0x0052bd,0xffb412,31],
+  ["DRACHENBLITZ",0x007e78,0x6fff52,43],
+  ["FEUERDRACHE",0xb72d24,0xffad25,31],
+  ["FRANSK HOTDOG",0xa42c25,0xffce39,37],
+  ["TACO LOCO",0xee7e14,0xa9d933,30],
 ];
 export const fleet = specs.map(([name, color, accent, max], i) => {
-  const truck = i < 2 || (i >= 12 && i < 24) || i===28 || i===29 || i===31;
+  const truck = i < 2 || (i >= 12 && i < 24) || i===28 || i===29 || i===31 || i===33 || i===35;
   const car = vehicle(
     name,
     i === 1 || i === 3 ? -6 : 6,

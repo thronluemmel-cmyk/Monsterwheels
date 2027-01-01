@@ -213,11 +213,22 @@ function shore(x:number,z:number){
 function trail(x:number,z:number){
  return Math.min(Math.abs(x-6*sin(z*.055)*T.MathUtils.smoothstep(Math.abs(z),65,108)),Math.abs(hypot(x,z)-53),Math.abs(hypot(x,z)-201),Math.abs(z+36+5*cos(x*.075)),Math.abs(x-z*.51-26));
 }
+const radius=(x:number,z:number)=>hypot(x-34,z-159);
+const bend=(r:number)=>.19*sin(pi*T.MathUtils.clamp((55-r)/34,0,1))**2;
+function pass(x:number,z:number){
+ const r=radius(x,z),a=bend(r);
+ return hypot(x-34-r*sin(a),z-159+r*cos(a));
+}
 function height(x:number,z:number){
  const bank=shore(x,z),edge=Math.max(0,hypot(x,z)-231);
- const ridge=Math.max(0,1-hypot(x-51,z-164)/69);
+ const r=radius(x,z);
  const hill=3.1+1.6*sin(.047*x)*cos(.049*z)+.61*sin(.093*z+x*.054);
- return hill*Math.min(1,(bank-1)*4)+edge*(.7+.17*sin(x*.085)+.16*cos(z*.11))+ridge*ridge*46;
+ const base=hill*Math.min(1,(bank-1)*4)+edge*(.7+.17*sin(x*.085)+.16*cos(z*.11));
+ if(r>=56)return base;
+ if(r<=21)return 39-12*(1-T.MathUtils.smoothstep(r,8,12));
+ const f=(56-r)/35;
+ const ridge=sin(f*pi)*T.MathUtils.smoothstep(pass(x,z),3,9);
+ return base+(39-base)*f+ridge*(1.9*sin(.4*x)+1.2*cos(z*.51));
 }
 const leaf=new T.BufferGeometry();
 leaf.setAttribute("position",new T.Float32BufferAttribute([0,0,0,-.17,.23,.32,0,.32,.38,.17,.23,.32,-.13,.14,.72,0,.22,.75,.13,.14,.72,0,-.11,1],3));
@@ -273,14 +284,15 @@ export function buildValley(){
      const x=p.getX(j),z=p.getZ(j),y=height(x,z);
      p.setY(j,y);
      const c=new T.Color(y>11?0x655b4e:y<1.53?0xf2cc83:0x619c3d);
-     if(y>1.4&&y<11)c.lerp(new T.Color(0xcd8953),1-T.MathUtils.smoothstep(trail(x,z),3.7,6.8));
+     if(radius(x,z)<55)c.setHex(radius(x,z)<12?0x542c26:radius(x,z)<21?0x6a4940:pass(x,z)<5?0xd89853:0x75463b);
+     else if(y>1.4&&y<11)c.lerp(new T.Color(0xcd8953),1-T.MathUtils.smoothstep(trail(x,z),3.7,6.8));
      c.multiplyScalar(.79+.23*rnd()+.09*sin(x*.25+z*.15));colors.push(c.r,c.g,c.b);
    }
    geo.setAttribute("color",new T.Float32BufferAttribute(colors,3));geo.computeVertexNormals();
    land.add(new T.Mesh(geo,groundMat));
    for(let j=0;j<184;j++){
      const x=100*(u+rnd()),z=100*(v+rnd()),y=height(x,z),r=hypot(x,z);
-     if(r>293||y<1.43||trail(x,z)<7.8||hypot(x,z+63)<15||hypot(x-51,z-164)<39)continue;
+     if(r>293||y<1.43||trail(x,z)<7.8||hypot(x,z+63)<15||radius(x,z)<60||(Math.abs(x-34)<10&&z>66&&z<105))continue;
      const size=rnd();
      if(size>.86||r>249){
        const w=r>249?21+rnd()*32:1.9+rnd()*6;
@@ -316,7 +328,7 @@ export function buildValley(){
  // Ferns and wildflowers along the edges of the sandy trails.
  for(let k=0;k<2600;k++){
    const x=sin(k*495.37)*223,z=cos(k*35.21)*223;
-   if(trail(x,z)<4.56||trail(x,z)>9.7||height(x,z)<1.9)continue;
+   if(radius(x,z)<56||trail(x,z)<4.56||trail(x,z)>9.7||height(x,z)<1.9)continue;
    const y=height(x,z);
    for(let j=0;j<5;j++)item(leaf,x,y-.08,z,1.3,1.6,1.3,j%2?0x7ab435:0x398638,j*1.257,-.56);
    if(k%3===0)item(ball,x,y+.77,z,.66,.65,.68,k%2?0xff5842:0xffdf41);
@@ -382,16 +394,45 @@ export function buildValley(){
    drops.push(m);land.add(m);
  }
  trees.push({x:-95,z:31,r:20});
- const volcano=new T.Mesh(new T.CylinderGeometry(11,54,49,22,6,true),new T.MeshStandardMaterial({color:0x553735,flatShading:true}));
- volcano.position.set(51,26,164);land.add(volcano);
- for(let j=0;j<14;j++){
-   const a=j*tau/14;
-   item(stone,51+11*sin(a),50,164+11*cos(a),6,4,6,0x452a29);
-   for(let k=0;k<13;k++){
-     const r=11+k*2.1;
-     item(stone,51+r*sin(a),51-k*2.36,164+r*cos(a),1.37,4.6,1.39,k%2?0xff5214:0xffa117,a,-.72);
+ // The driveable mesh and the tyre sampler use the same height field.
+ const lava=new T.Mesh(new T.CircleGeometry(11.14,64).rotateX(-pi/2),new T.MeshBasicMaterial({color:0xff7813}));
+ lava.position.set(34,35.8,159);
+ lava.material.onBeforeCompile=shader=>{
+   shader.uniforms.seconds=flow;
+   shader.fragmentShader="uniform float seconds;\n"+shader.fragmentShader.replace("#include <color_fragment>",`#include <color_fragment>
+     vec2 v=vMapUv*13.; float f=sin(v.x*2.+seconds+sin(v.y*1.52))+cos(v.y*1.83+sin(v.x+seconds*.7));
+     diffuseColor.rgb=mix(vec3(.33,.018,.002),vec3(1.,.11,.005),smoothstep(.06,.68,abs(f)))+vec3(1.,.83,.07)*(1.-smoothstep(.02,.24,abs(f)));
+   `.replace("vMapUv","magmaUv"));
+   shader.vertexShader="varying vec2 magmaUv;\n"+shader.vertexShader.replace("#include <begin_vertex>","#include <begin_vertex>\nmagmaUv=uv;");
+   shader.fragmentShader="varying vec2 magmaUv;\n"+shader.fragmentShader;
+ };
+ land.add(lava);
+ for(let j=0;j<125;j++){
+   const a=j*2.39,r=24+29*sin(j*.81)**2,x=34+r*sin(a),z=159-r*cos(a);
+   if(pass(x,z)<12||shore(x,z)<1.13)continue;
+   const w=2+2.7*sin(j)**2;
+   item(stone,x,height(x,z),z,w,w*1.24,w,j%2?0x4a3540:0x72473a,a);
+   trees.push({x,z,r:w*.44});
+ }
+ for(let r=23;r<56;r+=3){
+   const a=bend(r);
+   for(const s of [-1,1]){
+     const x=34+r*sin(a+s*6/r),z=159-r*cos(a+s*6/r),y=height(x,z);
+     item(pole,x,y+.5,z,.28,2.4,.28,ink);
+     item(ball,x,y+1.74,z,.56,.58,.56,orange);
    }
  }
+ for(let j=0;j<34;j++){
+   const a=j*tau/34;
+   item(stone,34+12.3*sin(a),38.76,159+12.3*cos(a),2.52,1.58,2.1,j%3?0x391f28:0xd54d12,a);
+ }
+ const foam=new T.Group();
+ for(const s of [-1,1])for(let i=0;i<8;i++){
+   const m=new T.Mesh(ball,new T.MeshBasicMaterial({color:0xd0ffff,transparent:true,opacity:.77}));
+   m.position.set(s*(1.12+i*.19),0,-i*.71);m.scale.set(.32,.08,.72);m.rotation.y=-s*.29;
+   foam.add(m);
+ }
+ land.add(foam);
  for(let i=0;i<68;i++)item(stone,288*sin(i*2.4),20,288*cos(i*2.4),52,90+rnd()*127,54,0x486658,i);
  bake();
  const plume=Array.from({length:11},()=>{
@@ -410,7 +451,7 @@ export function buildValley(){
    }
  }
  const closeTrees=(x:number,z:number)=>cells.get(cell(x)*128+cell(z));
- const blocked=(x:number,z:number,r=1.94)=>hypot(x,z)>240||shore(x,z)<1.07||hypot(x-51,z-164)<56||closeTrees(x,z)?.some(o=>(x-o.x)**2+(z-o.z)**2<(o.r+r)**2);
+ const blocked=(x:number,z:number,r=1.94,travel=false,swim=false)=>hypot(x,z)>240||(!swim&&shore(x,z)<1.07)||radius(x,z)<(travel?12.55+r:57)||closeTrees(x,z)?.some(o=>(x-o.x)**2+(z-o.z)**2<(o.r+r)**2);
  const shadow=new T.MeshBasicMaterial({map:shadowTexture(),transparent:true,opacity:.58,depthWrite:false});
  const disc=new T.PlaneGeometry(1,1).rotateX(-pi/2);
  function shade(w:number,d:number){
@@ -440,8 +481,26 @@ export function buildValley(){
  let walker:ReturnType<typeof valleyWalker>,walking=false,stride=0,truckYaw=0;
  const parked=new T.Vector3();
  const distance=()=>hypot(pos.x-parked.x,pos.z-parked.z);
+ // Swept by short simulation steps. Discs follow the hips, chest, head and tail.
+ function overlaps(d:typeof beasts[number],x:number,z:number,r:number){
+   const p=d.group.position,dx=x-p.x,dz=z-p.z;
+   if(dx*dx+dz*dz>(r+7.5*d.scale)**2)return false;
+   const v=dx*sin(d.yaw)+dz*cos(d.yaw),u=dx*cos(d.yaw)-dz*sin(d.yaw);
+   const disk=(a:number,b:number,w:number)=>(u-a*d.scale)**2+(v-b*d.scale)**2<(r+w*d.scale)**2;
+   if(disk(0,-.78,1.11)||disk(0,.64,1.07)||disk(0,1.53,.71))return true;
+   if(d.id!==1&&d.id!==9&&disk(.57*sin(d.head.rotation.y),2.53,d.id===3||d.id===11?1.12:.72))return true;
+   const len=d.id===9?5.8:3.36;
+   for(let q=.55;q<len;q+=.69)if(disk(-sin(d.tail.rotation.y)*q,-1.24-cos(d.tail.rotation.y)*q,.68-.41*q/len))return true;
+   return false;
+ }
+ function runsInto(x:number,z:number,r:number){
+   return beasts.some(d=>overlaps(d,x,z,r)&&(!overlaps(d,pos.x,pos.z,r)||
+     hypot(x-d.group.position.x,z-d.group.position.z)<=hypot(pos.x-d.group.position.x,pos.z-d.group.position.z)));
+ }
+ const afloat=()=>!walking&&car===rex&&height(pos.x,pos.z)<.26;
+ const floor=(x:number,z:number)=>!walking&&car===rex?Math.max(-1.06,height(x,z)):height(x,z);
  function clearSide(x:number,z:number){
-   return !blocked(x,z,.43)&&!beasts.some(d=>hypot(d.group.position.x-x,d.group.position.z-z)<d.scale*1.35+.6);
+   return !blocked(x,z,.43,true)&&!beasts.some(d=>overlaps(d,x,z,.52));
  }
  function stepOutside(){
    const base=walking?parked:pos,heading=walking?truckYaw:yaw;
@@ -455,20 +514,16 @@ export function buildValley(){
    }
  }
  function toggle(){
+   if(!walking&&car===rex&&shore(pos.x,pos.z)<1.07)return;
    if(!walking||distance()>5.5){stepOutside();return}
    walking=false;pos.copy(parked);yaw=truckYaw;speed=orbit=0;pitch=.23;
  }
  function canMove(x:number,z:number){
-   if(!walking)return !blocked(x,z);
+   if(!walking)return !blocked(x,z,1.94,true,car===rex)&&!runsInto(x,z,2.22);
    const dx=x-parked.x,dz=z-parked.z;
    const byTruck=Math.abs(dx*cos(truckYaw)-dz*sin(truckYaw))<2.22&&
      Math.abs(dx*sin(truckYaw)+dz*cos(truckYaw))<2.91;
-   if(byTruck||blocked(x,z,.43))return false;
-   return !beasts.some(d=>{
-     const p=d.group.position,r=1.07*d.scale+.47;
-     const dist=hypot(p.x-x,p.z-z);
-     return dist<r&&dist<hypot(p.x-pos.x,p.z-pos.z);
-   });
+   return !byTruck&&!blocked(x,z,.43,true)&&!runsInto(x,z,.46);
  }
  function choose(next:Truck){
    car.root.removeFromParent();car=next;land.add(car.root);
@@ -487,14 +542,17 @@ export function buildValley(){
  }
  function step(dt:number,drive:number,steer:number,brake:boolean){
    t+=dt;
-   speed=T.MathUtils.damp(speed,brake?0:drive*(walking?6:drive<0?12:29),walking?13:brake?10:drive?2:1.55,dt);
+   const wet=afloat(),mountain=radius(pos.x,pos.z)<57;
+   const grade=(floor(pos.x+sin(yaw),pos.z+cos(yaw))-floor(pos.x-sin(yaw),pos.z-cos(yaw)))*.5;
+   const pace=walking?6:wet?12:mountain?(pass(pos.x,pos.z)<6?16:10):drive<0?12:29;
+   speed=T.MathUtils.damp(speed,brake?0:drive*pace/(1+Math.max(0,drive*grade)*.84),walking?13:brake?10:wet?1.52:mountain?4:drive?2:1.55,dt);
    yaw-=steer*(walking?2.45:1.82)*dt*(!walking&&speed<-.6?-1:1);
    const x=pos.x+sin(yaw)*speed*dt,z=pos.z+cos(yaw)*speed*dt;
-   if(canMove(x,z))pos.set(x,height(x,z),z);
+   if(canMove(x,z))pos.set(x,floor(x,z),z);
    else if(Math.abs(x-pos.x)>.001&&canMove(x,pos.z)){
-     pos.set(x,height(x,pos.z),pos.z);speed*=.92;
+     pos.set(x,floor(x,pos.z),pos.z);speed*=.92;
    }else if(Math.abs(z-pos.z)>.001&&canMove(pos.x,z)){
-     pos.set(pos.x,height(pos.x,z),z);speed*=.92;
+     pos.set(pos.x,floor(pos.x,z),z);speed*=.92;
    }else speed=0;
    if(walking)stride+=speed*dt*1.89;else car.wheels.forEach(w=>w.rotation.x+=dt*speed/.88);
    for(const [i,d] of beasts.entries()){
@@ -502,15 +560,22 @@ export function buildValley(){
      d.group.visible=d.shadow.visible=dist<178;
      if(!d.group.visible)continue;
      const back=hypot(p.x-d.x,p.z-d.z)>24;
-     const avoid=dist<(walking?d.scale*1.42+1.5:9);
+     const avoid=dist<(walking?d.scale*1.42+1.5:4.7);
+     const oldYaw=d.yaw;
      const facing=avoid?Math.atan2(p.x-pos.x,p.z-pos.z):back?Math.atan2(d.x-p.x,d.z-p.z):d.yaw;
      const turn=Math.atan2(sin(facing-d.yaw),cos(facing-d.yaw));
      d.yaw+=dt*(d.turn>0?1.87:avoid||back?turn*1.38:.34*sin(.67*t+i));
      d.turn-=dt;
      const pace=(d.id===4?4.7:1.75)*(avoid?1.6:1);
      const nx=p.x+sin(d.yaw)*pace*dt,nz=p.z+cos(d.yaw)*pace*dt;
-     if(blocked(nx,nz,d.scale)||(walking&&hypot(nx-parked.x,nz-parked.z)<2.6+d.scale)||(walking&&hypot(nx-pos.x,nz-pos.z)<1.07*d.scale+.45&&hypot(nx-pos.x,nz-pos.z)<dist)){if(d.turn<=0)d.turn=1.53}
-     else{p.x=nx;p.z=nz;d.walk+=dt*pace*2.7/d.scale}
+     const hits=()=>overlaps(d,pos.x,pos.z,walking?.46:2.22)||(walking&&overlaps(d,parked.x,parked.z,2.22));
+     const px=p.x,pz=p.z;
+     p.x=nx;p.z=nz;
+     if(blocked(nx,nz,d.scale)||hits()){
+       p.x=px;p.z=pz;
+       if(hits())d.yaw=oldYaw;
+       if(d.turn<=0)d.turn=1.53;
+     }else d.walk+=dt*pace*2.7/d.scale;
    }
  }
  function render(renderer:T.WebGLRenderer){
@@ -521,11 +586,17 @@ export function buildValley(){
    }
    const cp=walking?parked:pos,cy=walking?truckYaw:yaw;
    const sx=sin(cy),sz=cos(cy);
-   const slope=(a:number,b:number)=>Math.atan2(height(cp.x+a,cp.z+b)-height(cp.x-a,cp.z-b),2*hypot(a,b));
+   const slope=(a:number,b:number)=>Math.atan2(floor(cp.x+a,cp.z+b)-floor(cp.x-a,cp.z-b),2*hypot(a,b));
    car.root.position.copy(cp);car.root.position.y+=.08;
    car.root.rotation.set(-slope(sx*1.52,sz*1.52),cy,slope(sz,-sx),"YXZ");
    contact.position.copy(car.root.position);contact.rotation.copy(car.root.rotation);
-   contact.visible=car===rex;
+   contact.visible=car===rex&&!afloat();
+   foam.visible=afloat()&&Math.abs(speed)>1;
+   if(afloat()){
+     car.root.position.y+=.072*sin(t*3.1);car.root.rotation.z+=.04*sin(t*2);
+     foam.position.set(pos.x,.33,pos.z);foam.rotation.y=yaw+(speed<0?pi:0);
+     foam.scale.z=.91+.09*sin(t*5);
+   }
    target.copy(pos);target.y+=walking?1.43:1.79;
    const a=yaw+orbit,arm=walking?4.65:9.4;
    lens.position.set(pos.x-sin(a)*arm,pos.y+(walking?1.89:2.32)+pitch*arm,pos.z-cos(a)*arm);
@@ -539,6 +610,13 @@ export function buildValley(){
    lens.position.y=Math.max(lens.position.y,1.52+height(lens.position.x,lens.position.z));
    // Aim above the horizon without lowering the camera into the ground.
    if(walking&&pitch<0)target.y+=-pitch*arm*1.55;
+   const rise=height(pos.x+sin(a)*6,pos.z+cos(a)*6)-pos.y;
+   if(radius(pos.x,pos.z)<66&&rise>0)target.y+=Math.min(4.5,rise*.82);
+   if(radius(pos.x,pos.z)<22){
+     const u=T.MathUtils.smoothstep(22-radius(pos.x,pos.z),0,5);
+     lens.position.y+=u*10.4;
+     target.y-=u*3.1;
+   }
    lens.lookAt(target);lens.aspect=innerWidth/innerHeight;lens.updateProjectionMatrix();
    for(const d of beasts){
      if(!d.group.visible)continue;
@@ -561,7 +639,7 @@ export function buildValley(){
      d.shadow.position.set(p.x,base+.145,p.z);d.shadow.rotation.y=d.yaw;
    }
    drops.forEach((m,i)=>{m.position.y=21-(i*7.26+t*15)%21;m.position.x=-82.91-m.position.y*.119});
-   plume.forEach((m,i)=>{const u=(i/11+t*.074)%1;m.position.set(51+27*u*u,51+u*52,164);m.scale.setScalar(7+u*21);m.material.opacity=.65*(1-u)});
+   plume.forEach((m,i)=>{const u=(i/11+t*.074)%1;m.position.set(34+31*u*u,39+u*53,159);m.scale.setScalar(7+u*21);m.material.opacity=.65*(1-u)});
    flow.value=t;exit.spin.rotation.z=t;
    renderer.render(land,lens);
  }
@@ -573,7 +651,7 @@ export function buildValley(){
    }
    return name;
  }
- return {enter,step,render,home,nearby,toggle,swap:()=>{if(!walking)choose(car===rex?normal:rex)},get walking(){return walking},get far(){return walking&&distance()>5.5},get meters(){return Math.round(distance())},
+ return {enter,step,render,home,nearby,toggle,get swimming(){return !walking&&car===rex&&shore(pos.x,pos.z)<1.07},get summit(){return radius(pos.x,pos.z)<22},swap:()=>{if(!walking&&shore(pos.x,pos.z)>=1.07)choose(car===rex?normal:rex)},get walking(){return walking},get far(){return walking&&distance()>5.5},get meters(){return Math.round(distance())},
    drag:(dx:number,dy:number)=>{if(walking)yaw-=dx;else orbit-=dx;pitch=T.MathUtils.clamp(pitch+dy,walking?-.78:0,.62)},
    get rex(){return car===rex},get speed(){return speed},get name(){return car.name}};
 }

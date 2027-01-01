@@ -95,7 +95,7 @@ export function showroom(
         hex(item.accent) +
         " 57%)";
       if (item.name === "PRISMA") dot.style.background="linear-gradient(120deg,#ff3a8b,#ffdd25,#22edc0,#795aff)";
-      btn.append(dot, item.name==="PRISMA"?"🌈 PRISMA":item.root.userData.kobold?"🍀 "+item.name:item===suv?"🚙 "+item.name:item.name);
+      btn.append(dot, ({"DRACHENBLITZ":"🐉 ","FEUERDRACHE":"🐲 ","FRANSK HOTDOG":"🌭 ","TACO LOCO":"🌮 "} as Record<string,string>)[item.name]||"", item.name==="PRISMA"?"🌈 PRISMA":item.root.userData.kobold?"🍀 "+item.name:item===suv?"🚙 "+item.name:item.name);
       if ("index" in item) {
         const label = document.createElement("small");
         label.textContent = [

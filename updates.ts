@@ -30,7 +30,7 @@ function show(text: string, ready = false) {
   later.textContent = ready ? "Später" : "OK";
 }
 if (requested === version)
-  show("Update installiert · Monster Wheels " + version + " · 👣 Zu Fuß durch die Urzeit · 🦕 Dinos mit Schuppen, neuen Köpfen und beweglichen Kiefern");
+  show("Update installiert · Monster Wheels " + version + " · 🦕 Dino-Safari zu Fuß · 🌊 REX schwimmt · 🌋 Vulkanfahrt · 🐉 🌭 🌮 Vier neue Fahrzeuge und neue Landschaften");
 function newer(v: string) {
   if (!/^\d+\.\d+\.\d+$/.test(v)) return false;
   const a = v.split(".").map(Number),

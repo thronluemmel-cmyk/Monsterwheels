@@ -1256,7 +1256,7 @@ header .wordmark {width:94px; margin:auto}
 #back .wordmark {width:88px}
 #loading .wordmark {width:min(65vw,360px)}
 #updateText .wordmark {display:inline-block;width:90px;vertical-align:middle}
-#list:is([data-tab="0"],[data-tab="1"]) {grid-template-rows:repeat(9,minmax(35px,1fr));min-height:0;overflow-y:auto;touch-action:pan-y}
+#list:is([data-tab="0"],[data-tab="1"]) {grid-template-rows:repeat(10,minmax(39px,1fr));min-height:0;overflow-y:auto;touch-action:pan-y}
 #list:is([data-tab="0"],[data-tab="1"]) * {touch-action:pan-y}
 @media (max-width:760px),(max-height:520px) {
   header .wordmark {width:70px}

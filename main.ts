@@ -97,7 +97,20 @@ const renderer = new T.WebGLRenderer({ antialias: true }),
   canvas = renderer.domElement;
 document.body.append(canvas);
 const camera = new T.PerspectiveCamera(62, 1, 0.06, 360);
-let quality = 0;
+let quality = 0,graphicsLost=false;
+canvas.addEventListener("webglcontextlost",event=>{
+ event.preventDefault();graphicsLost=true;
+ keys.clear();clearPad();
+ ui("loading").hidden=false;
+});
+canvas.addEventListener("webglcontextrestored",()=>{
+ quality=1;graphicsLost=false;resize();last=performance.now();
+ ui("loading").hidden=true;
+});
+document.addEventListener("visibilitychange",()=>{
+ if(document.hidden){keys.clear();clearPad();drag=-1}
+ last=performance.now();
+});
 function resize() {
   camera.aspect = innerWidth / innerHeight;
   const high =
@@ -106,7 +119,8 @@ function resize() {
   camera.updateProjectionMatrix();
   renderer.shadowMap.type = T.PCFSoftShadowMap;
   renderer.shadowMap.enabled = high;
-  renderer.setPixelRatio(Math.min(devicePixelRatio, high ? 1.6 : 1));
+  const budget=high?2900000:quality===1?780000:1250000;
+  renderer.setPixelRatio(Math.min(devicePixelRatio, high ? 1.6 : 1,Math.sqrt(budget/Math.max(1,innerWidth*innerHeight))));
   renderer.setSize(innerWidth, innerHeight);
   ui("quality").textContent = "Grafik · " + ["Auto", "Akku", "Hoch"][quality];
 }
@@ -559,9 +573,9 @@ function valleyFrame(dt:number){
    valley.step(delta,drive,steer,!!key("Space"));dt-=delta;
  }
  const species=valley.nearby();
- ui("zone").textContent=species?"🦕 "+species:"🌋 Urzeit";
+ ui("zone").textContent=valley.swimming?"🌊 REX schwimmt":valley.summit?"🌋 Kraterrand":species?"🦕 "+species:"🌋 Urzeit";
  ui("hike").textContent=!valley.walking?"👣 Aussteigen":valley.far?"📍 Zum Truck · "+valley.meters+" m":"🛻 Einsteigen";
- ui("swapRex").hidden=valley.walking;
+ ui("hike").hidden=valley.swimming;ui("swapRex").hidden=valley.walking||valley.swimming;
  ui("swapRex").textContent=valley.rex?"🛻 Monstertruck":"🦖 Dino-Truck";
  ui("valleySpeed").textContent=valley.walking?"👣 Zu Fuß":valley.name+" · "+Math.round(Math.abs(valley.speed)*3.6)+" km/h";
  motor(valley.walking?undefined:"v8",valley.speed,false,false);
@@ -2666,6 +2680,7 @@ presets.forEach(([name,girl,,,,paint,photo],i)=>{
 prepareStart().catch(()=>{ /* The regular draw path remains available. */ });
 let last = performance.now();
 function frame(now: number) {
+  if(graphicsLost||document.hidden){last=now;requestAnimationFrame(frame);return}
   if(loadingFrame){
     loadingFrame=false;
     last=now;

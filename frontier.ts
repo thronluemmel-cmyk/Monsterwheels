@@ -122,7 +122,14 @@ export function building(x:number,z:number,w:number,d:number,h:number,name:strin
  sign(east,name,x,h*.87,z+d/2+.3,Math.min(w*.9,21),2.1,0);
 }
 // Park roads include the verges. Keep the whole crown away from traffic.
+function onStreet(x:number,z:number,pad=0){
+ return streets.some(({axis,lo,hi,v})=>{
+   const along=v?z:x;
+   return along>=lo-9-pad&&along<=hi+9+pad&&Math.abs((v?x:z)-axis)<9+pad;
+ });
+}
 function clearForTrees(x:number,z:number){
+ if(onStreet(x,z,4))return false;
  if(x>550&&x<800&&z> -56&&z<166)return false;
  return !streets.some(({axis,lo,hi,v})=>{
   const along=v?z:x;
@@ -752,6 +759,7 @@ for(let i=0;i<8;i++){
  }
 }
 function detailBed(x:number,z:number){
+ if(onStreet(x,z,4))return;
  part(east,x,.36,z,7,.72,2.3,0x845447);
  for(let i=-2;i<=2;i++){
   part(east,x+i*1.33,.82,z,2.3,1.52,2,0x318e52,orb);
@@ -1094,7 +1102,7 @@ for(const z of [-70,170,395,620,845])for(let x=564;x<1200;x+=56){
 }
 
 // Ground contact for buildings and props, in one instanced pass.
-const pads=new T.InstancedMesh(new T.PlaneGeometry(1,1),shadow,256);
+const pads=new T.InstancedMesh(new T.PlaneGeometry(1,1),shadow,Math.max(512,annexBlocks.length+256));
 const pad=new T.Object3D();pad.rotation.x=-pi/2;
 let padCount=0;
 function contactPatch(x:number,z:number,w:number,d:number){
@@ -1520,6 +1528,7 @@ function bulbRow(x:number,y:number,z:number,n:number,space:number,c:number){
  for(let i=0;i<n;i++)detail(x+(i-(n-1)/2)*space,y,z,.22,.22,.19,i%2?ivory:c,lowBall);
 }
 function planter(x:number,z:number,c:number){
+ if(onStreet(x,z,2))return;
  contactPatch(x,z,5,4);
  detail(x,.32,z,3.3,.54,1.77,wood);
  detail(x,.62,z,3.47,.15,1.87,ivory);
@@ -1792,7 +1801,7 @@ function crystalBush(x:number,z:number,n:number){
 }
 for(const s of [-1,1]){
  for(let i=0;i<6;i++){
-  const x=674+s*(6.78+i*.49),z=539+i*5.2;
+  const x=674+s*(i>=4?14:6.78+i*.49),z=539+i*5.2;
   crystalBush(x,z,i);
   detail(x,1.87,z,.2,3.75,.2,plum);
   detail(x,3.9,z,1.15,1.71,1.15,ivory,spikeGeo);
@@ -1864,7 +1873,8 @@ for(let j=0;j<27;j++){
 for(let j=0;j<26;j++){
  const z=535+j*1.41;
  for(const d of [-1,1]){
-  const x=674+d*4.86;
+  const x=674+d*(z>558?12.4:4.86);
+  if(onStreet(x,z,1))continue;
   detail(x,.43,z,1.22,.95,1.57,0x287a68,lowBall);
   detail(x,.98,z,.59,.67,.63,fairyShades[j%4],lowBall);
  }
@@ -1904,10 +1914,67 @@ for(let i=0;i<10;i++)for(let j=0;j<7;j++){
  for(let k=0;k<6;k++)grove(x-43,z-34+12*k,i+j+k);
 }
 
+// Small groups share meshes rather than copying all their vertices for each plant.
+const scenery=new Map<string,{geo:T.BufferGeometry,items:[T.Matrix4,T.Color][]}>();
+function instance(geo:T.BufferGeometry,matrix:T.Matrix4,color:T.Color){
+ const a=matrix.elements;
+ const id=geo.uuid+":"+Math.floor(a[12]/135)+":"+Math.floor(a[14]/135);
+ if(!scenery.has(id))scenery.set(id,{geo,items:[]});
+ scenery.get(id)!.items.push([matrix.clone(),color]);
+}
+const heath=new T.DodecahedronGeometry(.5),woodland=new T.CylinderGeometry(.37,.5,1,7),hay=new T.CylinderGeometry(.5,.5,1,12).rotateX(pi/2);
+const dummy=new T.Object3D();
+function landscape(g:T.BufferGeometry,x:number,y:number,z:number,w:number,h:number,l:number,c:number,a=0){
+ if(onStreet(x,z,Math.max(w,l)*.57+.7))return;
+ dummy.position.set(x,y,z);dummy.scale.set(w,h,l);dummy.rotation.y=a;dummy.updateMatrix();
+ instance(g,dummy.matrix,new T.Color(c));
+}
+for(const [x,z,r] of [[504,68,22],[820,64,26],[902,248,23],[815,294,19],[504,370,19],[1170,104,26],[1173,690,21],[810,712,26],[575,510,21],[1246,240,31],[1249,512,32],[1250,767,37]]){
+ landscape(heath,x,-1,z,r*1.83,r*.59,r*1.75,0x679e44);
+ for(let j=0;j<18;j++){
+   const a=j*2.4,u=x+r*.89*Math.cos(a),v=z+r*.88*Math.sin(a);
+   landscape(heath,u,.98,v,4.4,3.8,4.17,j%4?0x38804b:0x797265,j);
+   if(j%3===0&&!onStreet(u,v,6)){
+     landscape(woodland,u,4,v,.94,9,.94,0x755036);
+     for(let k=0;k<4;k++)landscape(heath,u+Math.cos(k*1.57)*1.69,8+k*.54,v+Math.sin(k*1.57)*1.69,5.4,6,5.4,[0x326038,0x5ca047,0x86b443,0x549334][k],k);
+   }
+ }
+}
+for(const [x,z] of [[567,106],[904,129],[1170,52],[825,203],[1139,664],[910,776],[570,675],[1246,338],[1238,567]]){
+ for(let j=-9;j<=9;j++)landscape(heath,x+j*1.83,.11,z,2.52,1.26,36,j%2?0xd4ad4b:0xf1ce69);
+ for(let j=0;j<6;j++){
+   const u=x+Math.sin(j*47)*11,v=z+Math.cos(j*2.4)*12;
+   landscape(hay,u,1.53,v,3,3,3.44,0xd39844);
+   for(const s of [-1,1])landscape(hay,u,1.53,v+s*.96,3.08,3.08,.14,cream);
+ }
+}
+for(const {axis,lo,hi,v} of streets){
+ if((v?axis:hi)<485)continue;
+ for(let j=lo+9;j<hi-6;j+=17){
+   const side=Math.sin(j*12)>0?1:-1;
+   const x=v?axis+side*14:j,z=v?j:axis+side*14;
+   if(onStreet(x,z,4)||stops.some(([,a,b])=>Math.hypot(a-x,b-z)<42))continue;
+   for(let i=0;i<8;i++){
+     const a=x+Math.cos(i*2.4)*2,b=z+Math.sin(i*2.4)*2;
+     landscape(heath,a,.21,b,1.67,.88,1.59,0x41924e);
+     landscape(heath,a,.69,b,.57,.55,.57,[0xffd73e,0xff8166,0xffefe0,0xbe85ee][Math.floor(j+i) & 3]);
+   }
+ }
+}
+for(const [x,z] of [[568,36],[825,647],[1233,418]]){
+ landscape(woodland,x,3,z,7,6,7,0x936138);
+ landscape(woodland,x,6.1,z,10,.4,10,0xdeb680);
+ landscape(cone,x,10,z,12,4,12,0xbd5345);
+ for(let i=0;i<8;i++)landscape(woodland,x+4*Math.sin(i*pi/4),7.48,z+4*Math.cos(i*pi/4),.37,3,.37,0x614d39);
+}
+
 const cells=new Map<string,T.BufferGeometry[]>();
 for(const mesh of east.children.slice()){
  if(!(mesh instanceof T.Mesh)||mesh.material.map||mesh===courseMesh||mesh===flumeMesh)continue;
  mesh.updateMatrix();
+ if(mesh.geometry===orb||mesh.geometry===cyl||mesh.geometry===cone||mesh.geometry===lowBall){
+   instance(mesh.geometry,mesh.matrix,mesh.material.color);east.remove(mesh);continue;
+ }
  const geo:T.BufferGeometry=mesh.geometry.index?mesh.geometry.toNonIndexed():mesh.geometry.clone();
  geo.applyMatrix4(mesh.matrix);geo.deleteAttribute("uv");
  const count=geo.getAttribute("position").count, rgb=new Float32Array(count*3);
@@ -1955,3 +2022,11 @@ for(const list of cells.values()){
  const m=new T.Mesh(mergeGeometries(list),baked);m.receiveShadow=true;east.add(m);
 }
 cells.clear();
+
+const sharedScenery=new T.MeshStandardMaterial({roughness:.74,side:T.DoubleSide});
+for(const {geo,items} of scenery.values()){
+ const m=new T.InstancedMesh(geo,sharedScenery,items.length);
+ items.forEach(([a,c],i)=>{m.setMatrixAt(i,a);m.setColorAt(i,c)});
+ m.receiveShadow=true;east.add(m);
+}
+scenery.clear();
