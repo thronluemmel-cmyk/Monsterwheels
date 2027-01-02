@@ -10,7 +10,7 @@ const ball=new T.SphereGeometry(.5,12,8),cone=new T.ConeGeometry(.5,1,9),
  stone=new T.DodecahedronGeometry(.5),pole=new T.CylinderGeometry(.42,.54,1,9);
 const ivory=0xffefb4,ink=0x172734,orange=0xff7623,jade=0x239852;
 export const clock=timeMachine(scene,timeSite.z,true,timeSite.x);
-type Truck={name:string,root:T.Group,wheels:T.Group[]};
+
 function rexTruck(){
  const root=new T.Group(),wheels:T.Group[]=[];
  const {add:b,make}=kit();
@@ -238,7 +238,19 @@ export function buildValley(){
  grit.magFilter=T.LinearFilter;grit.minFilter=T.LinearMipmapLinearFilter;grit.generateMipmaps=true;grit.needsUpdate=true;
  const groundMat=new T.MeshStandardMaterial({map:grit,vertexColors:true,roughness:.97});
  const leaves=new T.MeshStandardMaterial({side:T.DoubleSide});
- const trees:{x:number,z:number,r:number}[]=[];
+ // Clear foliage between the chase camera and REX during a climb.
+ const focusDepth={value:0};
+ leaves.onBeforeCompile=shader=>{
+   shader.uniforms.focusDepth=focusDepth;
+   shader.fragmentShader="uniform float focusDepth;\n"+shader.fragmentShader.replace("#include <clipping_planes_fragment>",`#include <clipping_planes_fragment>
+     if(focusDepth>0. && vViewPosition.z<focusDepth+.36){
+       vec2 q=vViewPosition.xy/max(.1,vViewPosition.z);
+       float edge=length(q*vec2(2.4,1.9));
+       float noise=fract(dot(floor(gl_FragCoord.xy),vec2(.75488,.56984)));
+       if(noise>smoothstep(.74,1.16,edge))discard;
+     }`);
+ };
+ const trees:{x:number,z:number,r:number,h?:number}[]=[];
  const templates=new Map<T.BufferGeometry,Array<[T.Matrix4,number]>>();
  const tmp=new T.Object3D();
  function item(g:T.BufferGeometry,x:number,y:number,z:number,w:number,h:number,l:number,c:number,a=0,tilt=0){
@@ -282,7 +294,7 @@ export function buildValley(){
        if(tree){
          const w=big?1.83:1;
          item(pole,x,y+h*.45-.3,z,w,h+.7,w,0x604521);
-         trees.push({x,z,r:w*.51});
+         trees.push({x,z,r:w*.51,h});
          if(big){
            for(let k=0;k<4;k++){
              const a=k*1.57;
@@ -417,6 +429,68 @@ export function buildValley(){
    const m=new T.Mesh(stone,new T.MeshBasicMaterial({color:0x867976,transparent:true,opacity:.38,depthWrite:false}));
    land.add(m);return m;
  });
+ // Fixed ribbons follow the same terrain as the tyres. Advance the molten front in the shader.
+ const eruptionTime=()=>(t+68)%80;
+ const pulse={value:0},heat={value:0};
+ const molten=new T.ShaderMaterial({
+   uniforms:{age:pulse,heat},side:T.DoubleSide,transparent:true,
+   vertexShader:`varying vec2 v;
+   void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+   fragmentShader:`varying vec2 v;uniform float age,heat;
+   void main(){
+     float wave=sin(v.y*75.-age*4.+3.*sin(v.x*7.+v.y*19.));
+     float edge=abs(v.x*2.-1.)+.085*wave;
+     if(v.y>age*.098+.014*wave || edge>.98)discard;
+     float glow=(1.-smoothstep(.12,.98,edge))*(.77+.23*wave);
+     vec3 c=mix(vec3(.39,.025,.006),vec3(1.,.26,.012),smoothstep(.01,.45,glow));
+     gl_FragColor=vec4(mix(c,vec3(1.,.91,.25),smoothstep(.55,1.,glow)),heat);
+     #include <colorspace_fragment>
+   }`
+ });
+ const rivers=groupLava();
+ function groupLava(){
+   const g=new T.Group();
+   for(let j=0;j<7;j++){
+     const shape=new T.PlaneGeometry(1,1,6,92),verts=shape.attributes.position;
+     for(let i=0;i<verts.count;i++){
+       const u=shape.attributes.uv.getX(i),v=shape.attributes.uv.getY(i);
+       const r=10.4+v*(41+4*sin(j*12)),a=j*tau/7+.105*sin(v*8+j)+.046*sin(v*19)+
+         (u-.5)*(3.6+1.6*sin(v*26+j))/r;
+       const x=34+r*sin(a),z=159-r*cos(a);
+       verts.setXYZ(i,x,Math.max(35.81*(1-T.MathUtils.smoothstep(r,12,16)),height(x,z))+.29,z);
+     }
+     g.add(new T.Mesh(shape,molten));
+   }
+   land.add(g);return g;
+ }
+ const sparks=new T.InstancedMesh(stone,new T.MeshBasicMaterial(),108);
+ sparks.frustumCulled=false;land.add(sparks);
+ const fleck=new T.Object3D();
+ for(let i=0;i<sparks.count;i++)sparks.setColorAt(i,new T.Color([0xff3605,0xff9500,0xffef75][i%3]));
+ function erupt(){
+   const age=eruptionTime();
+   pulse.value=age;heat.value=1-T.MathUtils.smoothstep(age,16,22);
+   const blast=T.MathUtils.smoothstep(age,0,1.6)*(1-T.MathUtils.smoothstep(age,10,16));
+   rivers.visible=age<22;sparks.visible=blast>0;
+   lava.position.y=35.8+3.46*blast;
+   if(sparks.visible){
+     for(let i=0;i<sparks.count;i++){
+       const f=(age*(.34+.16*sin(i*8)**2)+i*.618)%1,angle=i*2.4;
+       const r=(3+f*(7+12*sin(i*13)**2))*blast;
+       fleck.position.set(34+sin(angle)*r,39+blast*4*f*(1-f)*(10+26*cos(i*4)**2),159+cos(angle)*r);
+       fleck.scale.setScalar(blast*(.45+1.71*sin(i)**2));
+       fleck.rotation.set(age*3,i,angle+age);fleck.updateMatrix();sparks.setMatrixAt(i,fleck.matrix);
+     }
+     sparks.instanceMatrix.needsUpdate=true;
+   }
+   plume.forEach((m,i)=>{
+     const u=(i/11+t*.074)%1;
+     m.position.set(34+31*u*u+blast*sin(i*4)*6,39+u*(53+blast*27),159+blast*cos(i)*5);
+     m.scale.setScalar((6+u*21)*(1+blast*.64));
+     m.material.color.setRGB(.24-.18*blast,.19-.14*blast,.18-.13*blast);
+     m.material.opacity=(.54+blast*.38)*(1-u);
+   });
+ }
  // Index trunks and boulders once for local collision checks.
  const cells=new Map<number,typeof trees>();
  const cell=(n:number)=>Math.floor(n/16);
@@ -454,8 +528,9 @@ export function buildValley(){
    model.group.position.set(x,height(x,z)+2*scale,z);
    return {...model,id,scale,shadow:shade(4*scale,8*scale),yaw:i<3?pi+(i%2?-.4:.62):rnd()*tau,turn:0,walk:rnd()*6,x,z};
  });
- const rex=rexTruck(),pos=new T.Vector3(),target=new T.Vector3(),contact=shade(5.1,6.83);
- let normal:Truck,car=rex,yaw=0,speed=0,orbit=0,pitch=.23,t=0;
+ const car=rexTruck(),pos=new T.Vector3(),target=new T.Vector3(),contact=shade(5.1,6.83);
+ land.add(car.root);
+ let yaw=0,speed=0,orbit=0,pitch=.23,t=0;
  let walker:ReturnType<typeof valleyWalker>,walking=false,stride=0,truckYaw=0;
  const parked=new T.Vector3();
  const distance=()=>hypot(pos.x-parked.x,pos.z-parked.z);
@@ -475,8 +550,8 @@ export function buildValley(){
    return beasts.some(d=>overlaps(d,x,z,r)&&(!overlaps(d,pos.x,pos.z,r)||
      hypot(x-d.group.position.x,z-d.group.position.z)<=hypot(pos.x-d.group.position.x,pos.z-d.group.position.z)));
  }
- const afloat=()=>!walking&&car===rex&&height(pos.x,pos.z)<.26;
- const floor=(x:number,z:number)=>!walking&&car===rex?Math.max(-1.06,height(x,z)):height(x,z);
+ const afloat=()=>!walking&&height(pos.x,pos.z)<.26;
+ const floor=(x:number,z:number)=>!walking?Math.max(-1.06,height(x,z)):height(x,z);
  function clearSide(x:number,z:number){
    return !blocked(x,z,.43,true)&&!beasts.some(d=>overlaps(d,x,z,.52));
  }
@@ -492,34 +567,58 @@ export function buildValley(){
    }
  }
  function toggle(){
-   if(!walking&&car===rex&&shore(pos.x,pos.z)<1.07)return;
+   if(climbing)return;
+   if(!walking&&shore(pos.x,pos.z)<1.07)return;
    if(!walking||distance()>5.5){stepOutside();return}
    walking=false;pos.copy(parked);yaw=truckYaw;speed=orbit=0;pitch=.23;
  }
  function canMove(x:number,z:number){
-   if(!walking)return !blocked(x,z,1.94,true,car===rex)&&!runsInto(x,z,2.22);
+   if(!walking)return !blocked(x,z,1.94,true,true)&&!runsInto(x,z,2.22);
    const dx=x-parked.x,dz=z-parked.z;
    const byTruck=Math.abs(dx*cos(truckYaw)-dz*sin(truckYaw))<2.22&&
      Math.abs(dx*sin(truckYaw)+dz*cos(truckYaw))<2.91;
    return !byTruck&&!blocked(x,z,.43,true)&&!runsInto(x,z,.46);
  }
- function choose(next:Truck){
-   car.root.removeFromParent();car=next;land.add(car.root);
+ let climbing: {base:T.Vector3, angle:number, gap:number, top:number, lift:number, down:boolean}|undefined;
+ function trunk(){
+   if(walking||shore(pos.x,pos.z)<1.07)return;
+   let best,nearest=2.85;
+   for(const o of closeTrees(pos.x,pos.z)||[]){
+     if(!o.h)continue;
+     const gap=hypot(o.x-pos.x,o.z-pos.z)-o.r;
+     if(gap<nearest){nearest=gap;best=o}
+   }
+   return best;
+ }
+ function climb(){
+   if(climbing){climbing.down=true;return}
+   const tree=trunk();
+   if(!tree?.h)return;
+   const angle=Math.atan2(tree.x-pos.x,tree.z-pos.z);
+   climbing={base:pos.clone(),angle,gap:hypot(tree.x-pos.x,tree.z-pos.z)-tree.r,
+     top:Math.max(3,tree.h-3.5),lift:0,down:false};
+   speed=orbit=0;yaw=angle;
  }
  function home(){
-   walking=false;pos.set(0,height(0,-46),-46);speed=yaw=orbit=0;pitch=.23;
+   climbing=undefined;walking=false;pos.set(0,height(0,-46),-46);speed=yaw=orbit=0;pitch=.23;
  }
- function enter(truck:Truck){
-   if(normal)normal.root.removeFromParent();
+ function enter(){
    if(walker)walker.root.removeFromParent();
    walker=valleyWalker();walker.root.visible=false;land.add(walker.root);
-   const root=truck.root.clone();
-   normal={root,name:truck.name,wheels:truck.wheels.map(w=>root.children[truck.root.children.indexOf(w)] as T.Group)};
-   root.visible=true;
-   choose(normal);home();
+   home();
  }
  function step(dt:number,drive:number,steer:number,brake:boolean){
    t+=dt;
+   if(climbing){
+     const c=climbing;
+     if(drive<-.25)c.down=true;
+     const before=c.lift;
+     c.lift=T.MathUtils.clamp(before+(c.down?-5:5)*dt,0,c.top);
+     speed=(c.lift-before)/dt;
+     const reach=(c.gap-.14)*T.MathUtils.smoothstep(c.lift,0,2.7);
+     pos.copy(c.base);pos.y+=c.lift;pos.x+=sin(yaw)*reach;pos.z+=cos(yaw)*reach;
+     if(c.down&&c.lift===0){climbing=undefined;speed=orbit=0}
+   }else{
    const wet=afloat(),mountain=radius(pos.x,pos.z)<57;
    const grade=(floor(pos.x+sin(yaw),pos.z+cos(yaw))-floor(pos.x-sin(yaw),pos.z-cos(yaw)))*.5;
    const pace=walking?6:wet?12:mountain?(pass(pos.x,pos.z)<6?16:10):drive<0?12:29;
@@ -532,6 +631,7 @@ export function buildValley(){
    }else if(Math.abs(z-pos.z)>.001&&canMove(pos.x,z)){
      pos.set(pos.x,floor(pos.x,z),z);speed*=.92;
    }else speed=0;
+   }
    if(walking)stride+=speed*dt*1.89;else car.wheels.forEach(w=>w.rotation.x+=dt*speed/.88);
    for(const [i,d] of beasts.entries()){
      const p=d.group.position,dist=hypot(pos.x-p.x,pos.z-p.z);
@@ -567,8 +667,13 @@ export function buildValley(){
    const slope=(a:number,b:number)=>Math.atan2(floor(cp.x+a,cp.z+b)-floor(cp.x-a,cp.z-b),2*hypot(a,b));
    car.root.position.copy(cp);car.root.position.y+=.08;
    car.root.rotation.set(-slope(sx*1.52,sz*1.52),cy,slope(sz,-sx),"YXZ");
+   if(climbing){
+     const f=T.MathUtils.smoothstep(climbing.lift,0,2.7);
+     car.root.rotation.x=T.MathUtils.lerp(car.root.rotation.x,-pi/2,f);
+     car.root.rotation.z*=1-f;
+   }
    contact.position.copy(car.root.position);contact.rotation.copy(car.root.rotation);
-   contact.visible=car===rex&&!afloat();
+   contact.visible=!climbing&&!afloat();
    foam.visible=afloat()&&Math.abs(speed)>1;
    if(afloat()){
      car.root.position.y+=.072*sin(t*3.1);car.root.rotation.z+=.04*sin(t*2);
@@ -576,8 +681,12 @@ export function buildValley(){
      foam.scale.z=.91+.09*sin(t*5);
    }
    target.copy(pos);target.y+=walking?1.43:1.79;
-   const a=yaw+orbit,arm=walking?4.65:9.4;
+   const a=yaw+orbit+(climbing?1.04*T.MathUtils.smoothstep(climbing.lift,0,2.7):0),arm=walking?4.65:9.4;
    lens.position.set(pos.x-sin(a)*arm,pos.y+(walking?1.89:2.32)+pitch*arm,pos.z-cos(a)*arm);
+   if(climbing){
+     target.y=pos.y+.6;
+     lens.position.y=pos.y+.35+Math.max(0,pitch-.2)*arm;
+   }
    // Shorten the boom when a trunk or cliff blocks the chase camera.
    for(let j=3;j<=10;j++){
      const x=pos.x+(lens.position.x-pos.x)*j/10,z=pos.z+(lens.position.z-pos.z)*j/10;
@@ -587,7 +696,7 @@ export function buildValley(){
    }
    lens.position.y=Math.max(lens.position.y,1.52+height(lens.position.x,lens.position.z));
    // Aim above the horizon without lowering the camera into the ground.
-   if(walking&&pitch<0)target.y+=-pitch*arm*1.55;
+   if(pitch<0&&!climbing)target.y+=-pitch*arm*1.55;
    const rise=height(pos.x+sin(a)*6,pos.z+cos(a)*6)-pos.y;
    if(radius(pos.x,pos.z)<66&&rise>0)target.y+=Math.min(4.5,rise*.82);
    if(radius(pos.x,pos.z)<22){
@@ -595,6 +704,7 @@ export function buildValley(){
      lens.position.y+=u*10.4;
      target.y-=u*3.1;
    }
+   focusDepth.value=climbing?lens.position.distanceTo(target):0;
    lens.lookAt(target);lens.aspect=innerWidth/innerHeight;lens.updateProjectionMatrix();
    for(const d of beasts){
      if(!d.group.visible)continue;
@@ -617,7 +727,7 @@ export function buildValley(){
      d.shadow.position.set(p.x,base+.145,p.z);d.shadow.rotation.y=d.yaw;
    }
    drops.forEach((m,i)=>{m.position.y=21-(i*7.26+t*15)%21;m.position.x=-82.91-m.position.y*.119});
-   plume.forEach((m,i)=>{const u=(i/11+t*.074)%1;m.position.set(34+31*u*u,39+u*53,159);m.scale.setScalar(7+u*21);m.material.opacity=.65*(1-u)});
+   erupt();
    flow.value=t;exit.update(t,pos);
    renderer.render(land,lens);
  }
@@ -629,7 +739,7 @@ export function buildValley(){
    }
    return name;
  }
- return {enter,step,render,home,nearby,toggle,get swimming(){return !walking&&car===rex&&shore(pos.x,pos.z)<1.07},get summit(){return radius(pos.x,pos.z)<22},swap:()=>{if(!walking&&shore(pos.x,pos.z)>=1.07)choose(car===rex?normal:rex)},get walking(){return walking},get far(){return walking&&distance()>5.5},get meters(){return Math.round(distance())},
-   drag:(dx:number,dy:number)=>{if(walking)yaw-=dx;else orbit-=dx;pitch=T.MathUtils.clamp(pitch+dy,walking?-.78:0,.62)},
-   get rex(){return car===rex},get speed(){return speed},get name(){return car.name}};
+ return {enter,step,render,home,nearby,toggle,get swimming(){return !walking&&shore(pos.x,pos.z)<1.07},get summit(){return radius(pos.x,pos.z)<22},climb,get canClimb(){return !!climbing||!!trunk()},get climbing(){return !!climbing},get erupting(){return eruptionTime()<18},get walking(){return walking},get far(){return walking&&distance()>5.5},get meters(){return Math.round(distance())},
+   drag:(dx:number,dy:number)=>{if(walking)yaw-=dx;else orbit-=dx;pitch=T.MathUtils.clamp(pitch+dy,walking?-.78:-.39,.62)},
+   get speed(){return speed},get name(){return car.name}};
 }

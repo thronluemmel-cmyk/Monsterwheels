@@ -1,3 +1,7 @@
+# Monster Wheels · 0.45.0
+
+In der Dino-Welt fährt nur REX. Am Stamm auf 🌳 Klettern tippen, zum Absteigen ⬇️ oder Rückwärtsgang nutzen. Der Vulkan bricht regelmäßig aus. Am Feenbaum einzelne Feen markieren und die Auswahl bestätigen.
+
 # Monster Wheels · 0.44.0
 
 Großbaustelle mit automatischem Baustellenverkehr, Baukolonnen und Etagenbau. Der Bauhof bleibt zum Selberbauen. Flughafen und Campingplatz entfallen.

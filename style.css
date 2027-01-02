@@ -1418,11 +1418,13 @@ body.prehistoric #valleyControls{
  background:#102a31eb;border:2px solid #6be6d6
 }
 #valleyControls button{pointer-events:auto;min-height:44px;touch-action:manipulation}
-#valleyControls #swapRex{background:#ffad33;color:#11292c;border-color:#ffe295}
+#valleyControls #climbTree{background:#ffad33;color:#11292c;border-color:#ffe295}
 #valleySpeed{border:0}
 @media(max-width:540px){#valleySpeed{display:none}#valleyControls button{padding:6px}}
-body.prehistoric #hike{background:#246538;border-color:#abef82} #swapRex[hidden]{display:none!important}
+body.prehistoric #hike{background:#246538;border-color:#abef82} #climbTree[hidden]{display:none!important}
 #showroom.bikeShop #list{grid-template-columns:1fr;grid-template-rows:repeat(5,minmax(39px,1fr));min-height:0;overflow:auto;touch-action:pan-y}
 #showroom.bikeShop #list button{touch-action:pan-y;font-weight:800}
 #showroom.bikeShop #tabs{padding-right:52px}
 #showroom.bikeShop #tabs button{font-size:clamp(10px,2.4vw,16px);min-width:0;padding:7px 5px}
+#panel .fairyGrid button[aria-pressed=true]{box-shadow:inset 0 0 0 2px #fff5a6;color:#fffaaf}
+#panel .takeFairies{background:#176443;border:2px solid #96f5ad;min-height:44px}

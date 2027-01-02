@@ -44,8 +44,13 @@ const names=["Rosa","Luna","Sunny","Minze","Iris","Ruby","Perla","Sky","Flora","
 const colors=["#ff3994","#9865ff","#ffbd09","#1bdbb3","#3574ff","#ff394f","#f4edff","#4fd6ff","#8fe933","#ff7935"];
 const key="monster-wheels.fairy";
 const all=names.length;
-let chosen=-1,last=0;
-try{const saved=localStorage.getItem(key);chosen=saved==="*"?all:names.indexOf(saved||"")}catch{}
+const chosen=new Set<number>();
+let last=0;
+try{
+ const saved=localStorage.getItem(key)||"";
+ const list=saved.split(",");
+ names.forEach((name,i)=>{if(saved==="*"||list.includes(name))chosen.add(i)});
+}catch{}
 function star(c:CanvasRenderingContext2D,x:number,y:number,r:number){
  c.beginPath();c.moveTo(x,y-r);
  for(let j=0;j<4;j++){
@@ -140,40 +145,47 @@ ctx.fillStyle=glow;ctx.fillRect(0,0,64,64);star(ctx,32,32,31);
 const dust=new T.Points(geo,new T.PointsMaterial({map:new T.CanvasTexture(fleck),vertexColors:true,transparent:true,depthWrite:false,size:.165}));
 dust.frustumCulled=false;dust.visible=false;dust.renderOrder=1;scene.add(dust);
 export function fairyMenu(panel:HTMLElement,close:()=>void){
- function select(i:number){
-  chosen=i;last=0;
-  try{localStorage.setItem(key,i===all?"*":names[i]||"")}catch{}
-  close();
- }
  const grid=document.createElement("div");grid.className="fairyGrid";
- fairies.forEach(({pic},i)=>{
+ const draft=new Set(chosen);
+ const buttons=fairies.map(({pic},i)=>{
   const b=document.createElement("button");
-  b.style.setProperty("--fairy",colors[i]);b.setAttribute("aria-pressed",String(chosen===i));
-  b.append(pic,(chosen===i?"✓ ":"")+names[i]);b.onclick=()=>select(i);grid.append(b);
+  b.style.setProperty("--fairy",colors[i]);
+  b.append(pic,names[i]);
+  b.onclick=()=>{if(draft.has(i))draft.delete(i);else draft.add(i);refresh()};
+  grid.append(b);return b;
  });
- const group=document.createElement("button");
- group.className="fairyAll";group.setAttribute("aria-pressed",String(chosen===all));
+ const group=document.createElement("button"),done=document.createElement("button");
+ group.className="fairyAll";done.className="takeFairies";
  const strip=document.createElement("canvas");strip.width=704;strip.height=108;
  const ctx=strip.getContext("2d")!;
  fairies.forEach(({pic},i)=>ctx.drawImage(pic,i*66,0,108,108));
- group.append(strip,chosen===all?"✓ Alle 10":"Alle 10");
- group.onclick=()=>select(all);
- panel.append(group,grid);
- if(chosen>=0){
-  const home=document.createElement("button");home.textContent=chosen===all?"🌳 Alle bleiben am Baum":"🌳 "+names[chosen]+" bleibt am Baum";
-  home.onclick=()=>select(-1);panel.append(home);
+ group.append(strip,"Alle 10");
+ function refresh(){
+  buttons.forEach((b,i)=>{
+   b.setAttribute("aria-pressed",String(draft.has(i)));
+   b.lastChild!.textContent=(draft.has(i)?"✓ ":"")+names[i];
+  });
+  group.setAttribute("aria-pressed",String(draft.size===all));
+  group.lastChild!.textContent=draft.size===all?"✕ Alle abwählen":"Alle 10";
+  done.textContent=draft.size?"✅ "+draft.size+(draft.size===1?" Fee":" Feen")+" mitnehmen":"🌳 Alle am Baum lassen";
  }
- panel.scrollTop=0;
+ group.onclick=()=>{if(draft.size===all)draft.clear();else names.forEach((_,i)=>draft.add(i));refresh()};
+ done.onclick=()=>{
+  chosen.clear();draft.forEach(i=>chosen.add(i));last=0;
+  try{localStorage.setItem(key,chosen.size===all?"*":names.filter((_,i)=>chosen.has(i)).join(","))}catch{}
+  close();
+ };
+ refresh();panel.append(group,grid,done);panel.scrollTop=0;
 }
 const aim=new T.Vector3(),previous=new T.Vector3();
 export function fairyFrame(t:number,p:T.Vector3,heading:number,reach:number,height:number){
- const near=Math.hypot(p.x-treeX,p.z-treeZ)<95, flock=chosen===all;
+ const near=Math.hypot(p.x-treeX,p.z-treeZ)<95, flock=chosen.size>1;
  grove.visible=near;
  const dt=t-last,reset=!last||dt>.35||dt<0||previous.distanceToSquared(p)>100;
  const sn=Math.sin(heading),cs=Math.cos(heading);
  let n=0;
  fairies.forEach(({sprite,wing,offset,tint},i)=>{
-  const follows=flock||i===chosen;
+  const follows=chosen.has(i);
   wing.visible=sprite.visible=near||follows;
   if(!sprite.visible)return;
   const phase=t*2.7+i*2.4;

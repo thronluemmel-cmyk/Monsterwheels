@@ -522,7 +522,7 @@ function jumpTime(){
  if(prehistoric||!byTimeGate()||mount||boating||trip.outing||race.phase)return;
  clearTimeInput();
  valley??=buildValley();
- valley.enter(active?.truck?active:fleet[0]);
+ valley.enter();
  prehistoric=true;document.body.classList.add("prehistoric");
 }
 function returnNow(){
@@ -530,7 +530,7 @@ function returnNow(){
 }
 ui("present").onclick=returnNow;
 ui("hike").onclick=()=>valley?.toggle();
-ui("swapRex").onclick=()=>valley?.swap();
+ui("climbTree").onclick=()=>valley?.climb();
 ui("valleyHome").onclick=()=>valley?.home();
 function valleyFrame(dt:number){
  if(!valley)return;
@@ -541,10 +541,11 @@ function valleyFrame(dt:number){
    valley.step(delta,drive,steer,!!key("Space"));dt-=delta;
  }
  const species=valley.nearby();
- ui("zone").textContent=valley.swimming?"🌊 REX schwimmt":valley.summit?"🌋 Kraterrand":species?"🦕 "+species:"🌋 Urzeit";
+ ui("zone").textContent=valley.climbing?"🌳 REX klettert":valley.erupting?"🌋 Vulkanausbruch!":valley.swimming?"🌊 REX schwimmt":valley.summit?"🌋 Kraterrand":species?"🦕 "+species:"🌋 Urzeit";
  ui("hike").textContent=!valley.walking?"👣 Aussteigen":valley.far?"📍 Zum Truck · "+valley.meters+" m":"🛻 Einsteigen";
- ui("hike").hidden=valley.swimming;ui("swapRex").hidden=valley.walking||valley.swimming;
- ui("swapRex").textContent=valley.rex?"🛻 Monstertruck":"🦖 Dino-Truck";
+ ui("hike").hidden=valley.swimming||valley.climbing;
+ ui("climbTree").hidden=!valley.canClimb;
+ ui("climbTree").textContent=valley.climbing?"⬇️ Runter":"🌳 Klettern";
  ui("valleySpeed").textContent=valley.walking?"👣 Zu Fuß":valley.name+" · "+Math.round(Math.abs(valley.speed)*3.6)+" km/h";
  motor(valley.walking?undefined:"v8",valley.speed,false,false);
  valley.render(renderer);
@@ -1648,7 +1649,7 @@ window.onkeydown = (e) => {
   if(prehistoric){
     if(e.code==="Escape")returnNow();
     else if(e.code==="KeyE"&&!e.repeat)valley?.toggle();
-    else if(e.code==="KeyM"&&!e.repeat)valley?.swap();
+    else if(e.code==="KeyM"&&!e.repeat)valley?.climb();
     else if(e.code==="KeyR")valley?.home();
     else keys.add(e.code);
     e.preventDefault();return;
