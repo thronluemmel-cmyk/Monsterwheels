@@ -448,6 +448,10 @@ function enterTrackTruck(x:number,z:number){
 function startOuting(id:string){
  closePanel();speed=0;clearPad();first=false;ui("view").textContent="Ich-Sicht";sendDogHome();trip.beginRide(id,active)
 }
+function finishOuting(){
+ if(trip.outing==="Tauchen"){keys.clear();clearPad();vy=0}
+ trip.endRide();heading=trip.rideYaw;speed=0;
+}
 function outingMenu(title:string,list:string[]){
  popup(title);for(const n of list)option((n==="Riesenrad"?"🎡 ":n==="Achterbahn"?"🎢 ":"🌊 ")+n,()=>startOuting(n));option("Zurück",closePanel)
 }
@@ -557,7 +561,8 @@ function activity(){
  const vehicle=active,foot=!vehicle&&!mount&&!boating;
  const slow=Math.abs(speed)<1.5;
  const east=park.docks[1];
- if(trip.outing)show(trip.outing==="Tauchen"?"⚓ Zum Hafen":"■ "+trip.outing+" beenden",()=>{trip.endRide();heading=trip.rideYaw;speed=0});
+ if(trip.outing)show(trip.outing==="Tauchen"?(reef()?"⬆️ Auftauchen":"⚓ Zum Hafen"):"■ "+trip.outing+" beenden",finishOuting);
+ else if(afloat()&&!race.phase)show("🤿 Tauchen",()=>startOuting("Tauchen"));
  else if(boating){
   if(fish.tackle.visible)show(fish.result?"🐟 "+fish.result+"! · Weiter ›":fish.bites()?"👆 Figur antippen!":"🎣 Einholen",()=>{
    if(fish.bites())fish.hook();else fish.tackle.visible=false;
@@ -643,7 +648,7 @@ function activity(){
 }
 function adventureView(p:T.Vector3){
  if(trip.outing){
-  if(trip.outing==="Tauchen")sea.view(park.sub,camera,trip.rideYaw,performance.now()/1000,first);else trip.rideCamera(camera);
+  if(trip.outing==="Tauchen")sea.view(trip.diveModel,camera,trip.rideYaw,performance.now()/1000,first);else trip.rideCamera(camera);
   ui("action").hidden=ui("interact").hidden=ui("visit").hidden=true;
   ui("flight").hidden=trip.outing!=="Tauchen";
   if(trip.outing==="Tauchen"){ui("rise").textContent="↑ Hoch";ui("lower").textContent="↓ Tief";ui("speed").textContent=sea.sonar(p,trip.rideYaw)}
@@ -1663,7 +1668,7 @@ window.onkeydown = (e) => {
   if(!menu.open&&!e.repeat){
     if(e.code==="KeyE"&&!extra.hidden&&!trip.outing&&!mount&&!nearby()&&!active&&/^(🏍|🚧|⛺|🚡|⛷|🌭|🔥|🧚)/.test(specialText)){specialAction();return;}
     if(e.code==="KeyE"&&!trip.outing&&!extra.hidden&&(active||!nearby())&&/^(🏍|🤿|⛴|🛻|🌈 Wolken-Truck)/.test(specialText)){specialAction();return}
-    if(e.code==="Escape"&&trip.outing){trip.endRide();heading=trip.rideYaw;speed=0;return;}
+    if(trip.outing&&(e.code==="Escape"||(e.code==="KeyE"&&trip.outing==="Tauchen"&&reef()))){finishOuting();return;}
     if(e.code==="KeyE"&&!active&&!mount&&!boating&&!trip.outing&&
        (near(626,334,16)||near(761,336,12)||near(709,253,26))){
       startOuting(near(626,334,16)?"Achterbahn":near(761,336,12)?"Wildwasser":"Riesenrad");return;
@@ -2359,7 +2364,7 @@ function draw() {
   if(trip.outing==="Tauchen"){
     document.querySelector("footer")!.textContent="WASD · Fahren und lenken   /   Leertaste · Hoch   /   F · Tief   /   C · Cockpit";
     ui("meters").hidden=true;
-    adventureView(park.sub.position);
+    adventureView(trip.diveModel.position);
     renderer.render(sea.ocean,camera);
     return;
   }

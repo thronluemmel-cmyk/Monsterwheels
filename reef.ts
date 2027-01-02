@@ -212,8 +212,13 @@ export function fitSub(sub:T.Group){
  light.position.set(2.6,-.6,0);light.target.position.set(15,-7,0);sub.add(light,light.target);
  light.visible=false;
 }
+export function release(sub:T.Group){
+ light.visible=false;
+ sub.add(light,light.target);
+}
 export function launch(sub:T.Group){
  if(!initialized){build();initialized=true}
+ sub.add(light,light.target);
  ocean.add(sub);sub.position.set(0,-90,-16);sub.rotation.set(0,-pi/2,0);
  velocity=vertical=found=0;light.visible=true;
  gems.forEach(g=>g.visible=true);

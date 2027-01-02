@@ -1,3 +1,7 @@
+# Monster Wheels · 0.46.0
+
+Der blaue Monstertruck REEF kann im See tauchen. Unter Wasser stehen die Steuerung und die Schatzsuche des U-Boots zur Verfügung. Beim Auftauchen schwimmt REEF wieder an der Einstiegsstelle.
+
 # Monster Wheels · 0.45.0
 
 In der Dino-Welt fährt nur REX. Am Stamm auf 🌳 Klettern tippen, zum Absteigen ⬇️ oder Rückwärtsgang nutzen. Der Vulkan bricht regelmäßig aus. Am Feenbaum einzelne Feen markieren und die Auswahl bestätigen.

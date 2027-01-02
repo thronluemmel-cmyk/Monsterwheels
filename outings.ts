@@ -4,7 +4,7 @@ import * as sea from "./reef";
 import * as T from "three";
 import {group,line,V,orb,tow,bus,trash,tools,stationCar,cart,sub,standby,ferry,docks,wheelSeat,wheelTime,rides,red,blue,wood,mint,yellow,colors,type Car} from "./frontier";
 import {part,scene,sign,pi,glass,black,white,steel,deckAt,clamp} from "./world";
-import {patrol,engine,ambulance,fleet,hero,extras,riderPose,horse} from "./models";
+import {patrol,engine,ambulance,fleet,hero,extras,riderPose,horse,shadow} from "./models";
 
 export const dragons=[0x29b972,0xb94135,0x765ae5].map((c,i)=>{
  const dragon=horse(2,["Smaragd","Glut","Nebel"][i],c,0x233d46,yellow,red);
@@ -51,6 +51,31 @@ export function enterTrack(car:Car,speed:number){
  origin.set(arena?677:796,0,arena?115:544);
  return true;
 }
+// REEF stays at its lake coordinates. Only its visual copy enters the separate dive scene.
+const reefRig=new T.Group();
+export let diveModel=sub;
+function launchDive(car?:Car){
+ diveModel=sub;
+ if(car?.name==="REEF"){
+  const body=car.root.clone();
+  body.visible=true;body.position.set(0,-1.46,0);body.rotation.set(0,pi/2,0);
+  for(const child of body.children)if(child instanceof T.Mesh&&child.material===shadow)child.visible=false;
+  reefRig.add(body);diveModel=reefRig;
+ }
+ sea.launch(diveModel);
+ if(diveModel===sub)owner.position.copy(sub.position);
+ rideYaw=0;
+}
+function recoverDive(){
+ sea.release(sub);
+ if(diveModel===reefRig){
+  reefRig.removeFromParent();reefRig.clear();diveModel=sub;
+  if(vehicle)vehicle.yaw=rideYaw;
+ }else{
+  rideYaw=-1.87;owner.rotation.y=rideYaw;
+  scene.add(sub);sub.position.set(docks[1]+1,.48,716);sub.rotation.set(0,0,0);
+ }
+}
 export function beginRide(name:string,car?:Car){
  hits=0;skis.visible=name==="Skiabfahrt";elapsed=0;
  seatIndex=(21-Math.round(wheelTime*.6))%12;
@@ -59,7 +84,7 @@ export function beginRide(name:string,car?:Car){
  if(name==="Skilift"){riderPose(true);owner.position.copy(chair.position);owner.rotation.y=rideYaw=pi}
  if(name==="Skiabfahrt"){owner.position.set(1030,36.16,450);owner.rotation.y=rideYaw=0}
  if(name==="Riesenrad")rideYaw=0;
- if(name==="Tauchen"){sea.launch(sub);owner.position.copy(sub.position);rideYaw=0}
+ if(name==="Tauchen")launchDive(car);
  if(name==="Fähre"){from=origin.x<140?0:1;standby.visible=false;ferry.position.x=docks[from]}
  if(name==="Tauchen")hero.visible=false;
  stationCar.visible=name!=="Achterbahn";
@@ -76,7 +101,7 @@ export function endRide(normal=false){
  }
  if(owner===hero)hero.visible=true;
  owner.rotation.set(0,rideYaw,0,"YXZ");
- if(outing==="Tauchen"){rideYaw=-1.87;owner.rotation.y=rideYaw;scene.add(sub);sub.position.set(docks[1]+1,.48,716);sub.rotation.set(0,0,0);sub.children.forEach(o=>{if(o instanceof T.SpotLight)o.visible=false})}
+ if(outing==="Tauchen")recoverDive();
  if(outing==="Fähre"){ferry.position.x=docks[1];standby.visible=true}
  cart.visible=false;
  skis.visible=false;outing="";
@@ -121,7 +146,9 @@ export function moveRide(dt:number,steer:number,drive:number,climb:number){
  }
  if(outing==="Tauchen"){
   rideYaw-=steer*dt*1.56;
-  sea.dive(sub,rideYaw,dt,drive,climb,steer);p.copy(sub.position);return;
+  sea.dive(diveModel,rideYaw,dt,drive,climb,steer);
+  if(diveModel===sub)p.copy(sub.position);
+  return;
  }
  if(outing==="Fähre"){
   progress=Math.min(1,progress+dt/15);
