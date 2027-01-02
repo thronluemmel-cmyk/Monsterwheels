@@ -1,3 +1,7 @@
+# Monster Wheels · 0.47.0
+
+Fünf Haie und fünf Mantarochen schwimmen durch die gemeinsame Tauchwelt von REEF und U-Boot.
+
 # Monster Wheels · 0.46.0
 
 Der blaue Monstertruck REEF kann im See tauchen. Unter Wasser stehen die Steuerung und die Schatzsuche des U-Boots zur Verfügung. Beim Auftauchen schwimmt REEF wieder an der Einstiegsstelle.

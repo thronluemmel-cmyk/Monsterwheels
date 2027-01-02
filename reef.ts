@@ -1,3 +1,5 @@
+import {marineLife} from "./pelagic";
+let swim:ReturnType<typeof marineLife>;
 import * as T from "three";
 import {part,batch,clamp} from "./world";
 
@@ -80,6 +82,7 @@ function shoal(x:number,z:number,style:number){
 const mist=new T.PointsMaterial({color:0xc2ffff,size:.28,opacity:.65,transparent:true,depthWrite:false});
 
 function build(){
+ swim=marineLife(ocean);
  const floor=new T.PlaneGeometry(460,460,210,210).rotateX(-pi/2);
  const pos=floor.attributes.position,tints=[];
  for(let i=0;i<pos.count;i++){
@@ -220,6 +223,7 @@ export function launch(sub:T.Group){
  if(!initialized){build();initialized=true}
  sub.add(light,light.target);
  ocean.add(sub);sub.position.set(0,-90,-16);sub.rotation.set(0,-pi/2,0);
+ swim(0,sub.position);
  velocity=vertical=found=0;light.visible=true;
  gems.forEach(g=>g.visible=true);
 }
@@ -242,6 +246,7 @@ export function dive(sub:T.Group,yaw:number,dt:number,drive:number,climb:number,
   arch&&q.y>sand(-38,q.z)+10?sand(-38,q.z)+17:-140);
  q.y=clamp(q.y+vertical*dt,floor,arch&&q.y<=sand(-38,q.z)+10?sand(-38,q.z)+8.8:sea-3.5);
  sub.rotation.set(steer*.15,yaw-pi/2,vertical*.042,"YZX");
+ swim(dt,q);
  prop.rotation.x+=dt*(4+Math.abs(velocity)*2);
  for(const g of gems)if(g.visible&&g.position.distanceTo(q)<4){g.visible=false;found++}
 }

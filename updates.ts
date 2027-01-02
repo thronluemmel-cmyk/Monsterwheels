@@ -30,7 +30,7 @@ function show(text: string, ready = false) {
   later.textContent = ready ? "Später" : "OK";
 }
 if (requested === version)
-  show("Update installiert · Monster Wheels " + version + " · 🤿 REEF kann tauchen! Fahr mit dem blauen Monstertruck in den See und tippe auf Tauchen. Mit ⬆️ Auftauchen kommst du zurück.");
+  show("Update installiert · Monster Wheels " + version + " · 🤿 Entdecke Haie und Mantarochen beim Tauchen mit REEF und dem U-Boot!");
 function newer(v: string) {
   if (!/^\d+\.\d+\.\d+$/.test(v)) return false;
   const a = v.split(".").map(Number),
